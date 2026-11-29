@@ -19,10 +19,12 @@ import { botRowLineAge, BotHoverLatestLine, BotRowLineView } from './BotRowActiv
 import type { BotRowLine } from './bot-row-activity-line'
 import { botGroupStatus } from '../../../../shared/bots/bot-group-status'
 import { botGroupRowLine } from '../../../../shared/bots/bot-sidebar-entries'
+import { botGroupShowsRoundtable } from '../../../../shared/bots/bot-sidebar-group-drill'
 import { BotSidebarRow } from './BotSidebarRow'
 import { botErrorMessage } from './bot-presentation'
 import { botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
 import { BotGroupFaces } from './BotGroupFaces'
+import { BotGroupRoundtableButton } from './BotGroupRoundtableButton'
 
 const createBotGroupStatusSelector = () =>
   createAgentStatusEpochSelector((state: AppState, group: Pick<BotGroup, 'members' | 'threads'>) =>
@@ -36,6 +38,7 @@ export function BotGroupRow({
   members,
   isActive,
   onOpen,
+  onEnter,
   onManageMembers,
   onDelete,
   dragHandle = false
@@ -46,6 +49,7 @@ export function BotGroupRow({
   members: readonly Bot[]
   isActive: boolean
   onOpen: () => void
+  onEnter: () => void
   onManageMembers: () => void
   onDelete: () => void
   dragHandle?: boolean
@@ -60,6 +64,11 @@ export function BotGroupRow({
     kind: 'activity',
     place: null,
     ...botGroupRowLine(group, members, t('bots.groups.you', 'You'))
+  }
+  const openRoom = (): void => {
+    void openBotGroup(group)
+      .then(onOpen)
+      .catch((error: unknown) => toast.error(String(error)))
   }
   return (
     <BotSidebarRow
@@ -77,11 +86,8 @@ export function BotGroupRow({
       isUnread={home.isUnread}
       isActive={isActive}
       dragHandle={dragHandle}
-      onOpen={() => {
-        void openBotGroup(group)
-          .then(onOpen)
-          .catch((error: unknown) => toast.error(String(error)))
-      }}
+      openLabel={t('bots.groups.enter', 'Enter {{name}}', { name: group.name })}
+      onOpen={onEnter}
       onRename={async (name) => {
         try {
           await callBotRpc(group, 'bots.groups.update', {
@@ -95,6 +101,11 @@ export function BotGroupRow({
       }}
       age={botRowLineAge(line, now)}
       line={<BotRowLineView line={line} unread={home.isUnread} now={now} />}
+      trailing={
+        botGroupShowsRoundtable(group.members.length) ? (
+          <BotGroupRoundtableButton onOpen={openRoom} />
+        ) : null
+      }
       hoverDetails={() => (
         <BotGroupHoverDetails
           group={group}

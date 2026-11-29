@@ -38,6 +38,8 @@ export type BotSidebarRowProps = {
   dragHandle?: boolean
   /** Set for a row that folds: whether it is unfolded. */
   expanded?: boolean
+  /** When set, names what the row body opens (the control has no visible label). */
+  openLabel?: string
   onOpen: (event: { detail: number; target: EventTarget; repeat?: boolean }) => void
   onRename: (name: string) => Promise<void>
   beginRename?: boolean
@@ -69,6 +71,7 @@ export function BotSidebarRow({
   dimmed = false,
   actionsDisabled = false,
   dragHandle = false,
+  openLabel,
   onOpen,
   onRename,
   beginRename = false,
@@ -97,6 +100,7 @@ export function BotSidebarRow({
         <div
           data-worktree-card-surface="true"
           data-worktree-card-active={isActive ? 'primary' : undefined}
+          aria-label={openLabel}
           aria-expanded={expanded}
           data-project-group-header-drag-handle={dragHandle ? '' : undefined}
           className={cn(

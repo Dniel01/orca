@@ -25,6 +25,8 @@ export type BotSidebarSearchState = {
   regionRef: React.RefObject<HTMLDivElement | null>
   /** Esc: close and put focus back on the toggle. */
   cancel: () => void
+  /** Close without moving focus, as when entering a group. */
+  close: () => void
   /** Opens a result; it closes the search and shows the entry's row unless something newer came first. */
   select: (entry: BotSearchEntry) => void
   /** The query changed, or focus left the search: a result still opening no longer touches the search. */
@@ -146,6 +148,11 @@ export function useBotSidebarSearch({
     buttonRef.current?.focus()
   }, [endSession])
 
+  const close = useCallback((): void => {
+    endSession()
+    setOpen(false)
+  }, [endSession])
+
   const endForFold = (): boolean => {
     endSession()
     if (!open) {
@@ -188,6 +195,7 @@ export function useBotSidebarSearch({
     buttonRef,
     regionRef,
     cancel,
+    close,
     select,
     supersede: endSession,
     endForFold,
