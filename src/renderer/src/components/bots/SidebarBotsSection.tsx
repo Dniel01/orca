@@ -226,7 +226,7 @@ export function SidebarBotsSection({
     ? t('bots.section.expand', 'Expand Bots')
     : t('bots.section.collapse', 'Collapse Bots')
 
-  const { enterGroup, leaveGroup, handleSectionEscape } = useSidebarBotsDrillInteractions({
+  const { enterGroup, leaveGroup } = useSidebarBotsDrillInteractions({
     drill,
     search,
     groups,
@@ -243,7 +243,6 @@ export function SidebarBotsSection({
       ref={sectionRef}
       data-bot-sidebar-section=""
       className={cn('flex min-h-0 flex-col', searchOpen && 'grow')}
-      onKeyDown={handleSectionEscape}
     >
       {/* Each folded face is a button of its own above the shared fold button. */}
       <SidebarSectionHeader
