@@ -3373,6 +3373,11 @@
       "subagents_other": "{{count}} subagents"
     }
   },
+  "edesign": {
+    "openFailed": "Couldn't open this file in E-Design.",
+    "saveFailed": "Couldn't save this file.",
+    "tooLarge": "This file is too large to open in E-Design."
+  },
   "editor": {
     "pdfExport": {
       "errors": {

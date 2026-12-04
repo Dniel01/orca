@@ -17,7 +17,7 @@ export function useSortableTabRename({
   title: string
   customTitle?: string | null
   onSetCustomTitle: (tabId: string, title: string | null) => void
-  /** False for a tab whose name is fixed, such as a bot's Home. */
+  /** False for a tab whose name stays fixed. */
   renamable?: boolean
 }) {
   const [isEditing, setIsEditing] = useState(false)

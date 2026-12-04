@@ -34,6 +34,22 @@
       ]
     },
     {
+      "name": "maquetas",
+      "sourcePath": "skills/maquetas",
+      "packageDigest": "5abaad6d8f729abef25db2392bc895631b32b0537b17ab485f2f6a39113e7cfe",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3517,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "1198f07218d449365bee095228d14127cb8603f1a33a4b32662d41270c490016",
+          "textNormalizedSha256": "1198f07218d449365bee095228d14127cb8603f1a33a4b32662d41270c490016",
+          "identitySha256": "1198f07218d449365bee095228d14127cb8603f1a33a4b32662d41270c490016"
+        }
+      ]
+    },
+    {
       "name": "orca-cli",
       "sourcePath": "skills/orca-cli",
       "packageDigest": "680056c43078779992ceed7e0e5a4189861b56367cceb31f2d5bbf481e601d35",

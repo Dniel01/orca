@@ -1,13 +1,14 @@
 import type { WebContents } from 'electron'
+import { PACKAGED_RENDERER_SCHEME } from '../packaged-renderer-asset'
 
-/** Preload privilege boundary: exact file host/path (query/hash may vary), or same HTTP(S) origin. Broadening this grants foreign pages the Orca bridge. */
+/** Preload privilege boundary: exact file or packaged-renderer path (query/hash may vary), or same HTTP(S) origin. Broadening this grants foreign pages the Orca bridge. */
 export function isRendererDocumentNavigation(currentUrl: string, nextUrl: string): boolean {
   try {
     const current = new URL(currentUrl)
     const next = new URL(nextUrl)
-    if (current.protocol === 'file:') {
+    if (current.protocol === 'file:' || current.protocol === `${PACKAGED_RENDERER_SCHEME}:`) {
       return (
-        next.protocol === 'file:' &&
+        next.protocol === current.protocol &&
         next.host === current.host &&
         next.pathname === current.pathname
       )

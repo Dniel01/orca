@@ -1,6 +1,7 @@
 import { mainI18n, translateMain } from '../i18n/main-i18n'
-import { app, BrowserWindow, nativeTheme, type WebContents } from 'electron'
+import { BrowserWindow, nativeTheme, type WebContents } from 'electron'
 import { join } from 'node:path'
+import { loadRendererPage } from './packaged-renderer-protocol'
 import {
   isBackgroundLaunch,
   showWindowWithoutStealingFocus
@@ -111,11 +112,7 @@ export function createOrFocusWorkspaceSpaceWindow(
     }
   })
 
-  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-    void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/space.html`)
-  } else {
-    void window.loadFile(join(__dirname, '../renderer/space.html'))
-  }
+  void loadRendererPage(window, 'space.html')
   return window
 }
 

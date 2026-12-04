@@ -27434,7 +27434,6 @@
       "lookingShort": "檢視中"
     },
     "groups": {
-      "newGroup": "建立群組",
       "peerReadItems": "{{bot}} 已讀取其項目的更新",
       "handoffsPaused": "已在 {{count}} 次移交後暫停。回覆即可繼續。",
       "pairedComputersOnly": "群組只能加入來自已配對電腦的機器人。",

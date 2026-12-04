@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Pin } from 'lucide-react'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { HoverCardContent } from '@/components/ui/hover-card'
 import { ActivityThreadHoverCardRoot } from '@/components/activity/thread-preview/activity-thread-hover-card-root'
@@ -31,6 +32,8 @@ export type BotSidebarRowProps = {
   stopTip?: string | null
   isUnread: boolean
   isActive: boolean
+  /** Kept above the other bots and marked, until it is unpinned. */
+  pinned?: boolean
   dimmed?: boolean
   /** Its host is disconnected: Rename and Mark Read/Unread are off, as the caller's items are. */
   actionsDisabled?: boolean
@@ -65,6 +68,7 @@ export function BotSidebarRow({
   stopTip = null,
   isUnread,
   isActive,
+  pinned = false,
   expanded,
   dimmed = false,
   actionsDisabled = false,
@@ -97,6 +101,7 @@ export function BotSidebarRow({
         <div
           data-worktree-card-surface="true"
           data-worktree-card-active={isActive ? 'primary' : undefined}
+          data-bot-pinned={pinned ? '' : undefined}
           aria-expanded={expanded}
           data-project-group-header-drag-handle={dragHandle ? '' : undefined}
           className={cn(
@@ -105,6 +110,7 @@ export function BotSidebarRow({
             // A size container: the fold strip slims down in a narrow sidebar.
             'group/bot-row @container/bot-row flex items-center pt-1.25 pb-1.25 pl-1.25',
             !isActive && 'worktree-sidebar-card-hover',
+            pinned && !isActive && 'bg-primary/10',
             dimmed && 'opacity-60'
           )}
           onClick={onOpen}
@@ -148,7 +154,7 @@ export function BotSidebarRow({
                       displayName={name}
                       showUnreadEmphasis={isUnread}
                       dimReadTitle
-                      className="text-[13px] leading-5"
+                      className="text-sm leading-5"
                       editingClassName="flex-1"
                       onEditingChange={(editing) => {
                         setRenaming(editing)
@@ -166,6 +172,9 @@ export function BotSidebarRow({
                       }}
                     />
                     <WorktreeCardNotificationsMutedBadge worktreeId={workspaceId} />
+                    {pinned ? (
+                      <Pin className="size-3 shrink-0 text-primary" aria-hidden="true" />
+                    ) : null}
                     {age ? (
                       <span className="ml-auto shrink-0 text-3xs leading-none text-muted-foreground tabular-nums">
                         {age}

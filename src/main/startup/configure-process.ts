@@ -334,11 +334,7 @@ export function enableMainProcessGpuFeatures(): void {
     return
   }
 
-  if (process.platform === 'darwin') {
-    // Graphite can retain corrupt Metal tiles after idle. Keep this macOS fix unconditional if GPU fallback ever expands beyond win32.
-    app.commandLine.appendSwitch('disable-skia-graphite')
-  }
-
+  // macOS 27 disables WebGL entirely when skia graphite is switched off, so leave it on.
   // Each terminal consumes WebGL context capacity; raise the default 16 limit while keeping leaks bounded.
   app.commandLine.appendSwitch('max-active-webgl-contexts', '128')
 

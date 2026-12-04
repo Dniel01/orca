@@ -28251,7 +28251,6 @@
       "lookingShort": "Tour d’horizon en cours"
     },
     "groups": {
-      "newGroup": "Nouveau groupe",
       "handoffsPaused": "En pause après {{count}} transferts. Répondez pour continuer.",
       "pairedComputersOnly": "Les groupes ne peuvent ajouter que des bots provenant d’ordinateurs associés.",
       "needsLocalBot": "Ce groupe a besoin d’au moins un bot sur cet ordinateur.",

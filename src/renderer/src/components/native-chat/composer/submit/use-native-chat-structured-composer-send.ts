@@ -44,6 +44,8 @@ import {
   admitNativeChatPastedText,
   projectNativeChatPastedText
 } from '../../paste/native-chat-composer-pasted-text-references'
+import { expandEdesignCommentTokens } from '@/components/editor/edesign/edesign-comment-token'
+import { useEdesignChatSender } from './use-edesign-chat-sender'
 
 export type UseNativeChatStructuredComposerSendArgs = {
   agent: AgentType
@@ -73,7 +75,7 @@ export function useNativeChatStructuredComposerSend({
   setDraft,
   setCaret
 }: UseNativeChatStructuredComposerSendArgs): NativeChatStructuredComposerSend {
-  return useCallback<NativeChatStructuredComposerSend>(
+  const send = useCallback<NativeChatStructuredComposerSend>(
     async (text, attachments = imageAttachments, intent): Promise<boolean> => {
       // Picked commands must also wait for pending attachments to acquire paths.
       if (!structuredTransport || attachments.some((attachment) => attachment.pending)) {
@@ -202,6 +204,9 @@ export function useNativeChatStructuredComposerSend({
       }
       const prepareAttachments: StructuredAgentSessionAttachmentPreparation | undefined =
         stagedInput ? (input) => stagedInput.prepare(input, structuredTransport) : undefined
+      if (!hostCommand) {
+        text = expandEdesignCommentTokens(text)
+      }
       return dispatchNativeChatStructuredComposerText(
         structuredTransport,
         text,
@@ -271,4 +276,6 @@ export function useNativeChatStructuredComposerSend({
       structuredTransport
     ]
   )
+  useEdesignChatSender(structuredTransport)
+  return send
 }

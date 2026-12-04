@@ -27,6 +27,8 @@ import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatPaging, BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
 import type { BotChatTree } from './use-bot-chat-tree'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
+import { BotChatTitle, useBotChatRenameRequest } from './BotChatTitle'
+import { botChatCanRename } from '@/lib/bot-chat-rename'
 import { openBotSession } from './bot-session-open'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotsRevealRequest } from './bots-sidebar-reveal-context'
@@ -264,7 +266,9 @@ function olderRowView(chatView: BotSidebarChatView<Worktree>): BotSidebarChatVie
 }
 
 function chatTitle(t: ReturnType<typeof useTranslate>, chat: BotChatTreeChat): string {
-  return chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
+  return chat.origin === 'home' && chat.title === 'Home Chat'
+    ? t('bots.chats.home', 'Home Chat')
+    : chat.title
 }
 
 function trailingText(t: Translate, trailing: BotSidebarChatTrailing | null): string | null {
@@ -298,6 +302,7 @@ function BotSidebarChat({
   onOpen: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const rename = useBotChatRenameRequest()
   const { chat, foldable, open, lines, paging, steps } = view
   const { active, toggle, highlight } = useBotChatPress(bot, chat.chatId)
   const title = chatTitle(t, chat)
@@ -326,7 +331,12 @@ function BotSidebarChat({
       onFocus={folded ? () => onOlderFocus(chat.chatId) : undefined}
       onBlur={folded ? () => onOlderFocus(null) : undefined}
     >
-      <BotChatContextMenu bot={bot} chat={chat} onOpen={() => pressRow({ detail: 1 })}>
+      <BotChatContextMenu
+        bot={bot}
+        chat={chat}
+        onOpen={() => pressRow({ detail: 1 })}
+        onRename={botChatCanRename(chat) ? rename.request : undefined}
+      >
         {/* Its label names the slot's kind and state; pr-0.5 puts the chevron on the bot chevron's edge. */}
         <div
           role="button"
@@ -349,20 +359,26 @@ function BotSidebarChat({
           }}
         >
           <BotChatStatusSlot chat={chat} />
-          <span
-            className={cn(
-              'min-w-0 flex-1 truncate text-foreground',
-              (chat.unread || active) && 'font-semibold'
-            )}
-          >
-            {title}
-          </span>
+          <BotChatTitle
+            bot={bot}
+            chat={chat}
+            title={title}
+            className="relative z-10 min-w-0 flex-1 truncate text-xs text-foreground"
+            showUnreadEmphasis={chat.unread || active}
+            beginEditing={rename.requested}
+            onBeginEditingConsumed={rename.consume}
+          />
           <BotChatRowEnd
             text={trailing}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}
             menu={
               botChatHasMenu(chat) ? (
-                <BotChatMoreButton bot={bot} chat={chat} onOpen={() => pressRow({ detail: 1 })} />
+                <BotChatMoreButton
+                  bot={bot}
+                  chat={chat}
+                  onOpen={() => pressRow({ detail: 1 })}
+                  onRename={botChatCanRename(chat) ? rename.request : undefined}
+                />
               ) : null
             }
             className="max-w-[60%]"

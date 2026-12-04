@@ -26,6 +26,7 @@ import { BotUpNextCount } from './BotUpNextCount'
 import { revealBotUpNext } from './bot-up-next-reveal'
 import { setBotPurpose } from './bot-purpose-cache'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
+import { useAppStore } from '@/store'
 
 type BotRowFold = {
   folded: boolean
@@ -58,6 +59,7 @@ export function BotRow({
   onBeginRenameConsumed
 }: BotRowProps): React.JSX.Element {
   const t = useTranslate()
+  const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(botSidebarEntryKey(bot)))
   const details = useBotRowDetails(bot, home)
   const { workspaceId, status, hostLabel, offline, description, line, limit, now } = details
   const isUnread = home.isUnread && !offline
@@ -87,6 +89,7 @@ export function BotRow({
       stopTip={!offline && limit ? usageLimitStopTip(t, limit.stop) : null}
       isUnread={isUnread}
       isActive={isActive}
+      pinned={pinned}
       expanded={fold ? !fold.folded : undefined}
       dimmed={bot.paused || offline}
       actionsDisabled={offline}
@@ -103,12 +106,12 @@ export function BotRow({
       }}
       age={age}
       line={
-        // Time by the name, Up next count under it; both end where the fold strip starts.
-        line || limit || description || fold || upNextNew > 0 || hostPill || offline ? (
+        // The row is the name. A second line stays only for a state, not the last message or purpose.
+        limit || upNextNew > 0 || hostPill || offline ? (
           <BotRowLineView
-            line={line}
+            line={null}
             limit={offline ? null : limit}
-            fallback={description}
+            fallback={null}
             unread={isUnread}
             now={now}
             disconnected={offline}

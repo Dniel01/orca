@@ -1,0 +1,207 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { z } from 'zod'
+import type { BotAgent } from '../../src/shared/bot-types.ts'
+import type { BotLaunch } from '../../src/shared/bots/bot-launch.ts'
+import { BOT_CHAT_ID_PREFIX } from '../../src/shared/bots/bot-chat-row.ts'
+import { orcaCliResult } from './orca-cli-call.mts'
+import {
+  ownerCreateBot,
+  ownerDeleteBot,
+  ownerUpdateBot,
+  resolveBotId
+} from './orca-owner-connection.mts'
+import { defaultSubject, runTool } from './tool-response.mts'
+
+export function registerBotTools(server: McpServer): void {
+  server.registerTool(
+    'list_bots',
+    {
+      description: 'List the bots that live in NeXus Orca.',
+      inputSchema: {}
+    },
+    async () => runTool(async () => orcaCliResult(['bot', 'list']))
+  )
+
+  server.registerTool(
+    'list_bot_chats',
+    {
+      description: 'List one bot’s chats. The id is what that bot’s own tools use as a chat.',
+      inputSchema: {
+        bot: z.string().describe('Bot name from list_bots.')
+      }
+    },
+    async ({ bot }) => runTool(async () => orcaCliResult(['bot', 'chats', '--bot', bot]))
+  )
+
+  server.registerTool(
+    'message_bot',
+    {
+      description:
+        'Send mail to a bot (`orchestration send --to bot:<name>`). kind defaults to handoff; chat optional.',
+      inputSchema: {
+        bot: z.string().min(1),
+        text: z.string().min(1),
+        subject: z.string().optional(),
+        kind: z
+          .enum(['handoff', 'question', 'status'])
+          .optional()
+          .describe('Orca mail type; default handoff.'),
+        chat: z.string().optional().describe('Chat id from list_bot_chats, or new for a new chat.')
+      }
+    },
+    async ({ bot, text, subject, kind, chat }) =>
+      runTool(async () => {
+        const args = [
+          'orchestration',
+          'send',
+          '--to',
+          `bot:${bot}`,
+          '--type',
+          kind ?? 'handoff',
+          '--subject',
+          defaultSubject(text, subject),
+          '--body',
+          text
+        ]
+        if (chat) {
+          args.push('--chat', chat)
+        }
+        return orcaCliResult(args)
+      })
+  )
+
+  server.registerTool(
+    'read_bot_chat',
+    {
+      description:
+        'Read a bot chat transcript via `agent read`. Without chatId, uses that bot’s Home Chat.',
+      inputSchema: {
+        bot: z.string().min(1),
+        chatId: z.string().optional().describe('Chat id from list_bot_chats.'),
+        limit: z.number().int().min(1).max(100).optional()
+      }
+    },
+    async ({ bot, chatId, limit }) =>
+      runTool(async () => {
+        const sessionId = await resolveBotChatSessionId(bot, chatId)
+        const args = ['agent', 'read', sessionId]
+        if (limit) {
+          args.push('--limit', String(limit))
+        }
+        return orcaCliResult(args)
+      })
+  )
+
+  server.registerTool(
+    'rename_chat',
+    {
+      description: 'Rename a structured agent chat (`chat rename`).',
+      inputSchema: {
+        sessionId: z.string().min(1),
+        name: z.string().min(1)
+      }
+    },
+    async ({ sessionId, name }) =>
+      runTool(async () => orcaCliResult(['chat', 'rename', '--session', sessionId, '--name', name]))
+  )
+
+  server.registerTool(
+    'create_bot',
+    {
+      description:
+        'Create a bot as the Orca owner (paired device without caller.orca-cli.v1). Not available to the CLI socket alone.',
+      inputSchema: {
+        name: z.string().min(1),
+        purpose: z.string().optional().describe('Seeded into SOUL.md via bots.create seed.'),
+        agent: z.string().optional().describe('Bot agent id; default host choice.'),
+        model: z.string().optional().describe('Saved on the bot launch options.')
+      }
+    },
+    async ({ name, purpose, agent, model }) =>
+      runTool(async () => {
+        const launch: BotLaunch | undefined = model ? { model } : undefined
+        return ownerCreateBot({
+          name,
+          ...(agent ? { agent: agent as BotAgent } : {}),
+          ...(launch ? { launch } : {}),
+          ...(purpose ? { seed: { purpose } } : {})
+        })
+      })
+  )
+
+  server.registerTool(
+    'update_bot',
+    {
+      description: 'Update a bot as the Orca owner. Resolves bot name to id via bots.list.',
+      inputSchema: {
+        bot: z.string().min(1).describe('Bot name or id.'),
+        name: z.string().optional(),
+        agent: z.string().optional(),
+        model: z.string().nullable().optional().describe('Null clears launch override.'),
+        paused: z.boolean().optional()
+      }
+    },
+    async ({ bot, name, agent, model, paused }) =>
+      runTool(async () => {
+        const botId = await resolveBotId(bot)
+        const updates: Record<string, unknown> = {}
+        if (name) {
+          updates.name = name
+        }
+        if (agent) {
+          updates.agent = agent
+        }
+        if (model !== undefined) {
+          updates.launch = model ? { model } : null
+        }
+        if (paused !== undefined) {
+          updates.paused = paused
+        }
+        return ownerUpdateBot({ botId, updates: updates as never })
+      })
+  )
+
+  server.registerTool(
+    'delete_bot',
+    {
+      description: 'Delete a bot as the Orca owner. Requires confirm: true.',
+      inputSchema: {
+        bot: z.string().min(1),
+        confirm: z.literal(true),
+        deleteFolder: z.boolean().optional().describe('Also delete the bot home folder.')
+      }
+    },
+    async ({ bot, confirm, deleteFolder }) =>
+      runTool(async () => {
+        if (confirm !== true) {
+          throw new Error('confirm must be true')
+        }
+        const botId = await resolveBotId(bot)
+        return ownerDeleteBot({
+          botId,
+          ...(deleteFolder ? { deleteFolder: true } : {})
+        })
+      })
+  )
+}
+
+async function resolveBotChatSessionId(bot: string, chatId?: string): Promise<string> {
+  let id = chatId?.trim()
+  if (!id) {
+    const listing = (await orcaCliResult(['bot', 'chats', '--bot', bot])) as {
+      chats: { id: string; home: boolean; closed: boolean }[]
+    }
+    const home = listing.chats.find((chat) => chat.home && !chat.closed)
+    if (!home) {
+      throw new Error(`${bot} has no Home Chat that accepts mail.`)
+    }
+    id = home.id
+  }
+  if (id.startsWith('orca_session_id:')) {
+    return id
+  }
+  if (id.startsWith(BOT_CHAT_ID_PREFIX)) {
+    id = id.slice(BOT_CHAT_ID_PREFIX.length)
+  }
+  return `orca_session_id:${id}`
+}

@@ -28376,7 +28376,6 @@
       "lookingShort": "둘러보는 중"
     },
     "groups": {
-      "newGroup": "새 그룹",
       "peerReadItems": "{{bot}}이(가) 자기 항목의 업데이트를 읽음",
       "handoffsPaused": "인계 {{count}}회 후 일시 중지되었습니다. 계속하려면 답장하세요.",
       "pairedComputersOnly": "그룹에는 페어링된 컴퓨터의 봇만 추가할 수 있습니다.",

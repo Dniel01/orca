@@ -105,6 +105,8 @@ type SortableTabContextMenuProps = {
   onCloseToLeft: (tabId: string) => void
   onCloseSplitPane?: () => void
   onRenameOpen: () => void
+  /** A chat can be renamed even when its tab cannot close, such as a bot's Home. */
+  canRename?: boolean
   onSetTabColor: (tabId: string, color: string | null) => void
   onTogglePin: () => void
   /** Only terminal-backed agent tabs can switch view; structured chats have no terminal beneath them. */
@@ -134,6 +136,7 @@ export function SortableTabContextMenu({
   onCloseOthers,
   onCloseSplitPane,
   onRenameOpen,
+  canRename,
   onSetTabColor,
   onTogglePin,
   canToggleViewMode = false,
@@ -230,7 +233,7 @@ export function SortableTabContextMenu({
       </ContextMenuItem>
       <CloseSplitPaneMenuItem menuKind="context" onCloseSplitPane={onCloseSplitPane} />
       <ContextMenuSeparator />
-      {closable ? (
+      {closable || canRename ? (
         <ContextMenuItem onSelect={onRenameOpen}>
           <Pencil className="size-3.5" />
           {t('auto.components.tab.bar.SortableTabContextMenu.2f697b3c31', 'Change Title')}

@@ -34,6 +34,7 @@ type WorktreeTitleInlineRenameProps = {
   displayName: string
   disabled?: boolean
   showUnreadEmphasis?: boolean
+  /** Callers still pass it. Read titles stay medium so the name stays apart from the branch. */
   dimReadTitle?: boolean
   editingPresentation?: 'text' | 'field'
   className?: string
@@ -52,7 +53,6 @@ export function WorktreeTitleInlineRename({
   displayName,
   disabled = false,
   showUnreadEmphasis = false,
-  dimReadTitle = false,
   editingPresentation = 'text',
   className,
   editingClassName,
@@ -325,9 +325,7 @@ export function WorktreeTitleInlineRename({
 
   const titleEmphasisClassName = showUnreadEmphasis
     ? 'font-semibold text-foreground'
-    : dimReadTitle
-      ? 'font-normal text-foreground/80'
-      : 'font-normal text-foreground'
+    : 'font-medium text-foreground'
 
   const title = (
     <span

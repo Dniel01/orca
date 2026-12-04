@@ -210,7 +210,7 @@ export function BotGroupMembersDialog({
           <DialogTitle size={group ? 'default' : 'compact'} className={group ? undefined : 'mr-6'}>
             {group
               ? t('bots.groups.manageMembers', 'Manage members')
-              : t('bots.groups.newGroup', 'New group')}
+              : t('bots.groups.newConversation', 'Group conversation')}
           </DialogTitle>
           {group ? (
             <DialogDescription>

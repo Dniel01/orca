@@ -50,6 +50,8 @@ export type StructuredAgentSessionSendRequest = Pick<
   onSettled?: (outcome: StructuredAgentSessionSendOutcome) => void
   /** Do the other thing than the follow-up setting: Cmd/Ctrl+Enter, or the phone's hold menu. */
   alternate?: true
+  /** A person's message from this chat's composer. While the turn runs, it stays in this thread. */
+  backgroundWhileWorking?: true
 }
 
 /** Reserve the chat’s single unanswered-send slot; return null while occupied. */

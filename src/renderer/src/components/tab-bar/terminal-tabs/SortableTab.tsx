@@ -144,7 +144,7 @@ export default function SortableTab({
     title: tab.title,
     customTitle: tab.customTitle,
     onSetCustomTitle,
-    renamable: closable
+    renamable: closable || nativeChat !== undefined
   })
   const { renameOwnerRef, onRenameKeyDown } = useTabRenameReturnFocus({
     commitRename,
@@ -389,6 +389,7 @@ export default function SortableTab({
             hasTabsToLeft={hasTabsToLeft}
             isPinned={isPinned}
             closable={closable}
+            canRename={closable || nativeChat !== undefined}
             canPin={canPin}
             canContinueInTerminal={canContinueInTerminal}
             onActivate={onActivate}

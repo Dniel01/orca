@@ -106,7 +106,7 @@ export function useStructuredAgentSessionSends(args: {
     }
   }, [recoverLegacy, sessionId, target])
 
-  /** Whether the message was taken; 'queued' when it waits as a queued card, not a bubble. */
+  /** Whether the message was taken; 'queued' when it waits as a card, not a bubble in this thread. */
   const send = useCallback(
     (
       text: string,
@@ -116,7 +116,17 @@ export function useStructuredAgentSessionSends(args: {
       if (!text.trim() && attachments.length === 0) {
         return false
       }
-      const delivery = structuredAgentSessionQueueRequest(queue, request?.alternate)
+      const queued = structuredAgentSessionQueueRequest(queue, request?.alternate)
+      // A person's next text stays in this thread and joins the work already running, so they can keep talking.
+      const delivery =
+        request?.backgroundWhileWorking &&
+        !request.alternate &&
+        attachments.length === 0 &&
+        !request.prepareAttachments &&
+        text.trim() &&
+        queued === 'queue-if-active'
+          ? undefined
+          : queued
       const captured = sendSelection?.() ?? { options: sendOptions?.() }
       const sent = sendStructuredAgentSessionMessage({
         sessionId,

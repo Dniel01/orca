@@ -35,6 +35,7 @@ import type {
 import type { WorkspaceStatusDefinition } from '../worktree/types'
 import type { PersistedAutomationHostFilter } from '../automations/ownership/automation-host-filter'
 import type { PendingRuntimeRepoRemoval } from '../remote-runtime/host-catalog/pending-runtime-repo-removal'
+import type { BotFolder } from '../bots/bot-folder'
 import type { BotSidebarView } from '../bots/bot-sidebar-view'
 
 export type PersistedUIState = {
@@ -113,6 +114,10 @@ export type PersistedUIState = {
   hideBotCreatedWorkspaces?: boolean
   /** The Bots section's Bot options. Absent means Manual order, nothing hidden. */
   botSidebarView?: BotSidebarView
+  /** Bots kept above the rest of the list, newest pin first. Keys are `hostId/botId`. Absent means none. */
+  pinnedBotIds?: string[]
+  /** Folders that classify bots. A group conversation may sit in one, or in none. Absent means none. */
+  botFolders?: BotFolder[]
   /** A bot chat's manual fold in Activity and the sidebar, by `botChatFoldKey`. Absent means none. */
   botChatFolds?: Record<string, BotChatFold>
   /** Agents-view: include child (orchestration-dispatched) agent threads. Absent means off. */

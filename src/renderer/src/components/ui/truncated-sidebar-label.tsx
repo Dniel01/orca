@@ -13,7 +13,7 @@ type TruncatedSidebarLabelVariant = 'default' | 'meta'
 const VARIANT_CLASS_NAMES: Readonly<Record<TruncatedSidebarLabelVariant, string>> = {
   default: 'block min-w-0 truncate',
   // Why: a 1em line box crops CJK glyphs; the negative margin keeps the taller box from growing the row.
-  meta: 'block min-w-0 truncate -my-0.5 text-[11px] leading-3.75 text-muted-foreground'
+  meta: 'block min-w-0 truncate -my-0.5 text-xs font-normal leading-4 text-muted-foreground'
 }
 
 type TruncatedSidebarLabelProps = {

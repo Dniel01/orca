@@ -7,6 +7,8 @@ import {
   Copy,
   Pause,
   Pencil,
+  Pin,
+  PinOff,
   Play,
   Settings,
   Trash2
@@ -76,11 +78,21 @@ export function BotRowMenuItems({
   offline: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const pinKey = `${bot.hostId}/${bot.id}`
+  const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(pinKey))
+  const togglePinnedBot = useAppStore((s) => s.togglePinnedBot)
   const run = (work: Promise<unknown>): void => {
     work.catch((error: unknown) => toast.error(botErrorMessage(error)))
   }
   return (
     <>
+      <ContextMenuItem onSelect={() => togglePinnedBot(pinKey)}>
+        {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+        {pinned
+          ? t('auto.components.sidebar.WorktreeContextMenu.697d0f6e1b', 'Unpin')
+          : t('auto.components.sidebar.WorktreeContextMenu.3baa7d6507', 'Pin')}
+      </ContextMenuItem>
+      <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => openBotSettings(bot.id)}>
         <Settings className="size-3.5" />
         {t('bots.row.settings', 'Bot settings…')}

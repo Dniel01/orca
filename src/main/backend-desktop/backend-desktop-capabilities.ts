@@ -1,4 +1,5 @@
 import {
+  app,
   BrowserWindow,
   MessageChannelMain,
   type IpcMainInvokeEvent,
@@ -16,6 +17,7 @@ import { isTelemetryEnabled } from '../telemetry/client'
 import { captureAgentTokenUsageDaily } from '../telemetry/agent-token-usage-capture'
 import type { UsageWorktreeSource } from '../usage/worktree-attribution/usage-worktree-metadata'
 import { currentWorkerEntryLayout } from '../worker-threads/worker-thread-entry-path'
+import { packagedRendererPageUrl } from '../window/packaged-renderer-asset'
 import { isRendererDocumentNavigation } from '../window/security/renderer-document-navigation'
 import {
   BACKEND_PORT_DELIVERY,
@@ -35,12 +37,13 @@ export function backendDocumentRole(contents: WebContents): BackendDocumentRole 
     return null
   }
   const url = contents.getURL()
+  const pages = ['index.html', 'space.html', 'popout.html']
   const layout = currentWorkerEntryLayout(__dirname)
   const roots = process.env.ELECTRON_RENDERER_URL
     ? [process.env.ELECTRON_RENDERER_URL]
-    : ['index.html', 'space.html', 'popout.html'].map(
-        (name) => pathToFileURL(join(layout.moduleDir, '../renderer', name)).href
-      )
+    : app.isPackaged
+      ? pages.map((name) => packagedRendererPageUrl(name))
+      : pages.map((name) => pathToFileURL(join(layout.moduleDir, '../renderer', name)).href)
   if (!roots.some((root) => isRendererDocumentNavigation(root, url))) {
     return null
   }

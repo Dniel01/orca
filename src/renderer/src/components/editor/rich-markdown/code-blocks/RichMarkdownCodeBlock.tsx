@@ -9,6 +9,7 @@ import { useMermaidDiagramExpand } from '../../diagrams/use-mermaid-diagram-expa
 import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
+import { HtmlMockupPreview } from './html-mockup-preview'
 import {
   getCodeBlockLanguageLabel,
   getCodeBlockLanguages,
@@ -32,6 +33,9 @@ export function RichMarkdownCodeBlock({
   const expandMermaidDiagram = useMermaidDiagramExpand()
 
   const isMermaid = language === 'mermaid'
+  const isHtml = language === 'html'
+  const [showHtmlCode, setShowHtmlCode] = useState(false)
+  const showHtmlPreview = isHtml && !showHtmlCode && node.textContent.trim() !== ''
 
   const clearCopiedResetTimer = useCallback((): void => {
     if (copiedResetTimerRef.current !== null) {
@@ -90,8 +94,15 @@ export function RichMarkdownCodeBlock({
 
   return (
     <NodeViewWrapper className="rich-markdown-code-block-wrapper">
+      {isHtml && node.textContent.trim() ? (
+        <HtmlMockupPreview
+          html={node.textContent}
+          hidden={!showHtmlPreview}
+          onShowCode={() => setShowHtmlCode(true)}
+        />
+      ) : null}
       <select
-        className="rich-markdown-code-block-lang"
+        className={showHtmlPreview ? 'hidden' : 'rich-markdown-code-block-lang'}
         contentEditable={false}
         value={language}
         onChange={onChange}
@@ -118,7 +129,7 @@ export function RichMarkdownCodeBlock({
       <button
         ref={setCopyButtonRef}
         type="button"
-        className="code-block-copy-btn"
+        className={showHtmlPreview ? 'hidden' : 'code-block-copy-btn'}
         contentEditable={false}
         onClick={handleCopy}
         aria-label={t('auto.components.editor.RichMarkdownCodeBlock.c72beafc0f', 'Copy code')}
@@ -135,7 +146,17 @@ export function RichMarkdownCodeBlock({
           <Copy size={14} />
         )}
       </button>
-      <NodeViewContent<'pre'> as="pre" />
+      <NodeViewContent<'pre'> as="pre" className={showHtmlPreview ? 'hidden' : undefined} />
+      {isHtml && showHtmlCode ? (
+        <button
+          type="button"
+          contentEditable={false}
+          className="px-3 py-1.5 text-2xs text-muted-foreground"
+          onClick={() => setShowHtmlCode(false)}
+        >
+          {t('components.native-chat.htmlViewPreview', 'Preview')}
+        </button>
+      ) : null}
       {/* Keep Mermaid source editable; the diagram below is read-only output. */}
       {isMermaid && node.textContent.trim() && (
         <div contentEditable={false} className="mermaid-preview">

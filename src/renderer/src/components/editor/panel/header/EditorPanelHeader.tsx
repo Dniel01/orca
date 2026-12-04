@@ -24,6 +24,7 @@ import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import type { ArtifactWriteRequest } from '../../../../../../shared/artifacts/artifacts'
 import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishButton'
+import { HtmlMockupPickerButton } from '../../rich-markdown/code-blocks/html-mockup-picker-button'
 import { editorArtifactSourceKey } from '../editor-artifact-upload'
 
 const NO_CUSTOM_EDITOR_TITLES: Readonly<Record<CustomEditorToggleValue, string>> = {}
@@ -287,6 +288,7 @@ export function EditorPanelHeader({
           </Tooltip>
         </TooltipProvider>
       )}
+      <HtmlMockupPickerButton />
       {hasEditorToggle &&
         !activeFile.csvPreviewOnly &&
         (canSetMarkdownDefaultView ? (

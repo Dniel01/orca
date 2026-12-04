@@ -85,12 +85,10 @@ export function nativeChatComposerSendState(
       !structuredAgentSessionCommandChangesConversation(input.draft, input.agent))
   const draftHeld = localHold || (hostHold && !runsWhileHostHolds)
   const hasDraft = input.draft.trim() !== '' || input.imageAttachments.length > 0
-  // Like Enter, a typed draft sends while the agent works; only an empty one offers Stop.
+  // The arrow stays the send control while the agent works. Stop is its own button.
   const sendButtonDisabled = input.editSession
     ? sendHeld || !input.editSession.canSave
-    : input.isWorking && !hasDraft
-      ? !input.canStop
-      : draftHeld || !hasDraft
+    : draftHeld || !hasDraft
   // The send's own resolver, so the hint withdraws wherever Cmd/Ctrl+Enter would send no differently.
   const followUp = transport?.sendFollowUp
   const alternateSend: NativeChatFollowUpBehavior | undefined =

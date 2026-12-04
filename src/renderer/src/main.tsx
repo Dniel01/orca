@@ -59,6 +59,12 @@ if (
 ) {
   void import('react-grab').then(({ init }) => init())
   void import('react-grab/styles.css')
+  void import('./diagnostics/react-commits/react-grab-agent-notes').then(
+    ({ installReactGrabAgentNotes }) => {
+      const dispose = installReactGrabAgentNotes()
+      import.meta.hot?.dispose(dispose)
+    }
+  )
 }
 
 applyWindowMaterialToDocument()

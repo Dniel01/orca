@@ -8,6 +8,7 @@ import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
 import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
 import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
+import { EdesignCommentRow } from '@/components/editor/edesign/EdesignCommentRow'
 
 import { useNativeChatComposerDraftUnsaved } from '../../drafts/use-native-chat-draft-unsaved'
 import { useNativeChatComposerGlow } from '../../native-chat-composer-glow'
@@ -186,6 +187,7 @@ export function NativeChatComposerField({
   const focusComposer = useCallback(() => textareaRef.current?.focus(), [textareaRef])
   // A launch prompt sits in a popover, so it takes the app's surface instead of the chat's.
   const launch = launchPrompt !== undefined
+  const commentRow = !editSession && !launchPrompt
   const card = useRef<HTMLDivElement>(null)
 
   return (
@@ -249,6 +251,9 @@ export function NativeChatComposerField({
                   />
                 ))}
               </div>
+            ) : null}
+            {commentRow ? (
+              <EdesignCommentRow scopeKey={draftScopeKey} draft={draft} inputRef={textareaRef} />
             ) : null}
             <NativeChatPromptEditor
               key={draftScopeKey}

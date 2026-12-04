@@ -15,7 +15,7 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folde
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { BotAvatar } from './BotAvatar'
-import { botRowLineAge, BotHoverLatestLine, BotRowLineView } from './BotRowActivityLine'
+import { botRowLineAge, BotHoverLatestLine } from './BotRowActivityLine'
 import type { BotRowLine } from './bot-row-activity-line'
 import { botGroupStatus } from '../../../../shared/bots/bot-group-status'
 import { botGroupRowLine } from '../../../../shared/bots/bot-sidebar-entries'
@@ -38,7 +38,8 @@ export function BotGroupRow({
   onOpen,
   onManageMembers,
   onDelete,
-  dragHandle = false
+  dragHandle = false,
+  folderMenu = null
 }: {
   group: BotGroup
   home: FolderWorkspace
@@ -49,6 +50,8 @@ export function BotGroupRow({
   onManageMembers: () => void
   onDelete: () => void
   dragHandle?: boolean
+  /** Where this room sits: a classifying group, or none. */
+  folderMenu?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const workspaceId = folderWorkspaceKey(home.id)
@@ -94,7 +97,7 @@ export function BotGroupRow({
         }
       }}
       age={botRowLineAge(line, now)}
-      line={<BotRowLineView line={line} unread={home.isUnread} now={now} />}
+      line={null}
       hoverDetails={() => (
         <BotGroupHoverDetails
           group={group}
@@ -103,10 +106,13 @@ export function BotGroupRow({
         />
       )}
       menuItems={
-        <ContextMenuItem onSelect={onManageMembers}>
-          <Users className="size-3.5" />
-          {t('bots.groups.manageMembersMenu', 'Manage members…')}
-        </ContextMenuItem>
+        <>
+          <ContextMenuItem onSelect={onManageMembers}>
+            <Users className="size-3.5" />
+            {t('bots.groups.manageMembersMenu', 'Manage members…')}
+          </ContextMenuItem>
+          {folderMenu}
+        </>
       }
       menuFooter={
         <>

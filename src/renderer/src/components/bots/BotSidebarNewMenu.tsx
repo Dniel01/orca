@@ -1,5 +1,13 @@
 import React from 'react'
-import { Bot as BotIcon, Download, LayoutTemplate, Link2, Plus, Users } from 'lucide-react'
+import {
+  Bot as BotIcon,
+  Download,
+  FolderPlus,
+  LayoutTemplate,
+  Link2,
+  Plus,
+  Users
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -25,6 +33,7 @@ export function BotSidebarNewMenu({
   canCreateGroup,
   onNewBot,
   onImport,
+  onNewFolder,
   onNewGroup
 }: {
   open: boolean
@@ -32,6 +41,9 @@ export function BotSidebarNewMenu({
   canCreateGroup: boolean
   onNewBot: () => void
   onImport: () => void
+  /** A folder that classifies bots. */
+  onNewFolder: () => void
+  /** A room where bots talk to each other. */
   onNewGroup: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -105,11 +117,17 @@ export function BotSidebarNewMenu({
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        {/* A group needs two bots to talk to each other. */}
+        <DropdownMenuItem onSelect={onNewFolder}>
+          <span className={BOT_MENU_ROW}>
+            <FolderPlus className="size-3.5" />
+            {t('bots.folders.new', 'New group')}
+          </span>
+        </DropdownMenuItem>
+        {/* A conversation needs two bots to talk to each other. */}
         <DropdownMenuItem disabled={!canCreateGroup} onSelect={onNewGroup}>
           <span className={BOT_MENU_ROW}>
             <Users className="size-3.5" />
-            {t('bots.groups.newGroup', 'New group')}
+            {t('bots.groups.newConversation', 'Group conversation')}
           </span>
         </DropdownMenuItem>
       </DropdownMenuContent>

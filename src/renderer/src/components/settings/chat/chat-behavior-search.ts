@@ -64,10 +64,13 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
   },
   queueFollowUps: {
     targetSectionId: 'chat-queue-follow-ups',
-    title: translate('components.settings.nativeChat.followUpBehaviorTitle', 'Queue follow-ups'),
+    title: translate(
+      'components.settings.nativeChat.followUpBehaviorTitle',
+      'Answer in this thread'
+    ),
     description: translate(
       'components.settings.nativeChat.followUpBehaviorCopy',
-      'Messages sent while the agent works wait as cards until the turn ends, instead of going into the running turn. Cmd/Ctrl+Enter does the opposite for one message, and with nothing typed steers the first waiting card into the running turn. Messages with images wait as cards too.'
+      'Text you send while the agent works stays in this thread. The agent answers here and keeps going, so you can send the next message without waiting. Messages with images still wait as cards.'
     ),
     keywords: [
       ...translateSearchKeyword('components.settings.nativeChat.queueSearchQueue', 'queue'),

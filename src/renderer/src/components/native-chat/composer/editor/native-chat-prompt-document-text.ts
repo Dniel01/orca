@@ -5,6 +5,10 @@ import {
   imageReferenceToken,
   splitImageReferences
 } from '../../../../../../shared/native-chat/attachments/native-chat-image-reference'
+import {
+  edesignCommentToken,
+  splitEdesignComments
+} from '@/components/editor/edesign/edesign-comment-token'
 import { NATIVE_CHAT_PASTED_TEXT_TOKEN } from '../../paste/native-chat-pasted-text-reference'
 import {
   botClientMentionToken,
@@ -13,6 +17,7 @@ import {
 } from '../../../../../../shared/bots/bot-mention-context'
 
 export const IMAGE_REFERENCE_NODE = 'nativeChatImageReference'
+export const EDESIGN_COMMENT_NODE = 'nativeChatCommentReference'
 export const FILE_REFERENCE_NODE = 'nativeChatFileReference'
 /** A bot, or one of its chats, picked under `@`: a pill that reads as its `[Bot: <name>](bot:<id>)`
  *  or `(bot-chat:<id>/<chatId>)` token. */
@@ -32,6 +37,9 @@ export function promptLeafString(
   }
   if (type === IMAGE_REFERENCE_NODE) {
     return imageReferenceToken(String(attrs?.attachmentId))
+  }
+  if (type === EDESIGN_COMMENT_NODE) {
+    return edesignCommentToken(String(attrs?.id))
   }
   if (type === BOT_MENTION_NODE) {
     const chatId = typeof attrs?.chatId === 'string' && attrs.chatId ? attrs.chatId : undefined
@@ -91,6 +99,24 @@ export function restorePromptBotMentions(document: JSONContent): JSONContent {
   return changed ? { ...document, content } : document
 }
 
+function commentNodes(nodes: readonly JSONContent[]): JSONContent[] {
+  return nodes.flatMap((node): JSONContent[] => {
+    if (node.type !== 'text' || typeof node.text !== 'string' || !node.text) {
+      return [node]
+    }
+    const parts = splitEdesignComments(node.text)
+    if (parts.every((part) => typeof part === 'string')) {
+      return [node]
+    }
+    return parts.flatMap((part): JSONContent[] => {
+      if (typeof part !== 'string') {
+        return [{ type: EDESIGN_COMMENT_NODE, attrs: { id: part.id } }]
+      }
+      return part ? [{ ...node, text: part }] : []
+    })
+  })
+}
+
 /** All text-to-document paths must reconstruct image chips, bot mentions and pending-paste pills. */
 /** The editor's opening content: an adopted draft's document with bot pills restored, else its text. */
 export function openingPromptContent(document: JSONContent | undefined, text: string): JSONContent {
@@ -104,18 +130,20 @@ export function promptTextContent(text: string): JSONContent {
     type: 'doc',
     content: text.split('\n').map((line) => ({
       type: 'paragraph',
-      content: splitImageReferences(line).flatMap((part) =>
-        typeof part === 'string'
-          ? part
-              .split(NATIVE_CHAT_PASTED_TEXT_TOKEN)
-              .flatMap((piece, index): JSONContent[] =>
-                piece === ''
-                  ? []
-                  : index % 2 === 1
-                    ? [{ type: FILE_REFERENCE_NODE, attrs: { token: piece, path: '' } }]
-                    : botMentionContent(piece)
-              )
-          : [{ type: IMAGE_REFERENCE_NODE, attrs: { attachmentId: part.attachmentId } }]
+      content: commentNodes(
+        splitImageReferences(line).flatMap((part) =>
+          typeof part === 'string'
+            ? part
+                .split(NATIVE_CHAT_PASTED_TEXT_TOKEN)
+                .flatMap((piece, index): JSONContent[] =>
+                  piece === ''
+                    ? []
+                    : index % 2 === 1
+                      ? [{ type: FILE_REFERENCE_NODE, attrs: { token: piece, path: '' } }]
+                      : botMentionContent(piece)
+                )
+            : [{ type: IMAGE_REFERENCE_NODE, attrs: { attachmentId: part.attachmentId } }]
+        )
       )
     }))
   }

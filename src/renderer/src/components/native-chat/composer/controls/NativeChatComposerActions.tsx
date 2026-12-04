@@ -38,7 +38,7 @@ export type NativeChatComposerActionsProps = {
   /** Storage refused this draft; it is held in memory only. */
   draftNotSaved?: boolean
   isWorking: boolean
-  /** The draft holds text or images: while the agent works, Send takes Stop's place. */
+  /** The draft holds text or images, so Send can go out while the agent works. */
   hasDraft?: boolean
   /** While the agent works: what Cmd/Ctrl+Enter would do instead of a plain send, when it differs. */
   alternateSend?: NativeChatFollowUpBehavior
@@ -108,23 +108,17 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     snapshot: sessionOptionsSnapshot,
     focusComposer
   })
-  // Like Enter, a typed draft sends while the agent works; Esc still stops.
-  const stops = isWorking && !hasDraft
-  const handleCriticalAction = (event: React.MouseEvent<HTMLButtonElement>): void => {
-    // Ignore a double-click’s second press after Send becomes Stop so it cannot cancel the newly started turn.
+  // Stop stays beside Send, so a running task never takes the arrow away.
+  const showStop = isWorking && !editSession && onStop !== undefined
+  const handleSend = (event: React.MouseEvent<HTMLButtonElement>): void => {
     if (event.detail > 1) {
       return
     }
-    if (stops) {
-      onStop?.()
-    } else {
-      onSend()
-    }
+    onSend()
   }
-  const sendReason = stops ? null : (sendBlockedReason ?? null)
   const sendHint =
-    sendReason ??
-    (!stops && alternateSend
+    sendBlockedReason ??
+    (hasDraft && alternateSend
       ? alternateSend === 'steer'
         ? t('components.native-chat.composer.alternateSteerHint', '{{shortcut}} to steer', {
             shortcut: getScreenSubmitShortcutLabel()
@@ -147,7 +141,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       className="group-data-[terminal=true]/toolbar:size-8 pointer-coarse:group-data-[terminal=true]/toolbar:size-10"
       disabled={sendDisabled}
       onMouseDown={(event) => event.preventDefault()}
-      onClick={handleCriticalAction}
+      onClick={handleSend}
     >
       <span data-composer-primary-label>
         {t('components.native-chat.queuedMessages.save', 'Save')}
@@ -158,22 +152,30 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     </Button>
   ) : (
     <NativeChatComposerPrimaryButton
-      data-native-chat-critical-action={stops ? 'stop' : undefined}
       focusComposer={focusComposer}
-      aria-label={
-        stops
-          ? isStopping
-            ? t('components.native-chat.status.stopping', 'Stopping…')
-            : t('components.native-chat.stop', 'Stop the agent')
-          : (sendReason ?? t('components.native-chat.composer.send', 'Send'))
-      }
-      disabled={sendDisabled || (stops && isStopping)}
-      onClick={handleCriticalAction}
-      variant={stops ? 'secondary' : 'default'}
+      aria-label={sendBlockedReason ?? t('components.native-chat.composer.send', 'Send')}
+      disabled={sendDisabled}
+      onClick={handleSend}
     >
-      {stops ? <Square className="size-3.5 fill-current" /> : <ArrowUp className="size-4" />}
+      <ArrowUp className="size-4" />
     </NativeChatComposerPrimaryButton>
   )
+  const stopButton = showStop ? (
+    <NativeChatComposerPrimaryButton
+      data-native-chat-critical-action="stop"
+      focusComposer={focusComposer}
+      aria-label={
+        isStopping
+          ? t('components.native-chat.status.stopping', 'Stopping…')
+          : t('components.native-chat.stop', 'Stop the agent')
+      }
+      disabled={isStopping}
+      onClick={() => onStop?.()}
+      variant="secondary"
+    >
+      <Square className="size-3.5 fill-current" />
+    </NativeChatComposerPrimaryButton>
+  ) : null
 
   const attach = <NativeChatAttachButton disabled={attachDisabled} onAttach={onAttach} />
   const dictation = (
@@ -285,36 +287,39 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       focusComposer={focusComposer}
       right={right}
       primary={
-        steerPreview && !editSession && (steerPreview === 'steer-queued' || !sendDisabled) ? (
-          <NativeChatComposerPrimaryButton
-            data-native-chat-steer-preview={steerPreview}
-            aria-label={steerPreviewLabel}
-            onClick={(event) => {
-              // As Send: the action can change between a double-click's presses (Steer, then Steer queued).
-              if (event.detail <= 1) {
-                onSteerPreview?.()
-              }
-            }}
-          >
-            {steerPreview === 'queue' ? (
-              <ListEnd className="size-4" />
-            ) : (
-              <CornerDownRight className="size-4" />
-            )}
-          </NativeChatComposerPrimaryButton>
-        ) : sendHint ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
-              <span className="inline-flex">{sendButton}</span>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={4}>
-              {sendHint}
-            </TooltipContent>
-          </Tooltip>
-        ) : (
-          sendButton
-        )
+        <span className="inline-flex items-center gap-1">
+          {stopButton}
+          {steerPreview && !editSession && (steerPreview === 'steer-queued' || !sendDisabled) ? (
+            <NativeChatComposerPrimaryButton
+              data-native-chat-steer-preview={steerPreview}
+              aria-label={steerPreviewLabel}
+              onClick={(event) => {
+                // As Send: the action can change between a double-click's presses (Steer, then Steer queued).
+                if (event.detail <= 1) {
+                  onSteerPreview?.()
+                }
+              }}
+            >
+              {steerPreview === 'queue' ? (
+                <ListEnd className="size-4" />
+              ) : (
+                <CornerDownRight className="size-4" />
+              )}
+            </NativeChatComposerPrimaryButton>
+          ) : sendHint ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
+                <span className="inline-flex">{sendButton}</span>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={4}>
+                {sendHint}
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            sendButton
+          )}
+        </span>
       }
     />
   )

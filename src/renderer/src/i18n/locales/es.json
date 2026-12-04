@@ -1,4 +1,26 @@
 {
+  "artifacts": {
+    "emptyBot": "Este bot no tiene artefactos.",
+    "noBot": "Selecciona un bot para ver sus artefactos.",
+    "kind": {
+      "animated": "Animado",
+      "file": "Archivo",
+      "group": "Grupo",
+      "mockup": "Maqueta",
+      "plan": "Documento",
+      "review": "Revisión",
+      "ticket": "Ticket"
+    },
+    "loading": "Cargando",
+    "tab": "Artefactos",
+    "pick": "Seleccionar",
+    "picking": "Seleccionando",
+    "commentPlaceholder": "Comenta este elemento",
+    "sent": "Enviado",
+    "send": "Enviar",
+    "sendAll": "Enviar todas",
+    "sendFailed": "No se pudo enviar."
+  },
   "agentLaunch": {
     "connectSsh": "Conéctate al host SSH de este espacio de trabajo e inténtalo de nuevo.",
     "sshUnavailable": "El inicio en terminal no está disponible en este host SSH. Abre un terminal en el espacio de trabajo e inicia el agente allí.",
@@ -22759,14 +22781,14 @@
     },
     "settings": {
       "nativeChat": {
-        "followUpBehaviorTitle": "Poner mensajes de seguimiento en cola",
+        "followUpBehaviorTitle": "Responder en este hilo",
         "scrollToLatestOnSendTitle": "Desplazar a lo último al enviar",
         "scrollToLatestOnSendCopy": "Enviar con el chat desplazado hacia arriba salta al último mensaje y sigue la respuesta. Desactívalo para mantener tu posición.",
         "scrollToLatestOnSendSearchPosition": "posición",
         "markNewMessagesTitle": "Marcar los mensajes nuevos al volver a un chat",
         "markNewMessagesCopy": "Al volver a un chat aparece una línea Nuevo encima de lo que llegó mientras no estabas, y el chat se desplaza hasta ella si estabas leyendo lo más reciente.",
         "markNewMessagesSearchUnread": "no leído",
-        "followUpBehaviorCopy": "Los mensajes enviados mientras el agente trabaja esperan como tarjetas hasta que termina el turno, en lugar de entrar en el turno en curso. Cmd/Ctrl+Intro hace lo contrario para un mensaje y, si no hay texto escrito, dirige la primera tarjeta en espera al turno en curso. Los mensajes con imágenes también esperan como tarjetas.",
+        "followUpBehaviorCopy": "El texto que envías mientras el agente trabaja se queda en este hilo. Te contesta aquí y el trabajo sigue, así puedes mandar el siguiente mensaje sin esperar. Los mensajes con imágenes siguen esperando como tarjetas.",
         "inlineVisualsTitle": "Elementos visuales inline",
         "inlineVisualsCopy": "Permite que el agente muestre gráficos, diagramas y maquetas dentro de sus respuestas. Se aplica a los chats nuevos.",
         "inlineVisualsToggleLabel": "Alternar elementos visuales inline",
@@ -24570,6 +24592,15 @@
     "noDirectories": "Aún no se han agregado carpetas.",
     "removePath": "Remove {{name}}",
     "addTypedPathCode": "Agregar <path/>"
+  },
+  "edesign": {
+    "openFailed": "No se pudo abrir este archivo en E-Design.",
+    "saveFailed": "No se pudo guardar este archivo.",
+    "tooLarge": "Este archivo es demasiado grande para abrirlo en E-Design.",
+    "newCanvas": "Nuevo lienzo",
+    "newCanvasDescription": "Abre un lienzo de E-Design en blanco en el espacio de trabajo activo.",
+    "commentPlaceholder": "Qué tiene que cambiar",
+    "noteForAgent": "Elemento {{names}} en {{file}}: {{text}}"
   },
   "editor": {
     "markdownPreview": {
@@ -28203,6 +28234,7 @@
       "loading": "Cargando chats…",
       "readFailed": "No se pudieron leer los chats de este bot.",
       "delete": "Eliminar chat",
+      "rename": "Cambiar nombre",
       "open": "Abrir",
       "actions": "Acciones del chat",
       "needsYouCount": "Esperando tu respuesta: {{count}}",
@@ -28378,7 +28410,6 @@
       "lookingShort": "Revisando"
     },
     "groups": {
-      "newGroup": "Nuevo grupo",
       "peerReadItems": "{{bot}} leyó una actualización de sus elementos",
       "handoffsPaused": "En pausa tras {{count}} traspasos. Responde para continuar.",
       "pairedComputersOnly": "Los grupos solo pueden añadir bots de ordenadores emparejados.",
@@ -28397,7 +28428,8 @@
       "remoteShortened": "Respuesta acortada. La respuesta completa está en {{computer}}.",
       "deliveryUnconfirmed": "Entrega sin confirmar",
       "starting": "Iniciando…",
-      "notStarted": "Sin iniciar"
+      "notStarted": "Sin iniciar",
+      "newConversation": "Conversación grupal"
     },
     "import": {
       "nudgeOne": "Hemos encontrado un bot en {{app}}.",
@@ -28659,6 +28691,30 @@
         "expired": "El inicio de sesión caducó. Inténtalo de nuevo.",
         "couldNotSignIn": "No se pudo iniciar sesión. Inténtalo de nuevo."
       }
+    },
+    "folders": {
+      "new": "Nuevo grupo",
+      "edit": "Editar grupo",
+      "name": "Nombre",
+      "create": "Crear grupo",
+      "save": "Guardar",
+      "delete": "Borrar grupo",
+      "empty": "Todavía no hay grupos. Créalos desde el +.",
+      "bots": "Bots",
+      "conversations": "Conversaciones grupales",
+      "placeIn": "Poner en un grupo",
+      "none": "En ninguno",
+      "noFoldersYet": "Crea un grupo primero",
+      "noConversations": "Todavía no hay conversaciones grupales."
+    },
+    "options": {
+      "listBy": "Ver",
+      "listBots": "Bots",
+      "listFolders": "Grupos",
+      "listConversations": "Conversaciones",
+      "listBotsDescription": "Cada bot en su fila.",
+      "listFoldersDescription": "Clasifica los bots por lo que hacen.",
+      "listConversationsDescription": "Salas en las que hablan varios bots."
     }
   },
   "plugins": {

@@ -6,6 +6,8 @@ import { basename } from '@/lib/path'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import type { RuntimeFileReadArgs } from '@/runtime/files/runtime-file-client-types'
+import { PluginEditorSourceFallbackNotice } from '../plugin-editors/PluginEditorNeedsDesktopNotice'
+import { PluginFileTypeSuggestion } from '../plugin-editors/PluginFileTypeSuggestion'
 import {
   isClientLocalRuntimeFile,
   openRuntimeFileWithDefaultApp
@@ -19,6 +21,29 @@ async function openWithDefaultApp(
   } catch (error) {
     return { opened: false, error }
   }
+}
+
+/** A binary file this editor cannot show, with the OS app as the way out. */
+export function BinaryFileUnavailable({
+  fileId,
+  filePath,
+  source
+}: {
+  fileId: string
+  filePath: string
+  source?: RuntimeFileReadArgs
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div className="flex h-full flex-col">
+      <PluginEditorSourceFallbackNotice fileId={fileId} filePath={filePath} />
+      <PluginFileTypeSuggestion filePath={filePath} />
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+        {t('auto.components.editor.EditorContent.b9de81ba52', 'Binary file — cannot display')}
+        {source ? <BinaryFileDefaultAppButton key={fileId} source={source} /> : null}
+      </div>
+    </div>
+  )
 }
 
 /** The way out of the "cannot display" tab: hand the file to the app this OS registers for it. */

@@ -1,6 +1,8 @@
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import { normalizeSidebarBotsHeight } from '../../../../../shared/sidebar-bots-height'
 import { normalizeBotSidebarView } from '../../../../../shared/bots/bot-sidebar-view'
+import { normalizeBotFolders } from '../../../../../shared/bots/bot-folder'
+import { normalizePinnedBotIds } from '../../../../../shared/bots/bot-pin'
 import { normalizeBotChatFolds } from '../../../../../shared/bots/bot-chat-tree'
 import type { UISlice } from './ui-slice-contract'
 import { hydrateAgentReadState } from './ui-slice-hydration-values'
@@ -14,6 +16,8 @@ export function hydrateBotSidebarState(
   UISlice,
   | 'hideBotCreatedWorkspaces'
   | 'botSidebarView'
+  | 'pinnedBotIds'
+  | 'botFolders'
   | 'botChatFolds'
   | 'sidebarBotsHeight'
   | 'sidebarProjectsFirst'
@@ -21,6 +25,8 @@ export function hydrateBotSidebarState(
   return {
     hideBotCreatedWorkspaces: ui.hideBotCreatedWorkspaces !== false,
     botSidebarView: normalizeBotSidebarView(ui.botSidebarView),
+    pinnedBotIds: normalizePinnedBotIds(ui.pinnedBotIds),
+    botFolders: normalizeBotFolders(ui.botFolders),
     botChatFolds: normalizeBotChatFolds(ui.botChatFolds),
     sidebarBotsHeight: normalizeSidebarBotsHeight(ui.sidebarBotsHeight),
     sidebarProjectsFirst: ui.sidebarProjectsFirst === true

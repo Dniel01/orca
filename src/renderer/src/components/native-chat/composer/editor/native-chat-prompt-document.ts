@@ -2,6 +2,8 @@ import type { OrchestrationAgentReference } from '../../../../../../shared/orche
 import { NativeChatFileReferencePill } from './NativeChatFileReferencePill'
 import { NativeChatSkillPill, skillLabel } from './NativeChatSkillPill'
 import { NativeChatImageReferencePill } from './NativeChatImageReferencePill'
+import { EdesignCommentPill } from '@/components/editor/edesign/EdesignCommentPill'
+import { edesignCommentToken } from '@/components/editor/edesign/edesign-comment-token'
 import { NativeChatBotMentionPill } from './NativeChatBotMentionPill'
 import { NativeChatPromptPillKeys } from './native-chat-prompt-pill-keys'
 import { formatNativeChatFileReference } from '../../../../../../shared/native-chat/input/composer/agent-image-paste'
@@ -9,6 +11,7 @@ import { imageReferenceToken } from '../../../../../../shared/native-chat/attach
 import {
   BOT_MENTION_NODE,
   FILE_REFERENCE_NODE,
+  EDESIGN_COMMENT_NODE,
   IMAGE_REFERENCE_NODE,
   promptLeafString,
   promptTextContent
@@ -55,6 +58,18 @@ export const NativeChatFileReference = Node.create({
   renderHTML: ({ node }) => ['span', { 'data-native-chat-file-reference': node.attrs.path }]
 })
 
+export const NativeChatCommentReference = Node.create({
+  name: EDESIGN_COMMENT_NODE,
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  addNodeView: () => ReactNodeViewRenderer(EdesignCommentPill),
+  addAttributes: () => ({ id: { default: '' } }),
+  renderText: ({ node }) => edesignCommentToken(String(node.attrs.id)),
+  renderHTML: ({ node }) => ['span', { 'data-edesign-comment': node.attrs.id }]
+})
+
 export const NativeChatImageReference = Node.create({
   name: IMAGE_REFERENCE_NODE,
   group: 'inline',
@@ -99,6 +114,7 @@ export const nativeChatPromptPills = [
   NativeChatSkill,
   NativeChatFileReference,
   NativeChatImageReference,
+  NativeChatCommentReference,
   NativeChatBotMention,
   NativeChatPromptPillKeys
 ]

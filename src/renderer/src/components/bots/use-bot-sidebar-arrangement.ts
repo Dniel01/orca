@@ -13,6 +13,7 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import type { WorktreeStatus } from '../../../../shared/worktree/row-display/worktree-status-rollup'
 import { botStatusNeedsAttention } from '../../../../shared/bots/bot-collapsed-preview'
 import { arrangeBotSidebarEntries } from '../../../../shared/bots/bot-sidebar-view'
+import { liftPinnedBots } from '../../../../shared/bots/bot-pin'
 import type { BotSidebarEntry } from '../../../../shared/bots/bot-sidebar-entries'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
@@ -49,6 +50,8 @@ export function useBotHomeWorkers(homes: readonly FolderWorkspace[]): {
   }))
 }
 
+const NO_PINS: string[] = []
+
 type Entry = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
 
 /** The Bots section's entries as Bot options list them, held still while the pointer is on the list. */
@@ -72,8 +75,12 @@ export function useBotSidebarArrangement(entries: readonly Entry[]): Entry[] {
     }
   ).map(({ id }) => id)
   const shownIds = useOrderHeldWhileEngaged(ranked, view.sortBy, 'bots')
+  const pinnedIds = useAppStore((s) => s.pinnedBotIds ?? NO_PINS)
   return useMemo(() => {
     const byId = new Map(entries.map((entry) => [entry.id, entry]))
-    return shownIds.flatMap((id) => byId.get(id) ?? [])
-  }, [entries, shownIds])
+    return liftPinnedBots(
+      shownIds.flatMap((id) => byId.get(id) ?? []),
+      pinnedIds
+    )
+  }, [entries, shownIds, pinnedIds])
 }

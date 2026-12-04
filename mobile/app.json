@@ -31,9 +31,11 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.stably.orca.mobile",
+      "appleTeamId": "79A5JX8847",
+      "bundleIdentifier": "com.dani.nexusorca",
       "buildNumber": "1",
       "infoPlist": {
+        "CFBundleDisplayName": "NeXus",
         "CFBundleAllowMixedLocalizations": true,
         "NSLocalNetworkUsageDescription": "Orca connects to the desktop app on your LAN.",
         "NSMicrophoneUsageDescription": "Allow Orca to use your microphone for voice dictation, transcribed on this phone or on your paired computer.",

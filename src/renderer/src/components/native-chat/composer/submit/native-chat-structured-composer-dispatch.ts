@@ -49,11 +49,12 @@ export async function dispatchNativeChatStructuredComposerText(
       revealsTranscript: false
     }
   }
-  const request = { ...(skills.length > 0 ? { skills } : {}), ...intent }
-  const admission =
-    Object.keys(request).length > 0
-      ? transport.send(prompt, attachments, request)
-      : transport.send(prompt, attachments)
+  const request = {
+    backgroundWhileWorking: true as const,
+    ...(skills.length > 0 ? { skills } : {}),
+    ...intent
+  }
+  const admission = transport.send(prompt, attachments, request)
   if (admission instanceof Promise) {
     onPending?.()
   }

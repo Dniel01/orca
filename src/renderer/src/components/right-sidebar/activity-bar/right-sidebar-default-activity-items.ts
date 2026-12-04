@@ -3,6 +3,7 @@ import {
   Files,
   GitBranch,
   House,
+  Library,
   ListChecks,
   MessagesSquare,
   Plug,
@@ -43,6 +44,13 @@ export function getDefaultRightSidebarActivityItems({
       shortcut: explorerShortcut === 'Unassigned' ? '' : explorerShortcut,
       onBotPage: true,
       labeledTab: isBot
+    },
+    {
+      id: 'artifacts',
+      icon: Library,
+      title: t('artifacts.tab', 'Artifacts'),
+      shortcut: '',
+      onBotPage: true
     },
     {
       id: 'bot-activity',

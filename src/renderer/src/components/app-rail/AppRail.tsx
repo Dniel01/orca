@@ -1,5 +1,5 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, CalendarClock, Files, Layers, List, Smartphone } from 'lucide-react'
+import { BookOpen, CalendarClock, Layers, Library, List, Smartphone } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
@@ -214,7 +214,7 @@ export function AppRail({
       case 'automations':
         return <CalendarClock {...props} />
       case 'artifacts':
-        return <Files {...props} />
+        return <Library {...props} />
       case 'skills':
         return <BookOpen {...props} />
       case 'mobile':

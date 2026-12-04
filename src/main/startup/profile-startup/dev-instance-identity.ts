@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
 
 const BASE_APP_NAME = 'Orca'
+const PACKAGED_APP_NAME = 'NeXus-Orca'
 const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'
 const MAX_LABEL_LENGTH = 80
 
@@ -56,8 +57,8 @@ export function getDevInstanceIdentity(
 ): DevInstanceIdentity {
   if (!isDev) {
     return {
-      name: BASE_APP_NAME,
-      appName: BASE_APP_NAME,
+      name: PACKAGED_APP_NAME,
+      appName: PACKAGED_APP_NAME,
       isDev: false,
       devLabel: null,
       devBranch: null,

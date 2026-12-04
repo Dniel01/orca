@@ -27784,7 +27784,6 @@
       "lookingShort": "Sieht sich um"
     },
     "groups": {
-      "newGroup": "Neue Gruppe",
       "peerReadItems": "{{bot}} hat ein Update zu seinen Elementen gelesen",
       "handoffsPaused": "Nach {{count}} Übergaben pausiert. Antworte, um fortzufahren.",
       "pairedComputersOnly": "Du kannst einer Gruppe nur Bots von gekoppelten Computern hinzufügen.",

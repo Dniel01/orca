@@ -44,11 +44,13 @@ export function useMobileStructuredTurnIndicator(input: {
   const sendFollowUp =
     queueCapable && working && !stopping
       ? nativeChatSendFollowUp((alternate) =>
-          mobileStructuredSendQueues(queueCapable, queueFollowUps, state, {
-            alternate,
-            isWorking,
-            stopping
-          })
+          alternate
+            ? mobileStructuredSendQueues(queueCapable, queueFollowUps, state, {
+                alternate,
+                isWorking,
+                stopping
+              })
+            : false
         )
       : null
   const followUpAction = sendFollowUp?.action

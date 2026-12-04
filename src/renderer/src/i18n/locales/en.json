@@ -708,6 +708,15 @@
       "copyFailed": "Couldn't copy"
     }
   },
+  "edesign": {
+    "openFailed": "Couldn't open this file in E-Design.",
+    "saveFailed": "Couldn't save this file.",
+    "tooLarge": "This file is too large to open in E-Design.",
+    "newCanvas": "New canvas",
+    "newCanvasDescription": "Open a blank E-Design canvas in the active workspace.",
+    "commentPlaceholder": "What should change?",
+    "noteForAgent": "Element {{names}} on {{file}}: {{text}}"
+  },
   "editor": {
     "richMarkdown": {
       "tooLarge": "File is larger than the {{limit}} rich editing limit. Showing source mode instead.",
@@ -23645,7 +23654,7 @@
         }
       },
       "nativeChat": {
-        "followUpBehaviorTitle": "Queue follow-ups",
+        "followUpBehaviorTitle": "Answer in this thread",
         "scrollToLatestOnSendTitle": "Scroll to latest when sending",
         "scrollToLatestOnSendCopy": "Sending while scrolled up jumps to the latest message and follows the reply. Turn off to keep your place.",
         "scrollToLatestOnSendSearchPosition": "position",
@@ -23655,7 +23664,7 @@
         "inlineVisualsTitle": "Inline visuals",
         "inlineVisualsCopy": "Let the agent show charts, diagrams and mockups inside its replies. Applies to newly started chats.",
         "inlineVisualsToggleLabel": "Toggle inline visuals",
-        "followUpBehaviorCopy": "Messages sent while the agent works wait as cards until the turn ends, instead of going into the running turn. Cmd/Ctrl+Enter does the opposite for one message, and with nothing typed steers the first waiting card into the running turn. Messages with images wait as cards too.",
+        "followUpBehaviorCopy": "Text you send while the agent works stays in this thread. The agent answers here and keeps going, so you can send the next message without waiting. Messages with images still wait as cards.",
         "behaviorTitle": "Behavior",
         "resumeSearchUpdate": "update",
         "resumeSearchRelaunch": "relaunch",
@@ -28884,7 +28893,6 @@
       "loadEarlierMessages": "Load earlier messages",
       "loadingGroup": "Loading group…",
       "manageMembers": "Manage members",
-      "newGroup": "New group",
       "name": "Name",
       "cancel": "Cancel",
       "saving": "Saving…",
@@ -28971,7 +28979,8 @@
       "deliveryUnconfirmed": "Delivery unconfirmed",
       "starting": "Starting…",
       "notStarted": "Not started",
-      "renameThreadNeedsHostUpdate": "Update Orca on {{host}} to rename threads."
+      "renameThreadNeedsHostUpdate": "Update Orca on {{host}} to rename threads.",
+      "newConversation": "Group conversation"
     },
     "google": {
       "turnOn": {
@@ -29893,7 +29902,14 @@
       "hidePaused": "Hide paused bots",
       "hideSleepingWorkers": "Hide sleeping workers",
       "hideSleepingWorkersAria": "Hide a bot's worker workspaces that have nothing running",
-      "allHidden": "All bots are paused and hidden."
+      "allHidden": "All bots are paused and hidden.",
+      "listBy": "Show",
+      "listBots": "Bots",
+      "listFolders": "Groups",
+      "listConversations": "Conversations",
+      "listBotsDescription": "Each bot on its own row.",
+      "listFoldersDescription": "Classify bots by what they do.",
+      "listConversationsDescription": "Rooms where several bots talk."
     },
     "share": {
       "shareBot": "Share bot…",
@@ -30445,6 +30461,7 @@
       "loading": "Loading chats…",
       "readFailed": "Couldn't read this bot's chats.",
       "delete": "Delete chat",
+      "rename": "Rename",
       "open": "Open",
       "actions": "Chat actions",
       "needsYouCount": "{{count}} needs you",
@@ -30980,6 +30997,21 @@
         "expired": "The sign-in expired. Try again.",
         "couldNotSignIn": "Couldn’t sign in. Try again."
       }
+    },
+    "folders": {
+      "new": "New group",
+      "edit": "Edit group",
+      "name": "Name",
+      "create": "Create group",
+      "save": "Save",
+      "delete": "Delete group",
+      "empty": "No groups yet. Create one from +.",
+      "bots": "Bots",
+      "conversations": "Group conversations",
+      "placeIn": "Put in a group",
+      "none": "In none",
+      "noFoldersYet": "Create a group first",
+      "noConversations": "No group conversations yet."
     }
   },
   "plugins": {
@@ -31408,5 +31440,27 @@
       "badJson": "Check the pasted JSON: it doesn’t parse.",
       "none": "Orca found no server it can add. SSE servers, servers with their own OAuth client or tool filters, and values read from the environment (${VAR}) aren’t supported."
     }
+  },
+  "artifacts": {
+    "tab": "Artifacts",
+    "kind": {
+      "plan": "Plan",
+      "ticket": "Ticket",
+      "group": "Group",
+      "review": "Review",
+      "mockup": "Mockup",
+      "animated": "Animated",
+      "file": "File"
+    },
+    "loading": "Loading",
+    "emptyBot": "This bot has no artifacts.",
+    "noBot": "Select a bot to see its artifacts.",
+    "pick": "Select",
+    "picking": "Selecting",
+    "commentPlaceholder": "Comment on this element",
+    "sent": "Sent",
+    "send": "Send",
+    "sendAll": "Send all",
+    "sendFailed": "Could not send."
   }
 }

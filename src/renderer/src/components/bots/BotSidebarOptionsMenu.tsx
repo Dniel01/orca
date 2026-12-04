@@ -9,8 +9,10 @@ import { useAppStore } from '@/store'
 import {
   BOT_SIDEBAR_SORT_CHOICES,
   countActiveBotSidebarFilters,
+  type BotSidebarListBy,
   type BotSidebarSortBy
 } from '../../../../shared/bots/bot-sidebar-view'
+import { botSidebarListBy } from '../../../../shared/bots/bot-folder'
 
 // Take the render's t: React Compiler caches the choices on their inputs, so module translate()
 // here kept the sort menu in the previous language after a switch.
@@ -19,6 +21,17 @@ const SORT_LABELS: Record<BotSidebarSortBy, (t: Translate) => string> = {
   smart: (t) => t('bots.options.sortSmart', 'Agent Activity'),
   recent: (t) => t('bots.options.sortRecent', 'Recent'),
   name: (t) => t('bots.options.sortName', 'Name')
+}
+const LIST_LABELS: Record<BotSidebarListBy, (t: Translate) => string> = {
+  bots: (t) => t('bots.options.listBots', 'Bots'),
+  folders: (t) => t('bots.options.listFolders', 'Groups'),
+  conversations: (t) => t('bots.options.listConversations', 'Conversations')
+}
+const LIST_DESCRIPTIONS: Record<BotSidebarListBy, (t: Translate) => string> = {
+  bots: (t) => t('bots.options.listBotsDescription', 'Each bot on its own row.'),
+  folders: (t) => t('bots.options.listFoldersDescription', 'Classify bots by what they do.'),
+  conversations: (t) =>
+    t('bots.options.listConversationsDescription', 'Rooms where several bots talk.')
 }
 const SORT_DESCRIPTIONS: Partial<Record<BotSidebarSortBy, (t: Translate) => string>> = {
   manual: (t) =>
@@ -53,6 +66,16 @@ export function BotSidebarOptionsMenu(): React.JSX.Element {
       activeFilterCount={activeFilterCount}
     >
       <DropdownMenuLabel>{title}</DropdownMenuLabel>
+      <OptionChoiceSubmenu
+        label={t('bots.options.listBy', 'Show')}
+        choices={(['bots', 'folders', 'conversations'] as const).map((id) => ({
+          id,
+          label: LIST_LABELS[id](t),
+          description: LIST_DESCRIPTIONS[id](t)
+        }))}
+        value={botSidebarListBy(view)}
+        onChange={(listBy) => setView({ listBy })}
+      />
       <OptionChoiceSubmenu
         label={t('bots.options.sortBy', 'Sort by')}
         choices={choices}

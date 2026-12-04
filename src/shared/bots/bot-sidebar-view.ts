@@ -14,12 +14,16 @@ export const BOT_SIDEBAR_SORT_CHOICES = [
 
 export type BotSidebarSortBy = (typeof BOT_SIDEBAR_SORT_CHOICES)[number]['id']
 
+/** Bots in rows, folders that classify them, or group conversations. Absent means bots. */
+export type BotSidebarListBy = 'bots' | 'folders' | 'conversations'
+
 /** The Bots section's "Bot options": how this computer's bots list, on desktop and on a paired phone. */
 export type BotSidebarView = {
   sortBy: BotSidebarSortBy
   hidePausedBots: boolean
   /** A bot's worker lines with nothing running drop off, as the projects' Hide sleeping. */
   hideSleepingWorkers: boolean
+  listBy?: BotSidebarListBy
 }
 
 export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
@@ -36,13 +40,20 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
   return {
     sortBy: sortBy ?? DEFAULT_BOT_SIDEBAR_VIEW.sortBy,
     hidePausedBots: saved.hidePausedBots === true,
-    hideSleepingWorkers: saved.hideSleepingWorkers === true
+    hideSleepingWorkers: saved.hideSleepingWorkers === true,
+    ...(saved.listBy === 'folders' || saved.listBy === 'conversations' || saved.listBy === 'bots'
+      ? { listBy: saved.listBy }
+      : {})
   }
 }
 
 /** How many options differ from the default, for the button's badge. */
 export function countActiveBotSidebarFilters(view: BotSidebarView): number {
-  return Number(view.hidePausedBots) + Number(view.hideSleepingWorkers)
+  return (
+    Number(view.hidePausedBots) +
+    Number(view.hideSleepingWorkers) +
+    Number(view.listBy === 'folders' || view.listBy === 'conversations')
+  )
 }
 
 type ArrangedEntry =

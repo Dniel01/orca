@@ -175,20 +175,54 @@ export function EditorMarkdownFileSurface({
   return <div className="h-full min-h-0">{monacoEditor}</div>
 }
 
+function frontMatterFields(inner: string): { key: string; value: string }[] | null {
+  const lines = inner
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+  if (lines.length === 0) {
+    return null
+  }
+  const fields: { key: string; value: string }[] = []
+  for (const line of lines) {
+    const match = /^([A-Za-z0-9_-]+):\s+(.+)$/.exec(line)
+    if (!match) {
+      return null
+    }
+    const value = match[2].replace(/^(['"])(.*)\1$/, '$2')
+    if (value.startsWith('|') || value.startsWith('>') || value.startsWith('-')) {
+      return null
+    }
+    fields.push({ key: match[1], value })
+  }
+  return fields
+}
+
 function FrontMatterBanner({ inner }: { inner: string }): React.JSX.Element {
   const t = useTranslate()
-
-  return (
-    <div className="border-b border-border/60 bg-muted/40 px-3 py-2">
-      <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-        {t('auto.components.editor.EditorContent.e4b074749d', 'Front Matter')}
-        <span className="ml-2 font-normal normal-case tracking-normal opacity-70">
-          {t('auto.components.editor.EditorContent.56dba34e1a', '(edit in source mode)')}
-        </span>
-      </div>
-      <pre className="max-h-32 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground font-mono scrollbar-editor">
+  const fields = frontMatterFields(inner)
+  const editHint = t('auto.components.editor.EditorContent.56dba34e1a', '(edit in source mode)')
+  if (!fields) {
+    return (
+      <pre
+        title={editHint}
+        className="scrollbar-editor max-h-32 overflow-auto border-b border-border/60 px-3.5 py-2 font-mono text-xs whitespace-pre-wrap text-muted-foreground"
+      >
         {inner}
       </pre>
+    )
+  }
+  return (
+    <div
+      title={editHint}
+      className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-border/60 px-3.5 py-2"
+    >
+      {fields.map((field) => (
+        <span key={field.key} className="inline-flex min-w-0 items-baseline gap-1.5">
+          <span className="text-2xs text-muted-foreground">{field.key}</span>
+          <span className="truncate text-xs text-foreground">{field.value}</span>
+        </span>
+      ))}
     </div>
   )
 }

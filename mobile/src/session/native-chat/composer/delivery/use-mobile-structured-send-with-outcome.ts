@@ -20,7 +20,10 @@ import { structuredAgentSessionGoalObjective } from '../../../../../../src/share
 import { translate } from '../../../../i18n/mobile-i18n'
 import type { AgentSessionSlashCommand } from '../../../../../../src/shared/agent-session/agent-session-wire'
 import type { StructuredAgentSessionState } from '../../../../../../src/shared/agent-session/view/live-read/structured-agent-session-reducer'
-import { mobileStructuredSendQueues } from './mobile-structured-send-queue-rule'
+import {
+  mobileStructuredSendDelivery,
+  mobileStructuredSendQueues
+} from './mobile-structured-send-queue-rule'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import type {
   MobileNativeChatSendIntent,
@@ -244,11 +247,19 @@ export function useMobileStructuredSendWithOutcome(args: {
         attachments: imageAttachments,
         skills,
         // Resolved from the chat as it is now: a hold-menu choice made mid-turn may land after it.
-        ...(mobileStructuredSendQueues(queueCapable, queueFollowUps, stateRef.current, {
-          alternate: intent?.alternate,
-          isWorking: mobileStructuredAgentSessionWorking(stateRef.current) || queueSendsNext,
-          stopping
-        })
+        ...(mobileStructuredSendDelivery(
+          mobileStructuredSendQueues(queueCapable, queueFollowUps, stateRef.current, {
+            alternate: intent?.alternate,
+            isWorking: mobileStructuredAgentSessionWorking(stateRef.current) || queueSendsNext,
+            stopping
+          }),
+          {
+            alternate: intent?.alternate,
+            text: wireText,
+            imageCount: imageAttachments.length,
+            continuesUsageLimit: intent?.usageLimitContinuationOfTurnItemId !== undefined
+          }
+        )
           ? { delivery: 'queue-if-active' as const }
           : {}),
         ...captured,

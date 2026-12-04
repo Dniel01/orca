@@ -11,6 +11,7 @@ import type { Bot } from '../../shared/bot-types'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
 import type { BotChatOrigin, BotChatTreeChat } from '../../shared/bots/bot-chat-tree'
 import { HOME_CHAT_TITLE } from '../../shared/bots/bot-chat-tree-model'
+import { botChatUserName } from './bot-chat-user-name'
 import type { ExternalConversationLink } from '../../shared/connectors/external-conversation-link'
 import {
   isOrcaSessionId,
@@ -97,8 +98,10 @@ export type BotChatBaseChat = Pick<
   'chatId' | 'origin' | 'originLabel' | 'lastActiveAt' | 'preview' | 'liveSessionId' | 'closed'
 > & {
   home: boolean
-  /** Its own name, else its origin's, else the provider's default; a tab's title wins over it. */
+  /** Its own name, else its origin's, else the provider's default; a tab's title wins until the user names it. */
   title: string
+  /** The user named this chat, so that name wins over the open tab's label. */
+  namedByUser?: true
   /** The pane whose status is this chat's: its lineage's live session. */
   paneKey: string
   /** A side chat nobody has written in yet; it lists only while its tab is open. */
@@ -176,15 +179,19 @@ function botChatBaseChatOfRow(
   const closed = root ? structuredSessionMailReachWith(reach, store, root).kind === 'ended' : false
   const origin = row.home ? { origin: 'home' as const } : build.originBySessionId.get(row.id)
   const preview = botChatPreviewText(row.lastSaid ?? row.lastAsked ?? '')
+  const customName = botChatUserName(record, row.home)
   return {
     chatId: row.id,
     home: row.home,
-    title: row.home
-      ? HOME_CHAT_TITLE
-      : row.title ||
-        origin?.title ||
-        // An unnamed chat keeps the name its tab gave it once the tab closes.
-        (root ? defaultAgentChatLabel(root.provider) : NEW_CHAT_TITLE),
+    ...(customName ? { namedByUser: true as const } : {}),
+    title:
+      customName ??
+      (row.home
+        ? HOME_CHAT_TITLE
+        : row.title ||
+          origin?.title ||
+          // An unnamed chat keeps the name its tab gave it once the tab closes.
+          (root ? defaultAgentChatLabel(root.provider) : NEW_CHAT_TITLE)),
     origin: origin?.origin ?? 'side',
     ...(origin && 'label' in origin && origin.label ? { originLabel: origin.label } : {}),
     lastActiveAt: row.lastActivityAt,

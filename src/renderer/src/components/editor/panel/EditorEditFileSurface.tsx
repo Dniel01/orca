@@ -25,7 +25,7 @@ import {
 } from '../loading/editor-panel-content-types'
 import { CustomEditorExternalChangeBanner } from '../external-changes/CustomEditorExternalChangeBanner'
 import { PluginFileTypeSuggestion } from '../plugin-editors/PluginFileTypeSuggestion'
-import { BinaryFileDefaultAppButton } from '../document-media/BinaryFileDefaultAppButton'
+import { BinaryFileUnavailable } from '../document-media/BinaryFileDefaultAppButton'
 import type { useMarkdownDocuments } from '../markdown/documents/useMarkdownDocuments'
 import { EditorMarkdownFileSurface } from './EditorMarkdownFileSurface'
 import type { MarkdownRenderState } from '../markdown/render-mode/markdown-render-mode'
@@ -33,6 +33,7 @@ import type { ActivePluginCustomEditor } from '@/store/plugins/file-editors/plug
 import { PluginEditorSourceFallbackNotice } from '../plugin-editors/PluginEditorNeedsDesktopNotice'
 import PluginCustomEditorFrame from '../plugin-editors/PluginCustomEditorFrame'
 import PluginBytesCustomEditorSurface from '../plugin-editors/PluginBytesCustomEditorSurface'
+import { figcraftCanvas } from '../edesign/edesign-canvas-host'
 import { ExternalFileChangeBanner } from '../external-changes/ExternalFileChangeBanner'
 import { isEditorWritableView } from '../save/queue/editor-save-writer-view'
 
@@ -161,6 +162,10 @@ export function EditorEditFileSurface({
       />
     )
   }
+  const figcraft = figcraftCanvas(activeFile, fileContent.byteSource, handleDirtyStateHint)
+  if (figcraft) {
+    return figcraft
+  }
   if (fileContent.isBinary) {
     if (fileContent.mediaUrl && !fileContent.isImage) {
       return (
@@ -202,16 +207,11 @@ export function EditorEditFileSurface({
       )
     }
     return (
-      <div className="flex h-full flex-col">
-        <PluginEditorSourceFallbackNotice fileId={activeFile.id} filePath={activeFile.filePath} />
-        <PluginFileTypeSuggestion filePath={activeFile.filePath} />
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
-          {t('auto.components.editor.EditorContent.b9de81ba52', 'Binary file — cannot display')}
-          {fileContent.byteSource && (
-            <BinaryFileDefaultAppButton key={activeFile.id} source={fileContent.byteSource} />
-          )}
-        </div>
-      </div>
+      <BinaryFileUnavailable
+        fileId={activeFile.id}
+        filePath={activeFile.filePath}
+        source={fileContent.byteSource}
+      />
     )
   }
 

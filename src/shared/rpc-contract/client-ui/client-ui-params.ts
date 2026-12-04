@@ -20,6 +20,7 @@ import {
 } from '../../agent-status/presentation/agents-view-thread-filters'
 import { isReleaseChannel } from '../../updater/release-channel'
 import type { ReleaseChannel } from '../../updater/release-channel'
+import { BotFoldersField, BotSidebarViewField, PinnedBotIdsField } from './bot-sidebar-ui-params'
 import { ClientUiWorkspaceFilterFields } from './client-ui-workspace-filter-fields-params'
 import { TaskResumeState } from './task-resume-state-params'
 import { WorkspaceCleanup } from '../workspace-cleanup/workspace-cleanup-ui-params'
@@ -149,14 +150,10 @@ export const UiUpdateFields = lazyZodSchema(() =>
       agentsHideAutomationGeneratedWorkspaces: z.boolean().optional(),
       agentsHideCliCreatedWorkspaces: z.boolean().optional(),
       hideBotCreatedWorkspaces: z.boolean().optional(),
-      botSidebarView: z
-        .object({
-          sortBy: z.enum(['manual', 'smart', 'recent', 'name']),
-          hidePausedBots: z.boolean(),
-          hideSleepingWorkers: z.boolean()
-        })
-        .optional(),
+      botSidebarView: BotSidebarViewField,
+      botFolders: BotFoldersField,
       botChatFolds: z.record(z.string(), z.enum(['open', 'folded'])).optional(),
+      pinnedBotIds: PinnedBotIdsField,
       agentsShowChildAgents: z.boolean().optional(),
       agentsCompactMode: z.boolean().optional(),
       agentsShowSearch: z.boolean().optional(),

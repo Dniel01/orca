@@ -35,6 +35,8 @@ import { revealWorkerPane } from '@/lib/open-orchestration-worker'
 import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
+import { BotChatTitle, useBotChatRenameRequest } from './BotChatTitle'
+import { botChatCanRename } from '@/lib/bot-chat-rename'
 import { openBotSession } from './bot-session-open'
 
 function openChat(bot: Bot, chat: BotChatTreeChat): void {
@@ -212,6 +214,7 @@ export function BotChatTreeGroup({
   loadMore: (chatId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const rename = useBotChatRenameRequest()
   const stopIndex = useBotUsageLimitStopIndex()
   const [limit, setLimit] = useState(CHATS_TAB_FIRST_WORKERS)
   const foldable = unfolded !== null && chat.runningTotal + chat.finishedTotal > 0
@@ -246,7 +249,12 @@ export function BotChatTreeGroup({
   }
   return (
     <div className="flex flex-col">
-      <BotChatContextMenu bot={bot} chat={chat} onOpen={() => openChat(bot, chat)}>
+      <BotChatContextMenu
+        bot={bot}
+        chat={chat}
+        onOpen={() => openChat(bot, chat)}
+        onRename={botChatCanRename(chat) ? rename.request : undefined}
+      >
         <div className="group/bot-chat relative flex w-full min-w-0 items-start gap-1 rounded-md py-1.5 pr-2 pl-2 hover:bg-accent">
           <button
             type="button"
@@ -300,14 +308,15 @@ export function BotChatTreeGroup({
           </span>
           <span className="min-w-0 flex-1 pl-1">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span
-                className={cn(
-                  'min-w-0 truncate text-[13px] font-medium text-foreground',
-                  chat.unread && 'font-semibold'
-                )}
-              >
-                {title}
-              </span>
+              <BotChatTitle
+                bot={bot}
+                chat={chat}
+                title={title}
+                className="relative z-10 min-w-0 flex-1 truncate text-[13px]"
+                showUnreadEmphasis={chat.unread}
+                beginEditing={rename.requested}
+                onBeginEditingConsumed={rename.consume}
+              />
               {chat.unseen ? (
                 <span className="shrink-0 rounded border border-input px-1 text-[10px] leading-[14px] font-semibold text-foreground">
                   {t('bots.chats.newTag', 'New')}
@@ -330,6 +339,7 @@ export function BotChatTreeGroup({
                   bot={bot}
                   chat={chat}
                   onOpen={() => openChat(bot, chat)}
+                  onRename={botChatCanRename(chat) ? rename.request : undefined}
                   className="absolute top-1/2 right-0 -translate-y-1/2"
                 />
               </span>

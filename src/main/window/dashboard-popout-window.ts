@@ -22,6 +22,7 @@ import type {
 } from '../../shared/keybindings/types'
 import { wslHostsWindowArguments } from '../wsl/host-lifecycle/wsl-host-gate'
 import { isMacAppPasteInput } from './editing/mac-app-paste-input'
+import { loadRendererPage } from './packaged-renderer-protocol'
 
 const MIN_WIDTH = 480
 const MIN_HEIGHT = 360
@@ -100,11 +101,7 @@ function broadcastPopoutOpenChanged(open: boolean): void {
 
 function loadDashboardPopout(window: BrowserWindow): void {
   // Match main-window loading: dev server entry versus packaged emitted HTML.
-  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-    void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/popout.html`)
-  } else {
-    void window.loadFile(join(__dirname, '../renderer/popout.html'))
-  }
+  void loadRendererPage(window, 'popout.html')
 }
 
 function resolveRestoredBounds(nativeSettings: NativeSettingsProjection | null): {

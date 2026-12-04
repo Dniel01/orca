@@ -7,6 +7,7 @@ src/components/mermaid/mermaid-page-engine.generated.ts
 src/components/markdown/math/katex-page-style.generated.ts
 .expo/
 dist/
+/build/
 /android/
 /ios/
 *.jks

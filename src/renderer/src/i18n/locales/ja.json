@@ -27621,7 +27621,6 @@
       "lookingShort": "見回り中"
     },
     "groups": {
-      "newGroup": "新規グループ",
       "peerReadItems": "{{bot}} が項目の更新を読みました",
       "handoffsPaused": "{{count}} 回の引き継ぎ後に一時停止しました。続けるには返信してください。",
       "pairedComputersOnly": "グループに追加できるのは、ペアリングされたコンピュータのボットのみです。",
