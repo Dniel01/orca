@@ -1,7 +1,7 @@
 import React, { useEffect, useId } from 'react'
 import { ChevronDown, Server } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotHome, updateBot } from '@/lib/bot-catalog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useBotUpNextUnseen } from '@/lib/bot-up-next-unseen'
@@ -21,7 +21,7 @@ import { BotRowMenuFooter, BotRowMenuItems } from './BotRowContextMenu'
 import { BotSidebarRow } from './BotSidebarRow'
 import { revealBotHome } from './BotHoverNeedsYou'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
-import { usageLimitStopTip } from './BotUsageLimitMark'
+import { usageLimitStopBadgeTip } from './BotUsageLimitMark'
 import { BotUpNextCount } from './BotUpNextCount'
 import { revealBotUpNext } from './bot-up-next-reveal'
 import { setBotPurpose } from './bot-purpose-cache'
@@ -60,6 +60,7 @@ export function BotRow({
 }: BotRowProps): React.JSX.Element {
   const t = useTranslate()
   const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(botSidebarEntryKey(bot)))
+  const intlLocale = useIntlLocale()
   const details = useBotRowDetails(bot, home)
   const { workspaceId, status, hostLabel, offline, description, line, limit, now } = details
   const isUnread = home.isUnread && !offline
@@ -86,7 +87,8 @@ export function BotRow({
       workspaceId={workspaceId}
       hostId={bot.hostId}
       status={offline ? null : status}
-      stopTip={!offline && limit ? usageLimitStopTip(t, limit.stop) : null}
+      // The badge alone says it: its tip names the limit and when it resumes.
+      stopTip={!offline && limit ? usageLimitStopBadgeTip(t, limit.stop, now, intlLocale) : null}
       isUnread={isUnread}
       isActive={isActive}
       pinned={pinned}
@@ -106,12 +108,12 @@ export function BotRow({
       }}
       age={age}
       line={
-        // The row is the name. A second line stays only for a state, not the last message or purpose.
-        limit || upNextNew > 0 || hostPill || offline ? (
+        // Time by the name, Up next count under it; both end where the fold strip starts.
+        line || description || fold || upNextNew > 0 || hostPill || offline || limit ? (
           <BotRowLineView
-            line={null}
+            line={line}
+            fallback={description}
             limit={offline ? null : limit}
-            fallback={null}
             unread={isUnread}
             now={now}
             disconnected={offline}

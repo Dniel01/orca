@@ -1,4 +1,5 @@
 import { agentSessionInteractionCommand } from '../../../../../../src/shared/agent-session/options/permissions/agent-session-interaction-mode'
+import { useHostUpdateToast } from '../../../../host-update-notice/HostUpdateNotice'
 import { selectAgentSessionCurrentRequests } from '../../../../../../src/shared/agent-session/requests/agent-session-current-requests'
 import { useCallback } from 'react'
 import { runningStructuredAgentSessionTurnId } from '../../../../../../src/shared/agent-session/view/structured-agent-session-live-turn'
@@ -7,14 +8,8 @@ import { structuredSessionBackgroundTasksView } from '../../../../../../src/shar
 import { agentSessionVisibleFailureFacts } from '../../../../../../src/shared/agent-session/failures/agent-session-visible-failures'
 import { tuiAgentDisplayName } from '../../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { pendingPromptsAllUnanswerableHere } from '../../../../../../src/shared/agent-session/requests/prompts/agent-session-approval-subject'
-import {
-  SkillRefLimitError,
-  structuredAgentSessionSendBody,
-  type StructuredAgentSessionAttachment,
-  type StructuredAgentSessionSendControl
-} from '../../../../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
+import type { StructuredAgentSessionSendControl } from '../../../../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
-import { MAX_SKILL_REFS } from '../../../../../../src/shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
 import type { StructuredAgentSessionComposerOptions } from '../../../../../../src/shared/agent-session/view/structured-agent-session-composer'
 import { structuredAgentSessionGoalObjective } from '../../../../../../src/shared/agent-session/view/structured-agent-session-goal-mode'
 import { translate } from '../../../../i18n/mobile-i18n'
@@ -30,6 +25,7 @@ import type {
   MobileNativeChatSendOutcome
 } from './mobile-native-chat-send'
 import { dispatchMobileStructuredCommand } from '../commands/mobile-structured-composer-command'
+import type { MobileStructuredGoalCommands } from '../../input/tasks/use-mobile-structured-thread-goal'
 import type { MobileNativeChatSendErrorReporter } from './use-mobile-native-chat-send-error'
 import { sendMobileStructuredAgentSessionMessage } from '../../agent-session/mobile-structured-agent-session-send'
 import type { MobileStructuredSends } from './use-mobile-structured-sends'
@@ -37,15 +33,16 @@ import type { MobileStructuredSendsOut } from './use-mobile-structured-stop-offe
 import { structuredSessionOperationId } from '../../agent-session/structured-session-operation-id'
 import { UNCONFIRMED_SEND_MESSAGE } from './use-mobile-native-chat-unconfirmed-sends'
 import { timeoutForDeadline } from '../../agent-session/mobile-structured-agent-session-rpc'
-import { nativeChatTextWithFileReferences } from '../attachments/mobile-native-chat-file-attachment'
 import {
   actionableStructuredApproval,
   actionableStructuredQuestion
 } from '../../input/prompts/mobile-structured-actionable-prompt'
-
-export type StructuredMobileSendAttachment =
-  | (StructuredAgentSessionAttachment & { kind?: 'image'; id?: string })
-  | { kind: 'file'; id?: string; path: string }
+import {
+  buildMobileStructuredSendWireBody,
+  rejectMobileStructuredSendWireBody,
+  type StructuredMobileSendAttachment
+} from './mobile-structured-send-wire-body'
+export type { StructuredMobileSendAttachment }
 
 export function useMobileStructuredSendWithOutcome(args: {
   agent: string | null
@@ -76,7 +73,8 @@ export function useMobileStructuredSendWithOutcome(args: {
     | 'compactInstructions'
     | 'changeThreadGoal'
     | 'openMcpPanel'
-  >
+  > &
+    Pick<MobileStructuredGoalCommands, 'setGoalObjective'>
   sessionCommands?: readonly AgentSessionSlashCommand[]
   onSendError: MobileNativeChatSendErrorReporter
   // Older hosts accept neither per-chat model nor effort.
@@ -118,6 +116,8 @@ export function useMobileStructuredSendWithOutcome(args: {
     stopping,
     takesSkills
   } = args
+  // A refusal only a newer Orca fixes names the chat's computer.
+  const hostUpdate = useHostUpdateToast().message
   return useCallback(
     async (
       text: string,
@@ -155,10 +155,12 @@ export function useMobileStructuredSendWithOutcome(args: {
         )
         return 'rejected'
       }
-      if (objective !== null && controller.changeThreadGoal) {
-        return (await controller.changeThreadGoal({ kind: 'set', objective }))
-          ? 'accepted'
-          : 'rejected'
+      if (objective !== null && controller.setGoalObjective) {
+        const goalOutcome = await controller.setGoalObjective(objective)
+        if (goalOutcome === 'goalsDisabled') {
+          intent?.onGoalsDisabled?.()
+        }
+        return goalOutcome === 'accepted' ? 'accepted' : 'rejected'
       }
       const messageText = objective === null ? text : `/goal ${objective}`
       const pickedModeSkill =
@@ -198,37 +200,22 @@ export function useMobileStructuredSendWithOutcome(args: {
               ),
             onError: onSendError,
             onClearSent,
-            timeoutMs
+            timeoutMs,
+            hostUpdate
           })
       if (commandOutcome !== null) {
         return commandOutcome
       }
-      const imageAttachments: StructuredAgentSessionAttachment[] = []
-      const files: { path: string }[] = []
-      for (const attachment of sendAttachments) {
-        if (attachment.kind === 'file') {
-          files.push(attachment)
-        } else {
-          imageAttachments.push(attachment)
-        }
-      }
-      const wireText = nativeChatTextWithFileReferences(messageText, files)
-      const skills = takesSkills ? (pickedSkills ?? []) : []
-      let body: ReturnType<typeof structuredAgentSessionSendBody>
-      try {
-        body = structuredAgentSessionSendBody(wireText, imageAttachments, skills)
-      } catch (error) {
-        if (!(error instanceof SkillRefLimitError)) {
-          throw error
-        }
-        onSendError(
-          `Message not sent. Keep at most ${MAX_SKILL_REFS} selected skill files and try again.`
-        )
+      const wireBody = buildMobileStructuredSendWireBody(
+        messageText,
+        sendAttachments,
+        pickedSkills,
+        takesSkills
+      )
+      if (rejectMobileStructuredSendWireBody(wireBody, onSendError)) {
         return 'rejected'
       }
-      if (body.blocks.length === 0) {
-        return 'rejected'
-      }
+      const { wireText, imageAttachments, skills, body } = wireBody
       const send = {
         clientMessageId: intent?.clientMessageId ?? structuredSessionOperationId(),
         body,
@@ -269,7 +256,8 @@ export function useMobileStructuredSendWithOutcome(args: {
         deadline,
         clientMessageId: send.clientMessageId,
         onAccepted: (cursor) => acknowledge(send.clientMessageId, cursor),
-        onError: onSendError
+        onError: onSendError,
+        hostUpdate
       })
       if (outcome === 'rejected' || outcome === 'queued') {
         reject(send.clientMessageId)
@@ -288,6 +276,7 @@ export function useMobileStructuredSendWithOutcome(args: {
       commandsWait,
       controller,
       enabled,
+      hostUpdate,
       onClearSent,
       reject,
       holdUnconfirmed,

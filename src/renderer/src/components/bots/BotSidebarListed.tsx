@@ -43,7 +43,6 @@ export function BotSidebarListed({
   activeGroupId,
   draggable,
   drag,
-  listRef,
   revealId,
   pendingRenameKey,
   onOpen,
@@ -62,7 +61,6 @@ export function BotSidebarListed({
   activeGroupId: string | null
   draggable: boolean
   drag: ListDrag
-  listRef: React.RefObject<HTMLDivElement | null>
   revealId: string | undefined
   pendingRenameKey: string | null
   onOpen: () => void
@@ -101,7 +99,6 @@ export function BotSidebarListed({
         <>
           <BotSidebarVirtualRows
             entries={rest}
-            listRef={listRef}
             draggingId={drag.state.draggingGroupId}
             revealId={revealId}
             renderEntry={(entry, index) => {

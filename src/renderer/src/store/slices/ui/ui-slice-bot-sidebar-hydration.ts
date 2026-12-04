@@ -4,14 +4,18 @@ import { normalizeBotSidebarView } from '../../../../../shared/bots/bot-sidebar-
 import { normalizeBotFolders } from '../../../../../shared/bots/bot-folder'
 import { normalizePinnedBotIds } from '../../../../../shared/bots/bot-pin'
 import { normalizeBotChatFolds } from '../../../../../shared/bots/bot-chat-tree'
+import type { BotItemActivityMark } from '../../../../../shared/bots/bot-item-activity-marks'
+import { hydrateBotItemActivityMarks } from './bot-item-activity-marks-write'
 import type { UISlice } from './ui-slice-contract'
 import { hydrateAgentReadState } from './ui-slice-hydration-values'
+import { withActivityMarkSeeds } from '../../../../../shared/agent-status/activity-marks/activity-mark-seeds'
 
 // Why re-exported: hydration actions import both on one line, keeping that file within max-lines.
 export { hydrateOneShotNoticesSeen, sanitizeTaskResumeState } from './ui-slice-hydration-values'
 
 export function hydrateBotSidebarState(
-  ui: PersistedUIState
+  ui: PersistedUIState,
+  localMarks: Record<string, BotItemActivityMark>
 ): Pick<
   UISlice,
   | 'hideBotCreatedWorkspaces'
@@ -19,6 +23,7 @@ export function hydrateBotSidebarState(
   | 'pinnedBotIds'
   | 'botFolders'
   | 'botChatFolds'
+  | 'botItemActivityMarks'
   | 'sidebarBotsHeight'
   | 'sidebarProjectsFirst'
 > {
@@ -28,12 +33,22 @@ export function hydrateBotSidebarState(
     pinnedBotIds: normalizePinnedBotIds(ui.pinnedBotIds),
     botFolders: normalizeBotFolders(ui.botFolders),
     botChatFolds: normalizeBotChatFolds(ui.botChatFolds),
+    botItemActivityMarks: hydrateBotItemActivityMarks(ui.botItemActivityMarks, localMarks),
     sidebarBotsHeight: normalizeSidebarBotsHeight(ui.sidebarBotsHeight),
     sidebarProjectsFirst: ui.sidebarProjectsFirst === true
   }
 }
 
 /** Agents' read state with the bots sidebar's, so hydration stays one spread. */
-export function hydrateReadAndBotState(ui: PersistedUIState) {
-  return { ...hydrateAgentReadState(ui), ...hydrateBotSidebarState(ui) }
+export function hydrateReadAndBotState(
+  ui: PersistedUIState,
+  localMarks: Record<string, BotItemActivityMark>,
+  localSeeds: readonly string[]
+) {
+  return {
+    ...hydrateAgentReadState(ui),
+    ...hydrateBotSidebarState(ui, localMarks),
+    // Seeds only grow: a broadcast from before this window's last seed write must not take it back.
+    activityMarkSeeds: withActivityMarkSeeds(localSeeds, ui.activityMarkSeeds)
+  }
 }

@@ -1,6 +1,6 @@
 import { mainI18n, translateMain } from '../i18n/main-i18n'
 import { BrowserWindow, nativeTheme, type WebContents } from 'electron'
-import { join } from 'node:path'
+import { desktopPreloadPath } from './desktop-bundle-paths'
 import { loadRendererPage } from './packaged-renderer-protocol'
 import {
   isBackgroundLaunch,
@@ -9,11 +9,10 @@ import {
 import { installPrivilegedWindowNavigationPolicy } from './security/privileged-window-navigation'
 import { sendToTrustedUIRenderer } from '../ipc/ui'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
-import {
-  stepUIZoomLevel,
-  type UIZoomDirection
-} from '../../shared/app-lifecycle/windows/ui-zoom-level'
-import { wslHostsWindowArguments } from '../wsl/host-lifecycle/wsl-host-gate'
+import type { UIZoomDirection } from '../../shared/app-lifecycle/windows/ui-zoom-level'
+import type { KeybindingOverrides } from '../../shared/keybindings/types'
+import { installCompanionWindowZoom, zoomCompanionWindow } from './companion-window-zoom'
+import { sharedPreloadWindowArguments } from './shared-preload-window-arguments'
 
 let spaceWindow: BrowserWindow | null = null
 
@@ -32,13 +31,13 @@ export function zoomWorkspaceSpaceWindowIfFocused(direction: UIZoomDirection): b
   if (!window || !window.isFocused()) {
     return false
   }
-  const contents = window.webContents
-  contents.setZoomLevel(stepUIZoomLevel(contents.getZoomLevel(), direction))
+  zoomCompanionWindow(window, direction)
   return true
 }
 
 export function createOrFocusWorkspaceSpaceWindow(
-  nativeSettings: NativeSettingsProjection
+  nativeSettings: NativeSettingsProjection,
+  getKeybindings?: () => KeybindingOverrides | undefined
 ): BrowserWindow {
   const existing = getWorkspaceSpaceWindow()
   if (existing) {
@@ -55,7 +54,6 @@ export function createOrFocusWorkspaceSpaceWindow(
   }
 
   // Serve-only: this window lists saved WSL hosts and their Connect, as the main window does.
-  const wslArguments = wslHostsWindowArguments()
   const window = new BrowserWindow({
     width: 1180,
     height: 820,
@@ -66,11 +64,11 @@ export function createOrFocusWorkspaceSpaceWindow(
     autoHideMenuBar: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
+      preload: desktopPreloadPath(),
       sandbox: true,
       partition: 'orca-workspace-space-window',
       webviewTag: false,
-      ...(wslArguments.length > 0 ? { additionalArguments: wslArguments } : {})
+      additionalArguments: sharedPreloadWindowArguments()
     }
   })
   spaceWindow = window
@@ -79,6 +77,7 @@ export function createOrFocusWorkspaceSpaceWindow(
     callback(false)
   )
   window.webContents.session.setPermissionCheckHandler(() => false)
+  installCompanionWindowZoom(window, getKeybindings)
   window.webContents.on('dom-ready', () => {
     if (!window.isDestroyed()) {
       window.webContents.setZoomLevel(nativeSettings.getUI().uiZoomLevel ?? 0)
