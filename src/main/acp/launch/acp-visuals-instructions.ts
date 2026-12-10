@@ -1,5 +1,7 @@
 // Agents that cannot load Orca's visuals skill learn of it from their standing instructions.
 
+import { agentRoutingRules } from '../../agent-routing/agent-routing-rules'
+import type { ReadOnlySessionMode } from '../../bots/bot-look-around-policy'
 import type { StructuredAgentSessionLogger } from '../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import {
   nativeChatVisualsSection,
@@ -8,9 +10,14 @@ import {
 import type { AcpLaunchSpec } from './acp-launch-contract'
 import { acpLaunchInstructions, type AcpInstructionsLaunch } from './acp-instructions'
 
+/** Whether standing instructions may reach this agent outside its workspace folder. */
+export function standingInstructionsByChannel(spec: AcpLaunchSpec): boolean {
+  return spec.instructions !== undefined && !spec.instructionsInWorkspace
+}
+
 /** Whether the visuals skill may reach this agent through its standing instructions. */
 export function visualsByInstructions(spec: AcpLaunchSpec): boolean {
-  return spec.instructions !== undefined && !spec.instructionsInWorkspace
+  return standingInstructionsByChannel(spec)
 }
 
 export type AcpInstructionsLaunchFields = Pick<
@@ -48,44 +55,116 @@ export function acpInstructionsLaunchFields(
   }
 }
 
-/** Adds the visuals section for an unloaded skill; visuals never stop a chat that would start without them. */
+type AcpInstructionsLaunchInput = Parameters<typeof acpLaunchInstructions>[2] & {
+  /** The chat's own instructions before tools-off lines are merged into `text`. */
+  own: string | null
+  readOnly: ReadOnlySessionMode | null
+}
+
+function joinInstructionText(...parts: (string | null | undefined)[]): string | null {
+  const text = parts.filter((part): part is string => Boolean(part)).join('\n\n')
+  return text || null
+}
+
+function withOptionalSessionMeta(
+  launch: AcpInstructionsLaunch | null,
+  hadOwnInstructions: boolean,
+  resumeSessionMeta?: Record<string, unknown>
+): AcpInstructionsLaunch | null {
+  if (!launch) {
+    return null
+  }
+  return {
+    ...launch,
+    ...(!hadOwnInstructions ? { sessionMetaOptional: true as const } : {}),
+    ...(resumeSessionMeta ? { resumeSessionMeta } : {})
+  }
+}
+
+/** Adds optional routing and visuals sections; neither stops a chat that would start without them. */
 export async function acpInstructionsWithVisuals(
   spec: AcpLaunchSpec,
   deps: { dataDirectory: string; logger?: StructuredAgentSessionLogger },
-  input: Parameters<typeof acpLaunchInstructions>[2],
+  input: AcpInstructionsLaunchInput,
   unloadedVisuals: NativeChatVisualsLaunch | null
 ): Promise<{ launch: AcpInstructionsLaunch | null; visuals: boolean }> {
-  if (unloadedVisuals && visualsByInstructions(spec)) {
-    const section = nativeChatVisualsSection(
-      unloadedVisuals.skill,
-      spec.sharedServer ? unloadedVisuals.folder : undefined
-    )
-    const resumeSessionMeta = spec.sharedServer
+  const byChannel = standingInstructionsByChannel(spec)
+  // Cursor's rule file exists only while a session opens, so routing may use it.
+  const routingChannel = byChannel || (spec.instructions !== undefined && spec.agent === 'cursor')
+  const routing =
+    routingChannel && input.own === null && !input.readOnly ? agentRoutingRules() : null
+  const visualsSection =
+    unloadedVisuals && byChannel
+      ? nativeChatVisualsSection(
+          unloadedVisuals.skill,
+          spec.sharedServer ? unloadedVisuals.folder : undefined
+        )
+      : null
+  const resumeSessionMeta =
+    visualsSection && spec.sharedServer && unloadedVisuals
       ? spec.instructions?.resumeVisualsMeta?.(unloadedVisuals.folder)
       : undefined
+  const hadOwn = input.own !== null
+  const core = input.text
+
+  const deliver = async (text: string | null) => {
+    if (!text) {
+      return null
+    }
+    return acpLaunchInstructions(spec, deps.dataDirectory, { ...input, text })
+  }
+
+  if (routing || visualsSection) {
+    const withRouting = joinInstructionText(routing, core, visualsSection)
+    const withoutRouting = joinInstructionText(core, visualsSection)
     try {
-      const launch = await acpLaunchInstructions(spec, deps.dataDirectory, {
-        ...input,
-        text: input.text ? `${input.text}\n\n${section}` : section
-      })
-      const withMeta = launch
-        ? {
-            ...launch,
-            ...(!input.text ? { sessionMetaOptional: true as const } : {}),
-            ...(resumeSessionMeta ? { resumeSessionMeta } : {})
-          }
-        : null
-      return { launch: withMeta, visuals: true }
+      const launch = await deliver(withRouting)
+      return {
+        launch: withOptionalSessionMeta(launch, hadOwn, resumeSessionMeta),
+        visuals: !!visualsSection
+      }
     } catch (error) {
-      deps.logger?.warn(
-        `${spec.agent} cannot take the visuals instructions; the chat has no visuals`,
-        {
-          scope: 'nativeChatVisuals.acp',
-          sessionId: input.sessionId,
-          error
+      if (routing) {
+        deps.logger?.warn(
+          `${spec.agent} cannot take the agent routing instructions; the chat has no routing rules`,
+          {
+            scope: 'agentRouting.acp',
+            sessionId: input.sessionId,
+            error
+          }
+        )
+      }
+      if (withoutRouting && withoutRouting !== withRouting) {
+        try {
+          const launch = await deliver(withoutRouting)
+          return {
+            launch: withOptionalSessionMeta(launch, hadOwn, resumeSessionMeta),
+            visuals: !!visualsSection
+          }
+        } catch (visualsError) {
+          if (visualsSection) {
+            deps.logger?.warn(
+              `${spec.agent} cannot take the visuals instructions; the chat has no visuals`,
+              {
+                scope: 'nativeChatVisuals.acp',
+                sessionId: input.sessionId,
+                error: visualsError
+              }
+            )
+          }
         }
-      )
+      } else if (visualsSection) {
+        deps.logger?.warn(
+          `${spec.agent} cannot take the visuals instructions; the chat has no visuals`,
+          {
+            scope: 'nativeChatVisuals.acp',
+            sessionId: input.sessionId,
+            error
+          }
+        )
+      }
     }
   }
+
   return { launch: await acpLaunchInstructions(spec, deps.dataDirectory, input), visuals: false }
 }

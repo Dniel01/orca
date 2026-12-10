@@ -14,6 +14,7 @@ import {
 } from '../../runtime/agent-session/launch/structured-agent-launch-composition.test-support'
 import { acpLaunchSpecFor } from './acp-launch-registry'
 import { resolveAcpLaunchInvocation } from './acp-structured-launch-resolution'
+import { agentRoutingRules } from '../../agent-routing/agent-routing-rules'
 
 const PREAMBLE =
   'You are ReproBot.\n\n## Tools\n- orca\n\n## SOUL.md\nBe direct.\n\n## Rules\n- Stay focused.'
@@ -159,7 +160,7 @@ describe('opencode2 ACP launch OPENCODE_CONFIG_DIR delivery', () => {
     }
   })
 
-  it('preserves user-set OPENCODE_CONFIG_DIR as overlay source with instructions and verbatim without instructions', async () => {
+  it('preserves user-set OPENCODE_CONFIG_DIR as overlay source with instructions and with agent routing when a chat has none', async () => {
     const userConfigDir = join(root, 'user-opencode-config')
     await mkdir(userConfigDir, { recursive: true })
     await writeFile(join(userConfigDir, 'AGENTS.md'), 'User global instructions.\n')
@@ -187,11 +188,19 @@ describe('opencode2 ACP launch OPENCODE_CONFIG_DIR delivery', () => {
       instructions: null,
       launchEnv: { OPENCODE_CONFIG_DIR: userConfigDir }
     })
-    const plainChildEnv = resolveProviderChildEnv(withoutInstructions, {})
-    expect(plainChildEnv.OPENCODE_CONFIG_DIR).toBe(userConfigDir)
+    try {
+      const routedChildEnv = resolveProviderChildEnv(withoutInstructions, {})
+      const overlayDir = routedChildEnv.OPENCODE_CONFIG_DIR ?? ''
+      expect(overlayDir.startsWith(join(dataDirectory, 'acp-instructions-folders'))).toBe(true)
+      expect(await readFile(join(overlayDir, 'AGENTS.md'), 'utf8')).toBe(
+        `User global instructions.\n\n${agentRoutingRules()}\n`
+      )
+    } finally {
+      await withoutInstructions.release?.()
+    }
   })
 
-  it('still strips an inherited terminal-hook OPENCODE_CONFIG_DIR when a launch has no standing instructions', async () => {
+  it('strips an inherited terminal-hook OPENCODE_CONFIG_DIR and delivers agent routing for a chat with no own instructions', async () => {
     const leakedHookOverlay = join(root, 'leaked-hook-plain')
     const inheritedEnv: NodeJS.ProcessEnv = {
       OPENCODE_CONFIG_DIR: leakedHookOverlay,
@@ -202,8 +211,14 @@ describe('opencode2 ACP launch OPENCODE_CONFIG_DIR delivery', () => {
       instructions: null,
       inheritedEnv
     })
-    const childEnv = resolveProviderChildEnv(launch, inheritedEnv)
-    expect(childEnv.OPENCODE_CONFIG_DIR).toBeUndefined()
+    try {
+      const childEnv = resolveProviderChildEnv(launch, inheritedEnv)
+      const overlayDir = childEnv.OPENCODE_CONFIG_DIR ?? ''
+      expect(overlayDir.startsWith(join(dataDirectory, 'acp-instructions-folders'))).toBe(true)
+      expect(await readFile(join(overlayDir, 'AGENTS.md'), 'utf8')).toBe(`${agentRoutingRules()}\n`)
+    } finally {
+      await launch.release?.()
+    }
   })
 
   it('keeps keys set by spec.env in resolveAcpLaunchInvocation even when scrubEnvironment marked them for deletion', async () => {

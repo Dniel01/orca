@@ -11,6 +11,7 @@ import {
   type ClaudeReadOnlyOptions,
   claudeReadOnlyOptions
 } from '../../claude-structured-read-only-options'
+import { nonBotSessionRoutingInstructions } from '../../../agent-routing/agent-routing-rules'
 
 /** What a chat adds over the base launch: its instructions, a read-only session's limits, and a
  *  bot's own tools on top of the owner's (a read-only session gets none, nor one whose managed
@@ -28,7 +29,8 @@ export async function claudeBotSessionOptions(
     ClaudeReadOnlyOptions
 > {
   // Claude loads every linked project's skills, so the section lists none as unloaded.
-  const own = await basis.instructions(linkedSkillsSection(linked, []))
+  const ownRaw = await basis.instructions(linkedSkillsSection(linked, []))
+  const own = nonBotSessionRoutingInstructions(ownRaw, basis.readOnly ?? null) ?? ownRaw
   // Managed settings that refuse --mcp-config would stop Claude starting; it starts without them.
   const toolsOff = tools.servers.length > 0 && refused.mcpConfig
   // Only a bot's own tools are announced off; the host list's go quietly (its settings page says why).
