@@ -11,16 +11,18 @@ import { detectRepoFileIcon } from './repo-icon-file-detection'
 const APP_ICON_BACKFILL_CONCURRENCY = 2
 
 /**
- * Why: icon detection only ran when a project was added, so older projects show letters or the
- * owner's GitHub avatar (the same face on every repo). Their own app icon tells them apart.
- * A null icon is an explicit choice and every other picked icon is kept.
+ * Why: an icon found when the project was added goes stale once the app gets its real one.
+ * `file` and `github` icons are only ever automatic; a picked or cleared icon is kept.
  */
 export function wantsRepoAppIcon(repo: Repo): boolean {
   if (getRepoSshConnectionId(repo) || wslDistroForPath(repo.path)) {
     return false
   }
   const icon = repo.repoIcon
-  return icon === undefined || (icon?.type === 'image' && icon.source === 'github')
+  return (
+    icon === undefined ||
+    (icon?.type === 'image' && (icon.source === 'github' || icon.source === 'file'))
+  )
 }
 
 async function backfillOne(
@@ -38,6 +40,13 @@ async function backfillOne(
   }
   const current = store.getRepo(snapshot.id)
   if (!current || current.path !== snapshot.path || !wantsRepoAppIcon(current)) {
+    return false
+  }
+  if (
+    current.repoIcon?.type === 'image' &&
+    icon.type === 'image' &&
+    current.repoIcon.src === icon.src
+  ) {
     return false
   }
   return !!store.updateRepo(current, { repoIcon: icon })

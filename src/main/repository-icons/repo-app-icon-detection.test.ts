@@ -54,6 +54,18 @@ describe('app icon detection', () => {
     })
   })
 
+  it('prefers the icon the page declares over the one Tauri scaffolds', async () => {
+    writeIcon(repoPath, 'src-tauri/icons/icon.png')
+    expect(await detectRepoFileIcon(repoPath, LOCAL)).toMatchObject({
+      label: 'src-tauri/icons/icon.png'
+    })
+    writeIcon(repoPath, 'public/pwa-192x192.png')
+    writeFileSync(join(repoPath, 'index.html'), '<link rel="icon" href="/pwa-192x192.png">')
+    expect(await detectRepoFileIcon(repoPath, LOCAL)).toMatchObject({
+      label: 'public/pwa-192x192.png'
+    })
+  })
+
   it('skips an ICO when no desktop encoder is available', async () => {
     mkdirSync(join(repoPath, 'app'), { recursive: true })
     writeFileSync(join(repoPath, 'app/favicon.ico'), Buffer.from([0, 0, 1, 0, 0, 0]))
@@ -110,7 +122,25 @@ describe('backfillRepoAppIcons', () => {
     expect(notified).toBe(1)
   })
 
+  it('refreshes a stale automatic icon once', async () => {
+    const store = storeWith(
+      repoWith({ type: 'image', src: 'data:image/png;base64,AAAA', source: 'file' })
+    )
+    let notified = 0
+    const run = () =>
+      backfillRepoAppIcons(
+        () => store as never,
+        () => notified++
+      )
+    await run()
+    await run()
+    expect(store.getRepo('r1')?.repoIcon).toMatchObject({ label: 'public/favicon.png' })
+    expect(notified).toBe(1)
+  })
+
   it('keeps an icon the user picked or cleared', () => {
+    const upload = { type: 'image', src: 'data:image/png;base64,AAAA', source: 'upload' } as const
+    expect(wantsRepoAppIcon(repoWith(upload))).toBe(false)
     expect(wantsRepoAppIcon(repoWith({ type: 'emoji', emoji: '🚀' }))).toBe(false)
     expect(wantsRepoAppIcon(repoWith(null))).toBe(false)
     expect(wantsRepoAppIcon(repoWith(undefined))).toBe(true)

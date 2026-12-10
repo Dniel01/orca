@@ -25,8 +25,6 @@ const REPO_ICON_FILE_STEMS = [
   'logo',
   'public/logo',
   'public/icon',
-  // Tauri bundle icon.
-  'src-tauri/icons/icon',
   'app-icon',
   'icon',
   // Next.js app router, PWA and Apple touch icons.
@@ -49,9 +47,12 @@ const REPO_ICON_FILE_STEMS = [
 const REPO_ICON_FILE_EXTENSIONS = ['.png', '.webp', '.ico', '.jpg'] as const
 const REPO_ICON_FILE_PROBE_CONCURRENCY = 6
 
-export const REPO_ICON_FILE_CANDIDATES = REPO_ICON_FILE_STEMS.flatMap((stem) =>
-  REPO_ICON_FILE_EXTENSIONS.map((extension) => `${stem}${extension}`)
-)
+const withIconExtensions = (stems: readonly string[]): string[] =>
+  stems.flatMap((stem) => REPO_ICON_FILE_EXTENSIONS.map((extension) => `${stem}${extension}`))
+
+const REPO_ICON_FILE_CANDIDATES = withIconExtensions(REPO_ICON_FILE_STEMS)
+// Tauri scaffolds its own logo here, so anything the app declares itself wins.
+const SCAFFOLDED_ICON_FILE_CANDIDATES = withIconExtensions(['src-tauri/icons/icon'])
 
 const REPO_ICON_SOURCE_FILE_CANDIDATES = [
   'index.html',
@@ -130,15 +131,12 @@ async function readLocalImageIcon(
 }
 
 async function detectConventionalImageIcon(
+  candidates: readonly string[],
   readIcon: (relativePath: string) => Promise<RepoIcon | null>
 ): Promise<RepoIcon | null> {
   // Probe slow WSL/network mounts concurrently without flooding the filesystem.
-  for (
-    let offset = 0;
-    offset < REPO_ICON_FILE_CANDIDATES.length;
-    offset += REPO_ICON_FILE_PROBE_CONCURRENCY
-  ) {
-    const batch = REPO_ICON_FILE_CANDIDATES.slice(offset, offset + REPO_ICON_FILE_PROBE_CONCURRENCY)
+  for (let offset = 0; offset < candidates.length; offset += REPO_ICON_FILE_PROBE_CONCURRENCY) {
+    const batch = candidates.slice(offset, offset + REPO_ICON_FILE_PROBE_CONCURRENCY)
     const icons = await Promise.all(
       batch.map(async (relativePath) => {
         try {
@@ -159,9 +157,9 @@ async function detectConventionalImageIcon(
 async function detectLocalImageIconIn(repoPath: string, prefix: string): Promise<RepoIcon | null> {
   const withPrefix = (relativePath: string): string =>
     prefix ? `${prefix}/${relativePath}` : relativePath
-  const conventionalIcon = await detectConventionalImageIcon((relativePath) =>
+  const readIcon = (relativePath: string): Promise<RepoIcon | null> =>
     readLocalImageIcon(repoPath, withPrefix(relativePath))
-  )
+  const conventionalIcon = await detectConventionalImageIcon(REPO_ICON_FILE_CANDIDATES, readIcon)
   if (conventionalIcon) {
     return conventionalIcon
   }
@@ -179,7 +177,7 @@ async function detectLocalImageIconIn(repoPath: string, prefix: string): Promise
       }
       for (const relativePath of iconHrefCandidates(href, sourceFile)) {
         try {
-          const icon = await readLocalImageIcon(repoPath, withPrefix(relativePath))
+          const icon = await readIcon(relativePath)
           if (icon) {
             return icon
           }
@@ -191,7 +189,7 @@ async function detectLocalImageIconIn(repoPath: string, prefix: string): Promise
       // Missing or unreadable source; try the next file.
     }
   }
-  return null
+  return detectConventionalImageIcon(SCAFFOLDED_ICON_FILE_CANDIDATES, readIcon)
 }
 
 async function monorepoAppPrefixes(repoPath: string): Promise<string[]> {
