@@ -236,16 +236,17 @@ export function useNativeChatStructuredComposerSend({
           restoreNativeChatReplyTarget(draftScopeKey, reply, replyTakenAt)
         }
       }
+      const targetSelection = structuredTransport.harnessSwitch?.targetSelection
       const prepareAttachments: StructuredAgentSessionAttachmentPreparation | undefined =
         stagedInput ? (input) => stagedInput.prepare(input, structuredTransport) : undefined
-      text = hostCommand ? text : expandEdesignCommentTokens(text)
       return dispatchNativeChatStructuredComposerText(
         structuredTransport,
-        text,
+        hostCommand ? text : expandEdesignCommentTokens(text),
         attachments,
         promptSkillRefs(submission.draft?.document),
         {
           ...intent,
+          ...(targetSelection ? { targetSelection } : {}),
           ...(prepareAttachments
             ? { prepareAttachments, onSettled: () => stagedInput?.release() }
             : {}),

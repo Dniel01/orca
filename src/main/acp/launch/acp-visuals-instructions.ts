@@ -1,6 +1,7 @@
 // Agents that cannot load Orca's visuals skill learn of it from their standing instructions.
 
 import { agentRoutingRules } from '../../agent-routing/agent-routing-rules'
+import { botToolsOffInstruction } from '../../bots/bot-launch-tools'
 import type { ReadOnlySessionMode } from '../../bots/bot-look-around-policy'
 import type { StructuredAgentSessionLogger } from '../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import {
@@ -55,9 +56,11 @@ export function acpInstructionsLaunchFields(
   }
 }
 
-type AcpInstructionsLaunchInput = Parameters<typeof acpLaunchInstructions>[2] & {
-  /** The chat's own instructions before tools-off lines are merged into `text`. */
+type AcpInstructionsLaunchInput = Omit<Parameters<typeof acpLaunchInstructions>[2], 'text'> & {
+  /** The chat's own instructions; null for a chat that is no bot's. */
   own: string | null
+  /** Why a bot's tools are off for this agent, which its instructions then say. */
+  toolsOff: string | undefined
   readOnly: ReadOnlySessionMode | null
 }
 
@@ -105,7 +108,10 @@ export async function acpInstructionsWithVisuals(
       ? spec.instructions?.resumeVisualsMeta?.(unloadedVisuals.folder)
       : undefined
   const hadOwn = input.own !== null
-  const core = input.text
+  const core = joinInstructionText(
+    input.own,
+    input.toolsOff && botToolsOffInstruction(input.toolsOff)
+  )
 
   const deliver = async (text: string | null) => {
     if (!text) {
@@ -166,5 +172,8 @@ export async function acpInstructionsWithVisuals(
     }
   }
 
-  return { launch: await acpLaunchInstructions(spec, deps.dataDirectory, input), visuals: false }
+  return {
+    launch: await acpLaunchInstructions(spec, deps.dataDirectory, { ...input, text: core }),
+    visuals: false
+  }
 }

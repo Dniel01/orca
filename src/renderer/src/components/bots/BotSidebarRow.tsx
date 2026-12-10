@@ -24,6 +24,8 @@ export type BotSidebarRowProps = {
   /** The row's picture: a bot's avatar, or a group's member faces. */
   avatar: React.ReactNode
   name: string
+  /** A mark right after the name, such as a shared agent's people icon. */
+  nameMark?: React.ReactNode
   /** Its home's key: the status and unread mark are the home's. */
   workspaceId: string
   hostId: ExecutionHostId
@@ -60,9 +62,39 @@ export type BotSidebarRowProps = {
   menuFooter: React.ReactNode
 }
 
+/** Every Bots row's frame, so a row of any kind lines up with the rest. A two-line workspace card's
+ *  padding, so bots sit as tight as Projects' rows. */
+export const BOT_SIDEBAR_ROW_CLASS_NAME = cn(
+  WORKTREE_CARD_SURFACE_CLASS_NAME,
+  'flex items-center pt-1.25 pb-1.25 pl-1.25'
+)
+
+/** A Bots row's picture, with a mark on its corner that takes no room of its own. */
+export function BotSidebarRowPicture({
+  picture,
+  pictureClassName,
+  pictureStyle,
+  mark
+}: {
+  picture: React.ReactNode
+  pictureClassName?: string
+  pictureStyle?: React.CSSProperties
+  mark: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <span className="relative mr-2 shrink-0">
+      <span className={cn('flex', pictureClassName)} style={pictureStyle}>
+        {picture}
+      </span>
+      {mark}
+    </span>
+  )
+}
+
 export function BotSidebarRow({
   avatar,
   name,
+  nameMark = null,
   workspaceId,
   hostId,
   status,
@@ -106,10 +138,9 @@ export function BotSidebarRow({
           aria-expanded={expanded}
           data-project-group-header-drag-handle={dragHandle ? '' : undefined}
           className={cn(
-            WORKTREE_CARD_SURFACE_CLASS_NAME,
-            // A two-line workspace card's padding, so bots sit as tight as Projects' rows.
+            BOT_SIDEBAR_ROW_CLASS_NAME,
             // A size container: the fold strip slims down in a narrow sidebar.
-            'group/bot-row @container/bot-row flex items-center pt-1.25 pb-1.25 pl-1.25',
+            'group/bot-row @container/bot-row',
             !isActive && 'worktree-sidebar-card-hover',
             pinned && !isActive && 'bg-primary/10',
             dimmed && 'opacity-60'
@@ -129,12 +160,11 @@ export function BotSidebarRow({
           }}
         >
           {/* Exceptions sit on the picture's corner, the same in both card styles. */}
-          <span className="relative mr-2 shrink-0">
-            <span className="flex" style={botAvatarBadgeCutout(badge)}>
-              {avatar}
-            </span>
-            <BotAvatarStatusBadge {...badge} />
-          </span>
+          <BotSidebarRowPicture
+            picture={avatar}
+            pictureStyle={botAvatarBadgeCutout(badge)}
+            mark={<BotAvatarStatusBadge {...badge} />}
+          />
           {/* Opens on pointer rest like Activity's cards, so sweeping across rows doesn't flash them.
               The trigger runs to the row's end, fold toggle included, so the card always opens past
               the sidebar's edge as a workspace row's does. */}
@@ -145,7 +175,13 @@ export function BotSidebarRow({
             closeDelay={120}
             trigger={
               <div
-                className="flex min-w-0 flex-1 gap-1 self-stretch"
+                className={cn(
+                  'flex min-w-0 flex-1 gap-1 self-stretch',
+                  actionsDisabled &&
+                    'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring'
+                )}
+                // The name takes focus only while it can be renamed; otherwise the row still can.
+                tabIndex={actionsDisabled ? 0 : undefined}
                 onFocus={(event) => setKeyboardFocus(event.target.matches(':focus-visible'))}
                 onBlur={() => setKeyboardFocus(false)}
               >
@@ -164,6 +200,7 @@ export function BotSidebarRow({
                         }
                       }}
                       onRename={onRename}
+                      disabled={actionsDisabled}
                       // The hover card already shows the full name.
                       titleWrapper={(title) => title}
                       beginEditing={renameRequested || beginRename}
@@ -172,6 +209,7 @@ export function BotSidebarRow({
                         onBeginRenameConsumed?.()
                       }}
                     />
+                    {nameMark}
                     <WorktreeCardNotificationsMutedBadge worktreeId={workspaceId} />
                     {pinned ? (
                       <Pin className="size-3 shrink-0 text-primary" aria-hidden="true" />

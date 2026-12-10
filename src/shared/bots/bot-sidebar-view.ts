@@ -23,6 +23,8 @@ export type BotSidebarView = {
   hidePausedBots: boolean
   /** Bots with nothing running, waiting on the owner, or unread drop off; groups stay. */
   hideSleepingBots: boolean
+  /** Agents shared with this account drop off; its own stay. */
+  hideSharedBots: boolean
   /** A bot's worker lines with nothing running drop off, as the projects' Hide sleeping. */
   hideSleepingWorkers: boolean
   listBy?: BotSidebarListBy
@@ -32,6 +34,7 @@ export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
   sortBy: 'manual',
   hidePausedBots: false,
   hideSleepingBots: false,
+  hideSharedBots: false,
   hideSleepingWorkers: false
 }
 
@@ -44,6 +47,7 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
     sortBy: sortBy ?? DEFAULT_BOT_SIDEBAR_VIEW.sortBy,
     hidePausedBots: saved.hidePausedBots === true,
     hideSleepingBots: saved.hideSleepingBots === true,
+    hideSharedBots: saved.hideSharedBots === true,
     hideSleepingWorkers: saved.hideSleepingWorkers === true,
     ...(saved.listBy === 'folders' || saved.listBy === 'conversations' || saved.listBy === 'bots'
       ? { listBy: saved.listBy }
@@ -56,9 +60,21 @@ export function countActiveBotSidebarFilters(view: BotSidebarView): number {
   return (
     Number(view.hidePausedBots) +
     Number(view.hideSleepingBots) +
+    Number(view.hideSharedBots) +
     Number(view.hideSleepingWorkers) +
     Number(view.listBy === 'folders' || view.listBy === 'conversations')
   )
+}
+
+/** Hide shared agents leaves out agents shared with this account; groups are always its own. */
+export function withoutSharedBots<E extends { kind: 'bot' | 'group' }>(
+  entries: readonly E[],
+  view: BotSidebarView,
+  isShared: (entry: E) => boolean
+): readonly E[] {
+  return view.hideSharedBots
+    ? entries.filter((entry) => entry.kind !== 'bot' || !isShared(entry))
+    : entries
 }
 
 type ArrangedEntry =

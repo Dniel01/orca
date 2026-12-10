@@ -20,7 +20,7 @@ Any request to mock up, prototype, or design a page, screen, landing, or flow. D
 
 ## Route first
 
-Unless you are the owner's design bot, run `ORCA bot list` before designing. If a bot's purpose covers design or UI, hand the mockup to it (`ORCA orchestration send --to bot:<name> --type handoff`) with the brief, the project folder and what done looks like, and tell the user which bot took it. Design it yourself only when no such bot exists or the user asked you personally.
+Unless you are the owner's design bot, or a bot or Orca's orchestration gave you this mockup, run `ORCA bot list` before designing. If a bot's purpose covers design or UI, hand the mockup over (`ORCA orchestration send --to 'bot:<name>' --type handoff`) with the brief, the project folder and what done looks like, and tell the user which bot took it. Send it to Dev.sr when it is listed and not paused, since it directs the other bots and gives the piece to the design bot; otherwise, or when the user names the design bot, send it straight there. Design it yourself only when no such bot exists or the user asked you personally.
 
 ## Design skills
 
