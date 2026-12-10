@@ -15,6 +15,24 @@ import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 export type WindowTarget = string | Pick<RuntimePtyWorktreeRecord, 'worktreeId'>
 
 export abstract class RuntimeNotifierBinding extends OrcaRuntimeWithPtyController {
+  private repoAppIconBackfillStarted = false
+
+  /** Once per launch: projects without their own app icon pick it up from their files. */
+  private startRepoAppIconBackfill(): void {
+    if (this.repoAppIconBackfillStarted) {
+      return
+    }
+    this.repoAppIconBackfillStarted = true
+    void import('../../../repository-icons/repo-app-icon-backfill')
+      .then(({ backfillRepoAppIcons }) =>
+        backfillRepoAppIcons(
+          () => this.store,
+          () => this.notifyReposChanged()
+        )
+      )
+      .catch(() => undefined)
+  }
+
   setNotifier(notifier: RuntimeNotifier | null): void {
     const lists = this.windowRelayLists()
     this.notifier = notifier ? guardWindowRelays(notifier, lists) : null
@@ -22,6 +40,7 @@ export abstract class RuntimeNotifierBinding extends OrcaRuntimeWithPtyControlle
     setWindowPtyRelayLists(notifier ? lists : null)
     if (notifier) {
       this.repositoryForkBackfill.start()
+      this.startRepoAppIconBackfill()
       queueMicrotask(() => this.retrySleptMailboxWakes())
     }
   }
