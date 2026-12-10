@@ -234,7 +234,7 @@ async function openMenu(
   }
 }
 
-const OWNER_ROW = ['terminal', 'browser', 'markdown', 'open-markdown', 'mobile-emulator']
+const OWNER_ROW = ['terminal', 'browser', 'markdown', 'edesign', 'open-markdown', 'mobile-emulator']
 
 it('offers a teammate the owner’s terminal, browser, markdown and emulator, run as the owner’s are', async () => {
   const menu = await openMenu(toRuntimeExecutionHostId(SHARED_ENVIRONMENT))
@@ -253,7 +253,7 @@ it('offers a teammate the owner’s terminal, browser, markdown and emulator, ru
 
 it('offers no emulator on a shared workspace whose host cannot stream it to a collaborator', async () => {
   const menu = await openMenu(toRuntimeExecutionHostId(SHARED_ENVIRONMENT), [])
-  expect(menu.rowIds).toEqual(['terminal', 'browser', 'markdown', 'open-markdown'])
+  expect(menu.rowIds).toEqual(['terminal', 'browser', 'markdown', 'edesign', 'open-markdown'])
 })
 
 it('keeps the owner’s create row as it was', async () => {
