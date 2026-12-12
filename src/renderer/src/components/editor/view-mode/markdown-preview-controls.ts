@@ -4,6 +4,7 @@ import { keybindingMatchesAction } from '../../../../../shared/keybindings/match
 import type { KeybindingOverrides } from '../../../../../shared/keybindings/types'
 import type { EditorToggleValue } from './EditorViewToggle'
 import { isSvgFilePath } from '../../../../../shared/file-preview/svg-document'
+import { isMaquetaFilePath } from '../../../../../shared/file-preview/maqueta-path'
 import {
   normalizeMarkdownDefaultViewMode,
   type MarkdownDefaultViewMode
@@ -19,6 +20,7 @@ const MERMAID_VIEW_MODES = ['source', 'rich'] as const satisfies readonly Markdo
 const SVG_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const CSV_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const NOTEBOOK_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
+const MAQUETA_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const NO_VIEW_MODES = [] as const satisfies readonly MarkdownViewMode[]
 
 // Expose Changes alongside language modes in one control; diff/conflict tabs already provide review surfaces.
@@ -63,6 +65,10 @@ export function getMarkdownViewModes(target: MarkdownPreviewTarget): readonly Ma
     return SVG_VIEW_MODES
   }
 
+  if (target.language === 'maqueta' && target.mode === 'edit') {
+    return MAQUETA_VIEW_MODES
+  }
+
   if ((target.language === 'csv' || target.language === 'tsv') && target.mode === 'edit') {
     return CSV_VIEW_MODES
   }
@@ -74,8 +80,11 @@ export function getMarkdownViewModes(target: MarkdownPreviewTarget): readonly Ma
   return NO_VIEW_MODES
 }
 
-/** The language that picks a file's views; SVG keeps XML highlighting but gains a Preview. */
+/** The language that picks a file's views; SVG keeps XML highlighting but gains a Preview, a NeXus mockup opens as one. */
 export function getEditorViewLanguage(filePath: string, language: string): string {
+  if (language === 'html' && isMaquetaFilePath(filePath)) {
+    return 'maqueta'
+  }
   return isSvgFilePath(filePath) ? 'svg' : language
 }
 

@@ -142,6 +142,8 @@ declare module 'monaco-editor/esm/vs/editor/browser/widget/diffEditor/utils/edit
 declare global {
   /** Full commit the build was made from, stamped by the renderer build. */
   const ORCA_BUILD_COMMIT: string
+  const NEXUS_MAQUETAS_API: string
+  const NEXUS_MAQUETAS_CLAVE: string
   var MonacoEnvironment:
     | {
         getWorker(workerId: string, label: string): Worker

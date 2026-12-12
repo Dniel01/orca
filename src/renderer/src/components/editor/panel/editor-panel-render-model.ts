@@ -237,12 +237,13 @@ export function getEditorPanelRenderModel({
     isMarkdown: viewerLanguage === 'markdown',
     isMermaid: viewerLanguage === 'mermaid',
     isSvg: viewerLanguage === 'svg',
+    isMaqueta: viewerLanguage === 'maqueta',
     isCsv: viewerLanguage === 'csv' || viewerLanguage === 'tsv',
     isNotebook: viewerLanguage === 'notebook',
     // Preview reads disk; exclude deleted modified sides and historical commit snapshots that may not match it.
     canOpenPreview:
       canOpenWorkspaceFileBrowser &&
-      canPreviewLanguage(viewerLanguage) &&
+      canPreviewLanguage(viewerLanguage === 'maqueta' ? 'html' : viewerLanguage) &&
       (activeFile.mode === 'edit' || (isSingleDiff && openFileState.canOpen)),
     mdViewMode,
     hasViewModeToggle,

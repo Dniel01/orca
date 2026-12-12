@@ -256,6 +256,9 @@ export const electronViteConfig: UserConfig = {
     cacheDir: resolve('.cache/vite/renderer'),
     define: {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      // NeXus: where mockups are shared with clients, and this owner's key for it (from the build's env).
+      NEXUS_MAQUETAS_API: JSON.stringify(process.env.NEXUS_MAQUETAS_API ?? ''),
+      NEXUS_MAQUETAS_CLAVE: JSON.stringify(process.env.NEXUS_MAQUETAS_CLAVE ?? ''),
       ...DARK_BUILD_DEFINES
     },
     resolve: {

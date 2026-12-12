@@ -1,8 +1,9 @@
 ---
 name: orca-chat-visuals
-description: Show a chart, diagram, table, report or mockup inline in this Orca chat as an HTML
-  page. Use when a visual would help the user understand your answer. Only available when the
-  ORCA_CHAT_SCRATCH_DIR environment variable is set.
+description: Show a chart, diagram, table or report inline in this Orca chat as an HTML
+  page. Use when a visual would help the user understand your answer. Never for a mockup of a
+  screen, page or app, which is a NeXus mockup (`orca skills get maquetas`). Only available when
+  the ORCA_CHAT_SCRATCH_DIR environment variable is set.
 user-invocable: false
 ---
 
@@ -10,6 +11,10 @@ user-invocable: false
 
 Orca can show an HTML page inside your reply. Use one whenever a visual would make the answer
 clearer.
+
+A mockup, maqueta, landing, prototype or screen design is never an inline visual. It is a NeXus
+mockup in the project's `.artefactos/` folder, opened in Orca's mockup viewer: load
+`orca skills get maquetas` and follow it.
 
 ## Writing the page
 

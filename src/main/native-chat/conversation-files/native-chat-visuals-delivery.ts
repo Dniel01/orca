@@ -102,7 +102,8 @@ export function nativeChatVisualsSection(
   return [
     '## Inline visuals',
     '',
-    `Orca can show a chart, diagram, table, report or mockup inline in this chat as an HTML page. When a visual would help, read ${file} first and follow it.`,
+    `Orca can show a chart, diagram, table or report inline in this chat as an HTML page. When a visual would help, read ${file} first and follow it.`,
+    "A mockup, maqueta, landing or screen design is never an inline visual: it is a NeXus mockup in the project's `.artefactos/` folder, opened in the mockup viewer (`orca skills get maquetas`).",
     ...(scratchFolder ? [nativeChatVisualsScratchNote(scratchFolder)] : [])
   ].join('\n')
 }

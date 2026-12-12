@@ -5,8 +5,8 @@ description: >-
   Use when the user asks for a mockup, maqueta, landing page, prototype,
   prototipo, wireframe, screen design, pantalla, UI concept, diseño de a page
   or screen, hazme una página, an HTML artifact, E-DeSign output, or a .figcraft
-  design. Deliver polished self-contained pages and open them in Orca's browser;
-  do not improvise a different workflow.
+  design. Deliver polished self-contained pages as NeXus mockups (maquetas) and
+  open them in the mockup viewer; never hand over a loose HTML file instead.
 license: Apache-2.0
 ---
 

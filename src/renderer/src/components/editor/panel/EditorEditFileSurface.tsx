@@ -34,6 +34,7 @@ import { PluginEditorSourceFallbackNotice } from '../plugin-editors/PluginEditor
 import PluginCustomEditorFrame from '../plugin-editors/PluginCustomEditorFrame'
 import PluginBytesCustomEditorSurface from '../plugin-editors/PluginBytesCustomEditorSurface'
 import { figcraftCanvas } from '../edesign/edesign-canvas-host'
+import { MaquetaViewer } from '../maqueta/MaquetaViewer'
 import { ExternalFileChangeBanner } from '../external-changes/ExternalFileChangeBanner'
 import { isEditorWritableView } from '../save/queue/editor-save-writer-view'
 
@@ -59,6 +60,7 @@ export function EditorEditFileSurface({
   isMarkdown,
   isMermaid,
   isSvg = false,
+  isMaqueta = false,
   isCsv,
   isNotebook,
   customEditor,
@@ -93,6 +95,7 @@ export function EditorEditFileSurface({
   isMarkdown: boolean
   isMermaid: boolean
   isSvg?: boolean
+  isMaqueta?: boolean
   isCsv: boolean
   isNotebook: boolean
   customEditor?: ActivePluginCustomEditor | null
@@ -335,6 +338,8 @@ export function EditorEditFileSurface({
       handleDirtyStateHint={handleDirtyStateHint}
       monacoEditor={monacoEditor}
     />
+  ) : isMaqueta && mdViewMode === 'rich' ? (
+    <MaquetaViewer key={activeFile.id} file={activeFile} html={currentContent} />
   ) : isSvg && mdViewMode === 'rich' ? (
     <ImageViewer
       key={activeFile.id}
