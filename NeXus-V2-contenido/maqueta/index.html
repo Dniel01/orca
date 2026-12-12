@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diseño 3D sala de boxeo</title>
+    <style>
+      :root {
+        --bg: #1f1f1d;
+        --side: #171715;
+        --panel: #171715;
+        --line: rgba(255, 255, 255, 0.08);
+        --text: #eceae4;
+        --muted: #a3a199;
+        --faint: #6f6d68;
+        --bubble: #2c2c29;
+        --hover: rgba(255, 255, 255, 0.05);
+        --selected: rgba(255, 255, 255, 0.08);
+        --blue: #8eb6ff;
+        --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #111110;
+      }
+      body {
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        text-align: left;
+      }
+      .window {
+        display: grid;
+        grid-template-columns: 252px minmax(0, 1fr) auto auto;
+        height: 100vh;
+        background: var(--bg);
+      }
+      .side {
+        background: var(--side);
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .nav {
+        padding: 10px 8px 4px;
+      }
+      .nav button,
+      .chat-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 28px;
+        padding: 0 8px;
+        border-radius: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .nav button svg,
+      .chat-row svg {
+        flex: none;
+      }
+      .nav button:hover,
+      .chat-row:hover {
+        background: var(--hover);
+        color: var(--text);
+      }
+      .group {
+        margin: 12px 16px 4px;
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .chats {
+        overflow: auto;
+        min-height: 0;
+        padding: 0 8px 8px;
+      }
+      .chat-row {
+        color: var(--text);
+      }
+      .chat-row span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .chat-row[aria-current='true'] {
+        background: var(--selected);
+      }
+      .me {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: auto;
+        padding: 10px 14px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .avatar {
+        width: 22px;
+        height: 22px;
+        border-radius: 99px;
+        background: #3d5a40;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .me small {
+        color: var(--faint);
+        margin-left: auto;
+      }
+      .stage {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+      .titlebar {
+        height: 38px;
+        display: grid;
+        grid-template-columns: 72px 1fr 72px;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .lights {
+        display: flex;
+        gap: 6px;
+        padding-left: 14px;
+      }
+      .lights i {
+        width: 11px;
+        height: 11px;
+        border-radius: 99px;
+        display: block;
+      }
+      .lights i:nth-child(1) {
+        background: #ff5f57;
+      }
+      .lights i:nth-child(2) {
+        background: #febc2e;
+      }
+      .lights i:nth-child(3) {
+        background: #28c840;
+      }
+      .titlebar strong {
+        text-align: center;
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .thread {
+        flex: 1;
+        overflow: auto;
+        padding: 22px 0 12px;
+      }
+      .col {
+        width: min(720px, calc(100% - 48px));
+        margin: 0 auto;
+      }
+      .user {
+        display: flex;
+        justify-content: flex-end;
+        margin: 0 0 18px;
+      }
+      .user p {
+        margin: 0;
+        max-width: 460px;
+        padding: 10px 14px;
+        border-radius: 18px;
+        background: var(--bubble);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .tool {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 8px;
+        color: var(--faint);
+        font-size: 12px;
+      }
+      .tool .fail {
+        color: #d7a25a;
+      }
+      .asst {
+        margin: 0 0 18px;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      .asst p {
+        margin: 0 0 10px;
+      }
+      .card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        margin: 8px 0 14px;
+        color: var(--text);
+        font-size: 13px;
+      }
+      .card em {
+        font-style: normal;
+        color: var(--faint);
+        font-size: 12px;
+      }
+      .composer-wrap {
+        padding: 0 0 16px;
+      }
+      .composer {
+        width: min(720px, calc(100% - 48px));
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        height: 46px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        color: var(--faint);
+        background: #232321;
+      }
+      .results {
+        width: 292px;
+        background: var(--panel);
+        border-left: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .results[hidden] {
+        display: none;
+      }
+      .results h2 {
+        margin: 0;
+        padding: 14px 14px 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .artifact {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: calc(100% - 12px);
+        min-height: 32px;
+        margin: 0 6px;
+        padding: 0 8px;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      .artifact:hover,
+      .artifact[aria-current='true'] {
+        background: var(--hover);
+      }
+      .artifact span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .artifact small {
+        color: var(--faint);
+        font-size: 12px;
+      }
+      .rail {
+        width: 36px;
+        background: var(--side);
+        border-left: 1px solid var(--line);
+        color: var(--muted);
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .rail[aria-pressed='true'] {
+        color: var(--text);
+        background: #222220;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="window">
+      <aside class="side">
+        <nav class="nav">
+          <button type="button">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <path d="M12 5v14M5 12h14" /></svg
+            >Nuevo
+          </button>
+          <button type="button">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" /></svg
+            >Buscar
+          </button>
+          <button type="button">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <path d="M3 7h7l2 2h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg
+            >Proyectos
+          </button>
+          <button type="button">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <circle cx="12" cy="12" r="8" />
+              <path d="M12 8v5l3 2" /></svg
+            >Programadas
+          </button>
+          <button type="button">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <path d="M12 3l2 4 4 .5-3 3 .8 4.5L12 13l-3.8 2 0.8-4.5-3-3L10 7z" /></svg
+            >Plugins
+          </button>
+        </nav>
+        <div class="chats" id="chats"></div>
+        <div class="me"><span class="avatar">D</span> Dani <small>Max</small></div>
+      </aside>
+      <section class="stage">
+        <header class="titlebar">
+          <span class="lights"><i></i><i></i><i></i></span>
+          <strong>Diseño 3D sala de boxeo</strong>
+          <span></span>
+        </header>
+        <div class="thread">
+          <div class="col">
+            <div class="user">
+              <p>
+                podrías quitarle todo el efecto gloss al cian para ver cómo se vería en la vida
+                real, o sea el mismo color sin efecto gloss
+              </p>
+            </div>
+            <div class="tool">
+              Ejecutó 3 comandos, Opening, writing, reading console +2, Ran page script…
+              <span class="fail">2 han fallado</span>
+            </div>
+            <div class="asst"><p>Ahora el cian se ve pintado y mate. Lo publico.</p></div>
+            <div class="card">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+              </svg>
+              Enigma Boxeo y MMA 3D <em>Publicado</em>
+            </div>
+            <div class="tool">
+              Finalicé un comando en segundo plano, ejecutó un comando, 1 ha fallado
+            </div>
+            <div class="asst">
+              <p>Listo, en el mismo enlace.</p>
+              <p>
+                Con «Colores CoRe OS» activado, el cian ya no tiene brillo propio ni reflejos. Se ve
+                como pintura mate en la pared, que es como quedaría de verdad, y lo mismo pasa con
+                los logos, las franjas de las paredes, las líneas, los sacos y las cuerdas. Así es
+                más oscuro y apagado que en la pantalla de la aplicación.
+              </p>
+              <p>
+                Los nombres flotantes de las zonas siguen brillando, porque son solo carteles de
+                ayuda para ubicarte y no algo que estaría pintado en el gimnasio.
+              </p>
+              <p>Con los colores del club, todo sigue como antes.</p>
+            </div>
+            <div class="user"><p>los sacos del suelo por qué están ahí?</p></div>
+            <div class="asst">
+              <p>
+                Los puse porque estaban en tu primer plano, el de 600 m², que tenía una zona llamada
+                «Zona de saco al suelo (punching, heavy bag lite)». Son sacos acostados en el suelo
+                para pegar desde abajo, por ejemplo desde el suelo en MMA o para trabajar golpes a
+                cuerpo bajo. Al lado dejé dos sacos de pie, que también salían en esa zona.
+              </p>
+              <p>Si en tu gimnasio no los vas a usar, los quito y ese espacio queda libre.</p>
+            </div>
+            <div class="user"><p>eso en la otra sala no en esta muevelos de ahí</p></div>
+            <div class="tool">
+              Ejecutó 2 comandos, Ran page script, waited, read console +1, 1 ha fallado
+            </div>
+            <div class="card">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+              </svg>
+              Enigma Boxeo y MMA 3D <em>Publicado</em>
+            </div>
+            <div class="asst">
+              <p>Ya están movidos al lado de MMA, en el mismo enlace.</p>
+              <p>
+                Los dos sacos de suelo están entre el tatami y los sacos colgados, en negro con
+                franjas doradas para que combinen con esa sala. En boxeo solo quedaron los dos sacos
+                de pie, y cambié su cartel a «Sacos de pie».
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="composer-wrap"><div class="composer">Responder…</div></div>
+      </section>
+      <aside class="results" id="results">
+        <h2>Resultados</h2>
+        <button type="button" class="artifact" aria-current="true">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          >
+            <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+          </svg>
+          <span>Sala Enigma 3D</span>
+          <small>Artefacto</small>
+        </button>
+        <button type="button" class="artifact">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          >
+            <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+          </svg>
+          <span>Enigma Boxeo y MMA 3D</span>
+          <small>Artefacto</small>
+        </button>
+      </aside>
+      <button type="button" class="rail" id="rail" aria-pressed="true">Artifacts</button>
+    </div>
+    <script>
+      const groups = [
+        ['Fijados', ['Ki_Cars']],
+        [
+          'Recientes',
+          ['Antorix landin page', 'Landin Patrizio Mecanico', 'Dermot Decaux', 'Enigma Boxing Club']
+        ],
+        [
+          'Enigma-CoReOS',
+          [
+            'Landing con animaciones celestiales',
+            'Modelo iglesi',
+            'Landing con animaciones celestes'
+          ]
+        ],
+        [
+          'danny',
+          [
+            'OpenClawBot instalación Mac',
+            'Limpiar el Mac de basura y archivos inútiles',
+            'Memory and content export',
+            'Aplicación interactiva de preparación física',
+            'Claude Code mods'
+          ]
+        ],
+        [
+          '',
+          [
+            'Diseño 3D sala de boxeo',
+            'Hermes bots tab crashes',
+            'Carpeta Descargas no visible',
+            'Problema con tecla arroba',
+            'iPhone como trackpad para iPad y ordenador'
+          ]
+        ]
+      ]
+      const host = document.getElementById('chats')
+      for (const [name, rows] of groups) {
+        if (name) {
+          const label = document.createElement('div')
+          label.className = 'group'
+          label.textContent = name
+          host.append(label)
+        }
+        for (const title of rows) {
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.className = 'chat-row'
+          button.innerHTML = '<span></span>'
+          button.querySelector('span').textContent = title
+          if (title === 'Diseño 3D sala de boxeo') button.setAttribute('aria-current', 'true')
+          host.append(button)
+        }
+      }
+      const rail = document.getElementById('rail')
+      const results = document.getElementById('results')
+      rail.addEventListener('click', () => {
+        const open = rail.getAttribute('aria-pressed') !== 'true'
+        rail.setAttribute('aria-pressed', open ? 'true' : 'false')
+        results.hidden = !open
+      })
+    </script>
+  </body>
+</html>
