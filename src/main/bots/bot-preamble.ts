@@ -212,6 +212,7 @@ const LEAN_BOT_TOOLS = [
     : []),
   `- Projects: \`${BOT_ORCA_CLI} repo list\`.`,
   `- Orca's own guides (mockups, browser tabs, screenshots): \`${BOT_ORCA_CLI} skills get maquetas\`, \`${BOT_ORCA_CLI} skills get orca-cli\`.`,
+  `- Orca has one browser, in the right panel's Browser tab: every page you open (\`${BOT_ORCA_CLI} tab create --url <url>\`) shows there as one of its tabs. Never open a page in a split or the center.`,
   `- Anything else: \`${BOT_ORCA_CLI} --help\` and \`${BOT_ORCA_CLI} skills get orca-cli --reference bots\`.`
 ]
 

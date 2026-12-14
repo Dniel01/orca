@@ -19,6 +19,7 @@ import {
   buildRestoredRemoteBrowserPageHandles,
   getFallbackTabTypeForWorktree
 } from '../hosts/browser-host-state'
+import { isDockedBrowserTab, shouldDockNewBrowserTab } from '../docking/right-sidebar-browser-dock'
 
 /** The browser state a stored session restores, given what the earlier hydration steps wrote. */
 export function projectHydratedBrowserSession(
@@ -105,6 +106,10 @@ export function projectHydratedBrowserSession(
         mirrorWorkspaceFromActivePage(
           {
             ...tab,
+            // NeXus: one browser, in the right sidebar; tabs saved in the center or a split move there.
+            ...(!tab.clientHost && shouldDockNewBrowserTab(worktreeId, undefined)
+              ? { dock: 'right-sidebar' as const }
+              : {}),
             activePageId: nextPages.some((page) => page.id === tab.activePageId)
               ? (tab.activePageId ?? nextPages[0]?.id ?? null)
               : (nextPages[0]?.id ?? null),
@@ -144,7 +149,9 @@ export function projectHydratedBrowserSession(
 
   const nextActiveTabTypeByWorktree = { ...s.activeTabTypeByWorktree }
   for (const worktreeId of validWorktreeIds) {
-    const hasBrowserTabs = (browserTabsByWorktree[worktreeId] ?? []).length > 0
+    const hasBrowserTabs = (browserTabsByWorktree[worktreeId] ?? []).some(
+      (tab) => !isDockedBrowserTab(tab)
+    )
     if (
       persistedActiveTabTypeByWorktree[worktreeId] === 'browser' &&
       hasBrowserTabs &&
@@ -168,7 +175,13 @@ export function projectHydratedBrowserSession(
       return s.activeTabType
     }
     const restoredTabType = nextActiveTabTypeByWorktree[activeWorktreeId]
-    if (restoredTabType === 'browser' && activeBrowserTabId) {
+    if (
+      restoredTabType === 'browser' &&
+      activeBrowserTabId &&
+      !isDockedBrowserTab(
+        browserTabsByWorktree[activeWorktreeId]?.find((tab) => tab.id === activeBrowserTabId)
+      )
+    ) {
       return 'browser'
     }
     if (

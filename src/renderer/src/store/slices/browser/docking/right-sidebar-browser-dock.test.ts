@@ -122,3 +122,45 @@ describe('right sidebar browser', () => {
     expect(state.activeTabType).not.toBe('browser')
   })
 })
+
+describe('every way of opening a page lands in the sidebar', () => {
+  it('a split open (CLI --split, Open Preview to the Side) adds no pane beside the chat', () => {
+    const groupsBefore = useAppStore.getState().groupsByWorktree[WT]?.length ?? 0
+    const sourceGroupId = useAppStore.getState().groupsByWorktree[WT]?.[0]?.id ?? 'group-1'
+    const tab = useAppStore.getState().createBrowserTab(WT, 'https://split.test/', {
+      split: { sourceGroupId, splitDirection: 'right' }
+    })
+    const state = useAppStore.getState()
+    expect(tab.dock).toBe('right-sidebar')
+    expect(state.groupsByWorktree[WT]?.length ?? 0).toBe(groupsBefore)
+    expect(centerBrowserTabs(WT)).toBe(0)
+    expect(state.rightSidebarTab).toBe('browser')
+  })
+
+  it('an agent background open still shows in the sidebar', () => {
+    const tab = useAppStore
+      .getState()
+      .createBrowserTab(WT, 'https://agent-bg.test/', { activate: false })
+    const state = useAppStore.getState()
+    expect(state.rightSidebarTab).toBe('browser')
+    expect(resolveActiveDockedBrowserTabId(state, WT)).toBe(tab.id)
+  })
+
+  it('drops a saved center entry for a tab that moved to the sidebar', () => {
+    const tab = useAppStore
+      .getState()
+      .createBrowserTab(WT, 'https://old.test/', { placement: 'center' })
+    expect(centerBrowserTabs(WT)).toBe(1)
+    useAppStore.setState((s) => ({
+      browserTabsByWorktree: {
+        ...s.browserTabsByWorktree,
+        [WT]: (s.browserTabsByWorktree[WT] ?? []).map((t) =>
+          t.id === tab.id ? { ...t, dock: 'right-sidebar' as const } : t
+        )
+      }
+    }))
+    useAppStore.getState().reconcileWorktreeTabModel(WT)
+    expect(centerBrowserTabs(WT)).toBe(0)
+    expect(dockedBrowserTabsOf(useAppStore.getState().browserTabsByWorktree[WT])).toHaveLength(1)
+  })
+})

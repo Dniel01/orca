@@ -62,8 +62,9 @@ Save a project's logo, once the owner approves it, as `.artefactos/logo/logo.svg
 Never end with only a filesystem path. Open the mockup on Orca's canvas: every `index.html` under `.artefactos/` opens there by itself.
 
 1. `ORCA file open .artefactos/<slug>/index.html --focus` (path relative to the workspace).
-2. Tell the user it is open on the canvas and summarize what you built in plain language. The canvas shows it at computer, iPad (both ways) and phone sizes, so check those before showing it.
-3. On the canvas the owner can change any element by hand (properties panel, double-click to edit text) and pin numbered notes. Those edits are written straight into `index.html`; never undo them.
+2. The canvas is the editing tool, a tab in the center. To look at the page as a browser does (screenshots, sizes, computed styles), open it in Orca's one browser, which lives in the right panel: `ORCA tab create --url <file:// URL of index.html> --json`. Never pass `--split`; there is no browser beside the chat.
+3. Tell the user it is open on the canvas and summarize what you built in plain language. The canvas shows it at computer, iPad (both ways) and phone sizes, so check those before showing it.
+4. On the canvas the owner can change any element by hand (properties panel, double-click to edit text) and pin numbered notes. Those edits are written straight into `index.html`; never undo them.
 
 ## Design rules (hard)
 

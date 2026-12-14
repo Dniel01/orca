@@ -125,8 +125,11 @@ export function projectWorktreeTabModelReconciliation(
     runtimeTerminalTabs.filter((tab) => !orphanTerminalIds.has(tab.id)).map((tab) => tab.id)
   )
   let liveEditorIds = batch?.liveEditorIds
+  // NeXus: a right-sidebar browser tab has no center tab; a saved center entry for it is dropped.
   const liveBrowserIds = new Set(
-    (state.browserTabsByWorktree[worktreeId] ?? []).map((browserTab) => browserTab.id)
+    (state.browserTabsByWorktree[worktreeId] ?? [])
+      .filter((browserTab) => browserTab.dock !== 'right-sidebar')
+      .map((browserTab) => browserTab.id)
   )
 
   const isRenderableTab = (tab: Tab): boolean => {

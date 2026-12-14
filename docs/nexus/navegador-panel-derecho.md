@@ -23,3 +23,14 @@ Al abrirlo tapa el chat: no se pueden ver los dos a la vez.
    el panel derecho y muestra ese panel.
 6. Estilo: el de NeXus actual (tema oscuro, mismos colores y tipografía). Nada de blur,
    sombras de texto ni cintas en bucle.
+
+## Ampliación (Dani, 14 dic 2026): un solo navegador
+
+Dani pidió que no haya tres navegadores (al lado del chat, en el centro y en el panel).
+Queda uno: el del panel derecho.
+
+- Todo lo que abre una web o una vista previa (también al lado del chat, enlaces,
+  vistas previas de artefactos y lo que abren los agentes) cae en el panel y lo muestra.
+- Las pestañas antiguas del centro o al lado del chat se mudan al panel al arrancar.
+- El lienzo de maquetas sigue en el centro porque es un editor, no un navegador.
+- Las guías e instrucciones de los agentes dicen que hay un solo navegador, en el panel.

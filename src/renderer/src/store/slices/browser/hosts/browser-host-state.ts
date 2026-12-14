@@ -231,7 +231,8 @@ export function getFallbackTabTypeForWorktree(
   if (openFiles.some((file) => file.worktreeId === worktreeId)) {
     return 'editor'
   }
-  if ((browserTabsByWorktree?.[worktreeId] ?? []).length > 0) {
+  // NeXus: a right-sidebar tab is never the center surface.
+  if ((browserTabsByWorktree?.[worktreeId] ?? []).some((tab) => tab.dock !== 'right-sidebar')) {
     return 'browser'
   }
   if ((terminalTabsByWorktree[worktreeId] ?? []).length > 0) {

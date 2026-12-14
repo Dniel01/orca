@@ -25,6 +25,13 @@ import { getBrowserTabLabel } from '../../tab-bar/browser-tabs/browser-tab-label
 // hides in place (like RetainedPluginPanels) and pages survive switching sidebar tabs or workspaces.
 
 const EMPTY_TABS: readonly BrowserWorkspace[] = []
+const HIDDEN_PANEL_STYLE: React.CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  opacity: 0,
+  pointerEvents: 'none',
+  zIndex: -1
+}
 
 /** Workspaces that hold sidebar tabs, in first-seen order so existing slots never move. */
 function useDockedWorktreeIds(): string[] {
@@ -256,7 +263,8 @@ const RetainedDockedBrowserPanel = memo(function RetainedDockedBrowserPanel({
   return (
     <div
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
-      style={{ display: shown ? 'flex' : 'none' }}
+      // Hidden pages stay laid out (not display:none) so agents can still screenshot and drive them.
+      style={shown ? undefined : HIDDEN_PANEL_STYLE}
       inert={!shown}
       data-right-sidebar-panel={shown ? '' : undefined}
       data-docked-browser-panel=""

@@ -34,8 +34,11 @@ export function WorkspaceDocPagePane({
   const placementWorkspaceId = page.worktreeId
   const isReaderSurface = useAppStore(
     (store) =>
-      store.activeTabTypeByWorktree[placementWorkspaceId] === 'browser' &&
-      store.activeBrowserTabIdByWorktree[placementWorkspaceId] === page.workspaceId
+      // NeXus: a right-sidebar page is the reader's surface whenever the sidebar shows it.
+      store.browserTabsByWorktree[placementWorkspaceId]?.find((tab) => tab.id === page.workspaceId)
+        ?.dock === 'right-sidebar' ||
+      (store.activeTabTypeByWorktree[placementWorkspaceId] === 'browser' &&
+        store.activeBrowserTabIdByWorktree[placementWorkspaceId] === page.workspaceId)
   )
 
   if (!docLocation) {

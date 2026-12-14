@@ -7,7 +7,7 @@ import type { BrowserSliceSet, CreateBrowserTabOptions } from '../browser-slice-
 import { revealDockedBrowserTabPatch } from './right-sidebar-browser-dock'
 
 /** NeXus: records a new right-sidebar tab. No center unified tab and no center surface change:
- *  the tab shows in the sidebar's Browser panel, which opens when the tab is activated. */
+ *  the tab shows in the sidebar's Browser panel, which opens for its workspace. */
 export function drawDockedBrowserTab(
   set: BrowserSliceSet,
   {
@@ -48,10 +48,8 @@ export function drawDockedBrowserTab(
           }
         }
       : {}),
-    // A background tab is shown only when the sidebar had nothing to show.
-    ...(shouldActivate || !s.activeDockedBrowserTabIdByWorktree[worktreeId]
-      ? revealDockedBrowserTabPatch(s, worktreeId, workspaceId, { reveal: shouldActivate })
-      : {})
+    // Every new page shows in the sidebar, agents' background opens too: one predictable place.
+    ...revealDockedBrowserTabPatch(s, worktreeId, workspaceId, { reveal: true })
   }))
   // Activating by creation must reach main like a tab switch does, so agents drive this page.
   if (

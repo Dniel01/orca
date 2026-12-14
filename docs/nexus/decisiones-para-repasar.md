@@ -56,7 +56,11 @@ Decisiones que tomé yo para no pararme; si alguna no te gusta, se cambia.
 
 - **Cada pestaña del navegador es una página aparte**, como en Chrome. La fila de pestañas del panel tiene un «+» para abrir otra y una «x» en cada una para cerrarla (también se cierra con el botón central del ratón).
 - **Todo lo nuevo abre en el panel derecho**: el botón de nueva pestaña de navegador, los enlaces y las vistas previas que abren los agentes. El chat del centro ya no se tapa nunca.
-- **Las pestañas de navegador que ya tenías abiertas en el centro se quedan ahí** hasta que las cierres; no las muevo por mi cuenta. Si cierras una del centro y la vuelves a abrir (Cmd+Shift+T), vuelve al centro; si era del panel, vuelve al panel.
+- **Un solo navegador** (pedido por Dani el 14 dic): todo lo que abre una web o una vista previa cae en el panel derecho y lo muestra: nueva pestaña, abrir al lado del chat, enlaces, vistas previas de artefactos y lo que abren los agentes. Las pestañas de navegador que ya había en el centro o al lado del chat se mudan solas al panel al arrancar, y el hueco que dejaban se cierra.
+- **El lienzo de las maquetas sigue en el centro**: es un editor, no un navegador. Para ver la página en vivo, el agente la abre en el panel.
+- **Si un agente abre una página, el panel se abre y la muestra**, aunque la abra «en segundo plano».
+- **La opción «Navegador» de un hueco vacío al dividir la pantalla** se queda, pero abre en el panel.
+- A los agentes (instrucciones del bot, reglas de reparto y guías como la de maquetas) se les dice que hay un solo navegador, en el panel derecho, y que nunca lo abran al lado del chat.
 - **Cada proyecto tiene sus propias pestañas** en el panel. Al cambiar de proyecto ves las suyas, y las del otro siguen cargadas, sin recargarse, cuando vuelves.
 - **Si un agente abre una página en un proyecto que no estás mirando**, la deja preparada en el panel de ese proyecto pero no te abre el panel ni te cambia de sitio.
 - **Cerrar el panel derecho no cierra las páginas**: al volver a abrirlo siguen como las dejaste.
