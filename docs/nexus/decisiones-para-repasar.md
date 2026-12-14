@@ -116,3 +116,5 @@ Pedido de Dani: que el agente le señale el botón real de NeXus cuando se pierd
 - **Solo en el panel de terminal.** Las sugerencias no salen en las pestañas de agentes ni cuando un programa ocupa toda la pantalla (un editor, un agente).
 - **Probado:** comprobación de tipos y pruebas automáticas, todo bien. **Sin probar todavía en la app de verdad**: no la abrí para no cerrar tu NeXus. Es lo primero mañana.
 - **Maquetas:** `docs/nexus/maquetas/terminal-interactiva.html` (la que se puede tocar).
+
+- **El panel de terminal tiene que estar encendido (pendiente de comprobar mañana).** Orca lo trae encendido en perfiles que ya existían (el de Dani lo es) y apagado en perfiles nuevos; el atajo Ctrl+` solo funciona con él encendido. No cambié esa regla de Orca porque toca su migración de ajustes. Mañana, al integrar, lo primero es abrir el panel con Ctrl+`; si no sale, se enciende en Ajustes y, si hace falta, se cambia para que NeXus lo traiga siempre encendido.
