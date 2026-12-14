@@ -101,3 +101,13 @@ Pedido de Dani: que el agente le señale el botón real de NeXus cuando se pierd
 - **El botón de mostrar/ocultar el panel derecho no lleva nombre fijo** (su archivo ya estaba en el máximo de líneas); el agente lo encuentra por su texto.
 - **El globo se coloca con el tamaño real de la ventana** en cada momento (en la primera prueba salía lejos del botón porque usaba el tamaño de la ventana al arrancar). El anillo no se sale por los bordes.
 - **Pendiente de mirar:** la app compilada pesa cada vez más porque el empaquetado mete dentro las versiones anteriores que hay en la carpeta `dist/` del proyecto. Conviene excluir `dist/` del empaquetado; no lo toqué en este encargo.
+
+## Pestañas del navegador: ordenar y agrupar (15 dic 2026)
+
+- **Mover**: se arrastra la pestaña a su sitio. Si la sueltas entre dos pestañas de un mismo grupo, entra en ese grupo; si la sacas lejos de su grupo, sale de él.
+- **Grupos como en Chrome**: clic derecho en una pestaña → «Añadir a grupo nuevo», «Añadir a grupo» o «Quitar del grupo». El grupo sale como una etiqueta de color delante de sus pestañas, y cada pestaña lleva una rayita de ese color.
+- **La etiqueta del grupo**: un clic lo pliega o despliega (plegado muestra cuántas pestañas tiene). Doble clic o clic derecho → «Cambiar nombre». Clic derecho también da el color, «Desagrupar» y «Cerrar grupo».
+- **Un grupo nuevo** no lleva nombre (solo color, como Chrome) y toma el siguiente color de la lista.
+- **Plegado pero con la página abierta**: si el grupo está plegado y la página que ves es de ese grupo, su pestaña se sigue viendo, para que nunca haya una página en pantalla sin pestaña.
+- **Lo que abren los agentes** va al final, fuera de cualquier grupo.
+- **Se guarda** el orden y los grupos al cerrar NeXus. Las pestañas de antes, sin grupos, cargan igual.

@@ -26729,7 +26729,16 @@
       "newTab": "Nueva pestaña",
       "closeTab": "Cerrar pestaña",
       "empty": "Abre una página para navegar al lado del chat.",
-      "openPage": "Abrir una página"
+      "openPage": "Abrir una página",
+      "groupNew": "Añadir a grupo nuevo",
+      "groupAddTo": "Añadir a grupo",
+      "groupRemove": "Quitar del grupo",
+      "groupUnnamed": "Grupo sin nombre",
+      "groupNamePlaceholder": "Nombre del grupo",
+      "groupToggle": "Plegar o desplegar el grupo",
+      "groupRename": "Cambiar nombre",
+      "groupUngroup": "Desagrupar",
+      "groupClose": "Cerrar grupo"
     }
   },
   "runtimeRpc": {

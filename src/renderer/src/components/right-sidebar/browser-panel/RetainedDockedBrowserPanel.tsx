@@ -1,12 +1,9 @@
 import React, { memo, useCallback, useMemo } from 'react'
-import { Globe, Plus, X } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useShallow } from '@/store/shallow'
-import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { translate } from '@/i18n/i18n'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { appStoreActions } from '@/store/actions'
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import {
   dockedBrowserTabsOf,
@@ -17,8 +14,7 @@ import { useBrowserGuestPaintRetention } from '../../browser-pane/host-guest/ret
 import { useAnyBrowserPageMountAdmission } from '../../browser-pane/host-guest/retention/browser-page-mount-admission'
 import { DeferredBrowserContent } from '../../browser-pane/assemble-chrome/DeferredBrowserContent'
 import BrowserPane from '../../browser-pane/assemble-chrome/browser-workspace-pane'
-import { BrowserFavicon } from '../../browser-pane/describe-page/browser-favicon'
-import { getBrowserTabLabel } from '../../tab-bar/browser-tabs/browser-tab-label'
+import { DockedBrowserTabRow } from './DockedBrowserTabRow'
 
 // NeXus: the right sidebar's Browser panel. Its tabs are BrowserWorkspaces marked `dock: 'right-sidebar'`.
 // Why always mounted: Electron destroys a <webview> guest whose element leaves the document, so the panel
@@ -130,101 +126,6 @@ const DockedWorktreeSlots = memo(function DockedWorktreeSlots({
   )
 })
 
-function DockedBrowserTabRow({ worktreeId }: { worktreeId: string }): React.JSX.Element {
-  const t = useTranslate()
-  const { tabs, activeId } = useAppStore(
-    useShallow((s) => ({
-      tabs: dockedBrowserTabsOf(s.browserTabsByWorktree[worktreeId]),
-      activeId: resolveActiveDockedBrowserTabId(s, worktreeId)
-    }))
-  )
-  const newTabLabel = t('browser.sidebarPanel.newTab', 'New tab')
-  const closeLabel = t('browser.sidebarPanel.closeTab', 'Close tab')
-  return (
-    <div
-      role="tablist"
-      aria-label={t('browser.sidebarPanel.tab', 'Browser')}
-      className="flex h-9 min-h-9 items-center gap-1 border-b border-sidebar-border px-1.5"
-    >
-      <div className="scrollbar-none flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-        {tabs.map((tab) => {
-          const active = tab.id === activeId
-          const label = getBrowserTabLabel(tab, t)
-          return (
-            <div
-              key={tab.id}
-              role="tab"
-              aria-selected={active}
-              tabIndex={0}
-              title={label}
-              onClick={() => appStoreActions.selectDockedBrowserTab(worktreeId, tab.id)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  appStoreActions.selectDockedBrowserTab(worktreeId, tab.id)
-                }
-              }}
-              onAuxClick={(event) => {
-                if (event.button === 1) {
-                  appStoreActions.closeBrowserTab(tab.id)
-                }
-              }}
-              className={cn(
-                'group flex h-7 min-w-0 max-w-[180px] flex-1 basis-0 cursor-default items-center gap-1.5 rounded-md pl-2 pr-1 text-[12px] outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                active
-                  ? 'bg-accent text-foreground'
-                  : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-              )}
-            >
-              <BrowserFavicon
-                faviconUrl={tab.faviconUrl}
-                loading={tab.loading}
-                className="size-3.5 shrink-0"
-              />
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-              <button
-                type="button"
-                aria-label={closeLabel}
-                title={closeLabel}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  appStoreActions.closeBrowserTab(tab.id)
-                }}
-                className={cn(
-                  'flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground',
-                  active
-                    ? 'opacity-100'
-                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
-                )}
-              >
-                <X className="size-3" />
-              </button>
-            </div>
-          )
-        })}
-      </div>
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              aria-label={newTabLabel}
-              data-guide-id="right-panel-browser-new-tab"
-              onClick={() => openNewDockedBrowserTab(worktreeId)}
-              className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-            >
-              <Plus className="size-4" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {newTabLabel}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </div>
-  )
-}
-
 function DockedBrowserEmptyState({ worktreeId }: { worktreeId: string }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -270,7 +171,10 @@ const RetainedDockedBrowserPanel = memo(function RetainedDockedBrowserPanel({
       data-docked-browser-panel=""
     >
       {shown && activeWorktreeId && activeHasTabs ? (
-        <DockedBrowserTabRow worktreeId={activeWorktreeId} />
+        <DockedBrowserTabRow
+          worktreeId={activeWorktreeId}
+          onNewTab={() => openNewDockedBrowserTab(activeWorktreeId)}
+        />
       ) : null}
       <div className="relative min-h-0 flex-1">
         {dockedWorktreeIds.map((worktreeId) => (

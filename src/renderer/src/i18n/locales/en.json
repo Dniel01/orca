@@ -957,7 +957,16 @@
       "newTab": "New tab",
       "closeTab": "Close tab",
       "empty": "Open a page to browse beside the chat.",
-      "openPage": "Open a page"
+      "openPage": "Open a page",
+      "groupNew": "Add to new group",
+      "groupAddTo": "Add to group",
+      "groupRemove": "Remove from group",
+      "groupUnnamed": "Unnamed group",
+      "groupNamePlaceholder": "Group name",
+      "groupToggle": "Collapse or expand the group",
+      "groupRename": "Rename group",
+      "groupUngroup": "Ungroup",
+      "groupClose": "Close group"
     }
   },
   "editor": {

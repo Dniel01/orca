@@ -6,7 +6,7 @@ const ACTION_KEY_LIST = [
   'addRepoPath advanceContextualTour allWorktrees allocateCommitMessageGenerationRequestId',
   'allocatePullRequestGenerationRequestId applyActivityClearedAt applyBotItemActivityMarks',
   'applyGitHubPRRefreshEvent applyRuntimeHostStatusSnapshot applyStructuredChatCompanionWrites',
-  'applyWorkspaceSpaceProgress applyWslHostStatus assignCrossStoreWorktreeParent',
+  'applyWorkspaceSpaceProgress applyWslHostStatus arrangeSidebarBrowserTabs assignCrossStoreWorktreeParent',
   'assignWorktreeParent awaitLocalRepoCatalogSettlement',
   'awaitOwnerWorktreeVisibilityDefaultsHydration beginGitBranchCompareRequest',
   'beginPendingWorktreeCreation beginRemoteOperation beginUnverifiedRemovalConsent botChatFold',
