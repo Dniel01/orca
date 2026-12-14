@@ -41,6 +41,17 @@ One folder per mockup under the active workspace:
 - `<slug>`: short kebab-case name from the product or screen (for example `cafe-landing`, `checkout-v2`).
 - Self-contained: CSS and JS inline in `index.html`. No CDN assets except web fonts. Put images in the same folder and reference them relatively.
 - New revision: overwrite `index.html` only after copying the current file to `v<n>.html` in the same folder (`v1.html`, `v2.html`, …).
+- Give it a card next to it, `index.md`, so it shows in the project's Artifacts tree:
+
+  ```markdown
+  ---
+  title: Inicio
+  kind: mockup
+  tags: [landing]
+  ---
+  ```
+
+  `kind` is one of `spec`, `decision`, `ticket` (add `status: 0|1|2`), `group`, `review`, `mockup`, `file`. A folder inside another artifact's folder is its child: put a screen's mockups under that screen's group, tickets under their spec.
 
 ## Show it
 

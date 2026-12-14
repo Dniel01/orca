@@ -4,7 +4,8 @@ import {
   ARTIFACT_INDEX,
   ARTIFACT_ROOT,
   parseArtifactIndex,
-  type ArtifactKind
+  type ArtifactKind,
+  type ArtifactStatus
 } from './artifact-index'
 
 const MAX_DEPTH = 6
@@ -29,6 +30,30 @@ export type ArtifactRecord = {
   projectName: string
   bot: string | null
   fromBotHome: boolean
+  status: ArtifactStatus | null
+  tags: string[]
+  /** The artifact's own folder; its children are the folders inside it. */
+  folderPath: string
+  /** The folder's `index.html`, shown on the canvas, when it has one. */
+  pagePath: string | null
+  /** Notes still open in its `.comments/` folder. */
+  openNotes: number
+  connectionId?: string
+}
+
+async function countOpenNotes(folderPath: string, connectionId?: string): Promise<number> {
+  const entries = await readDirectory(joinPath(folderPath, '.comments'), connectionId)
+  if (!entries) {
+    return 0
+  }
+  const notes = await Promise.all(
+    entries
+      .filter((entry) => !entry.isDirectory && entry.name.endsWith('.md'))
+      .map((entry) =>
+        readIndex(joinPath(joinPath(folderPath, '.comments'), entry.name), connectionId)
+      )
+  )
+  return notes.filter((note) => note !== null && /^status:\s*open\s*$/m.test(note)).length
 }
 
 async function directoryExists(dirPath: string, connectionId?: string): Promise<boolean> {
@@ -77,17 +102,26 @@ async function walkFolder(
     return
   }
   const folderName = segments.at(-1) ?? ARTIFACT_ROOT
-  if (entries.some((entry) => entry.name === ARTIFACT_INDEX && !entry.isDirectory)) {
+  const hasPage = entries.some((entry) => entry.name === 'index.html' && !entry.isDirectory)
+  const hasComments = entries.some((entry) => entry.name === '.comments' && entry.isDirectory)
+  if (hasPage || entries.some((entry) => entry.name === ARTIFACT_INDEX && !entry.isDirectory)) {
     const relativePath = [ARTIFACT_ROOT, ...segments, ARTIFACT_INDEX].join('/')
     const indexPath = joinPath(source.rootPath, relativePath)
     const markdown = await readIndex(indexPath, source.connectionId)
     const parsed = parseArtifactIndex(markdown ?? '', folderName)
+    const kind = markdown === null && hasPage ? 'mockup' : parsed.kind
     if (!found.some((artifact) => artifact.indexPath === indexPath)) {
       found.push({
         id: `${source.worktreeId}:${relativePath}`,
         title: parsed.title,
-        kind: parsed.kind,
+        kind,
         bot: parsed.bot,
+        status: parsed.status,
+        tags: parsed.tags,
+        folderPath: dirPath,
+        pagePath: hasPage ? joinPath(dirPath, 'index.html') : null,
+        openNotes: hasComments ? await countOpenNotes(dirPath, source.connectionId) : 0,
+        ...(source.connectionId ? { connectionId: source.connectionId } : {}),
         fromBotHome: source.fromBotHome === true,
         depth,
         indexPath,

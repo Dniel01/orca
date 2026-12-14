@@ -107,6 +107,9 @@
       "wslTranscriptFsSlow": "WSL transcript files are temporarily unavailable because filesystem access is taking too long. Try again shortly or restart Orca if the issue continues."
     }
   },
+  "artifacts": {
+    "noBot": "Select a bot to see its artifacts."
+  },
   "auto": {
     "components": {
       "GitHubItemDialog": {
@@ -2008,6 +2011,7 @@
     },
     "templateSkills": {
       "lines": {
+        "artifact-organizer": "File each project’s specs, decisions, tickets and mockups in one tree, with kind, status and tags.",
         "bug-reproduction": "Write down the exact steps that show the bug before looking for its cause.",
         "ci-failure-triage": "Tell a flaky check from a real failure or broken infrastructure, and find the commit that started it.",
         "dependency-upgrade": "Upgrade one group at a time, read the changelog, run the tests, one pull request each.",
@@ -2024,6 +2028,22 @@
       }
     },
     "templates": {
+      "artifact-organizer": {
+        "does": "Files new artifacts under the right parent, gives each a card and keeps the decisions page current.",
+        "example1": "Filed 3 new mockups under Pantallas and tagged them.",
+        "example2": "Waiting on you: 2 client notes on Inicio.",
+        "firstChat": "Reads the artifacts of the projects you pick and files them: each one with its kind, status and tags, children under their parent.",
+        "line": "Keeps every project’s documents, decisions, tickets and mockups filed in one tree.",
+        "name": "Artifact organizer",
+        "reports": "Here, every evening at 8 PM",
+        "schedules": {
+          "nightly-filing": {
+            "what": "What was filed and what waits on you",
+            "when": "Every evening at 8 PM"
+          }
+        },
+        "watches": "The .artefactos folder of the projects you pick"
+      },
       "backlog-cleanup": {
         "does": "Lists stale issues, likely duplicates and issues with no owner.",
         "example1": "14 issues untouched since August.",
@@ -3552,6 +3572,9 @@
     }
   },
   "edesign": {
+    "commentPlaceholder": "What should change?",
+    "newCanvas": "New canvas",
+    "newCanvasDescription": "Open a blank E-Design canvas in the active workspace.",
     "openFailed": "Couldn't open this file in E-Design.",
     "saveFailed": "Couldn't save this file.",
     "tooLarge": "This file is too large to open in E-Design."
@@ -3652,6 +3675,15 @@
   "languages": {
     "pluginsDisabledCount_one": "{{count}} community translation needs plugins turned on.",
     "pluginsDisabledCount_other": "{{count}} community translations need plugins turned on."
+  },
+  "lienzo": {
+    "viewport": {
+      "desktop": "Desktop 1440×900",
+      "fit": "Fit",
+      "ipad": "iPad portrait 834×1210",
+      "ipadLandscape": "iPad landscape 1210×834",
+      "phone": "Phone 390×844"
+    }
   },
   "localBuild": {
     "liveTerminals_one": "{{count}} live terminal will reconnect after restart.",

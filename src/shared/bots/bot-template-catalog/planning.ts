@@ -2,6 +2,35 @@ import type { BotTemplate } from '../bot-templates'
 
 export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
   {
+    id: 'artifact-organizer',
+    category: 'planning',
+    name: 'Artifact organizer',
+    line: 'Keeps every project’s documents, decisions, tickets and mockups filed in one tree.',
+    firstChat:
+      'Reads the artifacts of the projects you pick and files them: each one with its kind, status and tags, children under their parent.',
+    mascot: 'D1',
+    watches: 'The .artefactos folder of the projects you pick',
+    does: 'Files new artifacts under the right parent, gives each a card and keeps the decisions page current.',
+    reports: 'Here, every evening at 8 PM',
+    connectors: [],
+    schedules: [
+      {
+        id: 'nightly-filing',
+        when: 'Every evening at 8 PM',
+        what: 'What was filed and what waits on you',
+        rrule: '0 20 * * *',
+        prompt:
+          'Organize the artifacts of the projects my owner picked with the artifact-organizer skill, then tell me in two or three plain lines what you filed and what is waiting on me.'
+      }
+    ],
+    events: [],
+    skills: ['artifact-organizer', 'spec-format'],
+    example: [
+      'Filed 3 new mockups under Pantallas and tagged them.',
+      'Waiting on you: 2 client notes on Inicio.'
+    ]
+  },
+  {
     id: 'briefing',
     category: 'planning',
     name: 'Project briefing',

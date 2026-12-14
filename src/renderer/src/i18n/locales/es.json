@@ -29209,7 +29209,23 @@
         "ops": "Operaciones",
         "personal": "Asistente personal"
       },
-      "paletteLine": "Plantilla de bot"
+      "paletteLine": "Plantilla de bot",
+      "artifact-organizer": {
+        "name": "Organizador de artefactos",
+        "line": "Mantiene ordenados en un solo árbol los documentos, decisiones, tareas y maquetas de cada proyecto.",
+        "firstChat": "Lee los artefactos de los proyectos que elijas y los ordena: cada uno con su tipo, estado y etiquetas, y cada pieza dentro de la que le corresponde.",
+        "watches": "La carpeta .artefactos de los proyectos que elijas",
+        "does": "Coloca cada artefacto nuevo en su sitio, le pone ficha y mantiene al día la página de decisiones.",
+        "reports": "Aquí, cada noche a las 8",
+        "example1": "Coloqué 3 maquetas nuevas dentro de Pantallas y las etiqueté.",
+        "example2": "Te esperan: 2 notas del cliente en Inicio.",
+        "schedules": {
+          "nightly-filing": {
+            "when": "Cada noche a las 8",
+            "what": "Lo que ordenó y lo que te espera"
+          }
+        }
+      }
     },
     "options": {
       "title": "Opciones de bots",
@@ -31622,6 +31638,12 @@
       "stopSharing": "Dejar de compartir…",
       "allYourLinks": "Todos tus enlaces",
       "alreadyUpToDate": "El enlace ya está actualizado"
+    },
+    "templateSkills": {
+      "artifactOrganizer": "artifact-organizer",
+      "lines": {
+        "artifact-organizer": "Ordena en un solo árbol las especificaciones, decisiones, tareas y maquetas de cada proyecto, con su tipo, estado y etiquetas."
+      }
     }
   },
   "plugins": {
@@ -31990,7 +32012,8 @@
       "mockup": "Maqueta",
       "plan": "Documento",
       "review": "Revisión",
-      "ticket": "Ticket"
+      "ticket": "Ticket",
+      "decision": "Decisiones"
     },
     "loading": "Cargando",
     "tab": "Artefactos",
@@ -32000,7 +32023,25 @@
     "sent": "Enviado",
     "send": "Enviar",
     "sendAll": "Enviar todas",
-    "sendFailed": "No se pudo enviar."
+    "sendFailed": "No se pudo enviar.",
+    "title": "Artefactos",
+    "status": {
+      "todo": "Pendiente",
+      "doing": "En curso",
+      "done": "Hecho"
+    },
+    "addChild": "Añadir dentro",
+    "inside": "Dentro de {{name}}",
+    "newTitle": "Nombre",
+    "cancel": "Cancelar",
+    "create": "Crear",
+    "refresh": "Actualizar",
+    "new": "Nuevo artefacto",
+    "filter": "Buscar por nombre o etiqueta",
+    "moveFailed": "No se pudo mover el artefacto.",
+    "createFailed": "No se pudo crear el artefacto.",
+    "noProject": "Abre un proyecto para ver sus artefactos.",
+    "emptyProject": "Este proyecto aún no tiene artefactos."
   },
   "edesign": {
     "openFailed": "No se pudo abrir este archivo en E-Design.",

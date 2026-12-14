@@ -2,17 +2,29 @@ import { describe, expect, it } from 'vitest'
 import { artifactBelongsToBot, nestArtifacts, parseArtifactIndex } from './artifact-index'
 
 describe('parseArtifactIndex', () => {
+  it('reads Traycer fields: kind, ticket status and tags', () => {
+    expect(
+      parseArtifactIndex(
+        '---\ntitle: Login\nkind: story\nstatus: 1\ntags: [auth, "web"]\n---\n',
+        'x'
+      )
+    ).toEqual({ title: 'Login', kind: 'ticket', bot: null, status: 'doing', tags: ['auth', 'web'] })
+    expect(parseArtifactIndex('---\nkind: spec\nstatus: 2\n---\n', 'x').status).toBeNull()
+  })
+
   it('reads the title and type from the index frontmatter', () => {
     expect(
       parseArtifactIndex('---\ntitle: Sala Enigma\ntype: maqueta\n---\n# Ignorado\n', 'sala')
-    ).toEqual({ title: 'Sala Enigma', kind: 'mockup', bot: null })
+    ).toEqual({ title: 'Sala Enigma', kind: 'mockup', bot: null, status: null, tags: [] })
   })
 
   it('uses the first heading when the index has no title', () => {
     expect(parseArtifactIndex('# Plan de sala\n\nTexto\n', 'sala')).toEqual({
       title: 'Plan de sala',
       kind: 'file',
-      bot: null
+      bot: null,
+      status: null,
+      tags: []
     })
   })
 
@@ -20,7 +32,9 @@ describe('parseArtifactIndex', () => {
     expect(parseArtifactIndex('sin titulo\n', 'sala')).toEqual({
       title: 'sala',
       kind: 'file',
-      bot: null
+      bot: null,
+      status: null,
+      tags: []
     })
   })
 

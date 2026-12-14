@@ -29331,6 +29331,22 @@
           }
         },
         "watches": "Seus espaços de trabalho do Orca e os pull requests deles"
+      },
+      "artifact-organizer": {
+        "name": "Artifact organizer",
+        "line": "Keeps every project’s documents, decisions, tickets and mockups filed in one tree.",
+        "firstChat": "Reads the artifacts of the projects you pick and files them: each one with its kind, status and tags, children under their parent.",
+        "watches": "The .artefactos folder of the projects you pick",
+        "does": "Files new artifacts under the right parent, gives each a card and keeps the decisions page current.",
+        "reports": "Here, every evening at 8 PM",
+        "example1": "Filed 3 new mockups under Pantallas and tagged them.",
+        "example2": "Waiting on you: 2 client notes on Inicio.",
+        "schedules": {
+          "nightly-filing": {
+            "when": "Every evening at 8 PM",
+            "what": "What was filed and what waits on you"
+          }
+        }
       }
     },
     "new": {
@@ -31940,7 +31956,8 @@
         "security-checklist": "Segredos, injeção, verificações de autenticação e padrões inseguros a procurar em uma alteração.",
         "spec-format": "Uma especificação de uma página: problema, decisão, escopo e perguntas em aberto.",
         "status-brief": "Alterado, bloqueado, precisa de uma decisão: um briefing em menos de dez linhas.",
-        "workspace-hygiene": "Quando um espaço de trabalho está concluído ou abandonado, e o que verificar antes de removê-lo."
+        "workspace-hygiene": "Quando um espaço de trabalho está concluído ou abandonado, e o que verificar antes de removê-lo.",
+        "artifact-organizer": "File each project’s specs, decisions, tickets and mockups in one tree, with kind, status and tags."
       },
       "nameWithFolder": "{{name}} ({{folder}})",
       "prReviewChecklist": "pr-review-checklist",
@@ -31949,7 +31966,8 @@
       "securityChecklist": "security-checklist",
       "specFormat": "spec-format",
       "statusBrief": "status-brief",
-      "workspaceHygiene": "workspace-hygiene"
+      "workspaceHygiene": "workspace-hygiene",
+      "artifactOrganizer": "artifact-organizer"
     },
     "teamShare": {
       "shareWithTeammates": "Compartilhar com colegas…"
@@ -32428,5 +32446,28 @@
     },
     "you": "You",
     "openOnCanvas": "Open on the canvas"
+  },
+  "artifacts": {
+    "title": "Artifacts",
+    "kind": {
+      "decision": "Decisions"
+    },
+    "status": {
+      "todo": "To do",
+      "doing": "In progress",
+      "done": "Done"
+    },
+    "addChild": "Add inside",
+    "inside": "Inside {{name}}",
+    "newTitle": "Name",
+    "cancel": "Cancel",
+    "create": "Create",
+    "refresh": "Refresh",
+    "new": "New artifact",
+    "filter": "Search by name or tag",
+    "moveFailed": "The artifact could not be moved.",
+    "createFailed": "The artifact could not be created.",
+    "noProject": "Open a project to see its artifacts.",
+    "emptyProject": "This project has no artifacts yet."
   }
 }

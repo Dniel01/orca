@@ -6639,6 +6639,22 @@
             "action": "Prep note"
           }
         }
+      },
+      "artifact-organizer": {
+        "name": "Artifact organizer",
+        "line": "Keeps every project’s documents, decisions, tickets and mockups filed in one tree.",
+        "firstChat": "Reads the artifacts of the projects you pick and files them: each one with its kind, status and tags, children under their parent.",
+        "watches": "The .artefactos folder of the projects you pick",
+        "does": "Files new artifacts under the right parent, gives each a card and keeps the decisions page current.",
+        "reports": "Here, every evening at 8 PM",
+        "example1": "Filed 3 new mockups under Pantallas and tagged them.",
+        "example2": "Waiting on you: 2 client notes on Inicio.",
+        "schedules": {
+          "nightly-filing": {
+            "when": "Every evening at 8 PM",
+            "what": "What was filed and what waits on you"
+          }
+        }
       }
     },
     "tidyUp": {
@@ -7169,8 +7185,10 @@
         "status-brief": "Changed, blocked, needs a decision: a brief in under ten lines.",
         "spec-format": "A one-page spec: problem, decision, scope, open questions.",
         "incident-timeline": "Keep a timestamped timeline, then draft a blameless write-up.",
-        "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it."
-      }
+        "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it.",
+        "artifact-organizer": "File each project’s specs, decisions, tickets and mockups in one tree, with kind, status and tags."
+      },
+      "artifactOrganizer": "artifact-organizer"
     },
     "waits": {
       "cancel": "Cancel",

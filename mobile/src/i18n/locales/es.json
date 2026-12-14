@@ -6734,6 +6734,22 @@
         "planning": "Planificación y documentos",
         "ops": "Operaciones",
         "personal": "Asistente personal"
+      },
+      "artifact-organizer": {
+        "name": "Organizador de artefactos",
+        "line": "Mantiene ordenados en un solo árbol los documentos, decisiones, tareas y maquetas de cada proyecto.",
+        "firstChat": "Lee los artefactos de los proyectos que elijas y los ordena: cada uno con su tipo, estado y etiquetas, y cada pieza dentro de la que le corresponde.",
+        "watches": "La carpeta .artefactos de los proyectos que elijas",
+        "does": "Coloca cada artefacto nuevo en su sitio, le pone ficha y mantiene al día la página de decisiones.",
+        "reports": "Aquí, cada noche a las 8",
+        "example1": "Coloqué 3 maquetas nuevas dentro de Pantallas y las etiqueté.",
+        "example2": "Te esperan: 2 notas del cliente en Inicio.",
+        "schedules": {
+          "nightly-filing": {
+            "when": "Cada noche a las 8",
+            "what": "Lo que ordenó y lo que te espera"
+          }
+        }
       }
     },
     "tidyUp": {
@@ -8569,6 +8585,11 @@
       "newBot": "Nuevo bot",
       "reorderTitle": "Reordenar bots",
       "reorder": "Reordenar…"
+    },
+    "templateSkills": {
+      "lines": {
+        "artifact-organizer": "Ordena en un solo árbol las especificaciones, decisiones, tareas y maquetas de cada proyecto, con su tipo, estado y etiquetas."
+      }
     }
   },
   "hostMutation": {
