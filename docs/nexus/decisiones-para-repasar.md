@@ -31,3 +31,15 @@ Decisiones que tomé yo mientras montaba el paquete grande (14 dic 2026) y que c
 - El «+» de cada fila crea uno dentro; arrastrar una fila encima de otra la mete dentro; soltarla en el nombre del proyecto la saca arriba. Nunca se borra nada desde ahí.
 - Una carpeta con solo `index.html` cuenta como maqueta aunque no tenga ficha.
 - **Bot organizador**: es una plantilla nueva («Organizador de artefactos») con su propia skill. Ordena cada noche a las 8 y te dice en dos líneas qué hizo y qué te espera. Como todas las plantillas, el horario viene apagado hasta que lo enciendes; al terminar la instalación te lo propongo para que lo crees con un clic.
+
+## 6. Compartir con clientes
+
+- En el lienzo hay dos iconos nuevos: «Compartir con un cliente» (escribes los correos y una línea opcional) y «Traer las notas del cliente».
+- El envío lo hace el agente en el chat con su skill; la app no guarda ninguna clave. Así el secreto vive en un solo sitio: `~/.orca/nexus-maquetas.json`.
+- El cliente solo puede comentar o marcar «me gusta», nunca editar. Sus notas llegan como pegatinas ámbar en el sitio exacto que tocó.
+- Al traer notas, el agente te resume qué pide el cliente y lo planeáis juntos; no cambia nada hasta que digas.
+- **Lo que falta y es tuyo** (no lo hago sin tu sí):
+  1. Crear la cuenta de Resend y poner la clave en el Vault de Supabase (proyecto Nexus Core) como `resend_api_key`.
+  2. Darme el sí para publicar el servicio: la función en Supabase y la web del cliente en Vercel.
+  3. Con eso, genero la clave interna y la dejamos en `~/.orca/nexus-maquetas.json` y en el Vault.
+- Las tablas del servicio ya existen en Nexus Core (vacías). El código está en `Dev/nexus-maquetas-clientes`.
