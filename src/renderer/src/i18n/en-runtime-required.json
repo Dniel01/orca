@@ -3677,6 +3677,10 @@
     "pluginsDisabledCount_other": "{{count}} community translations need plugins turned on."
   },
   "lienzo": {
+    "share": {
+      "count_one": "{{count}} person",
+      "count_other": "{{count}} people"
+    },
     "viewport": {
       "desktop": "Desktop 1440×900",
       "fit": "Fit",

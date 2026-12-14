@@ -136,6 +136,8 @@ export function LienzoCanvas({
         onFocusNote={(note) => {
           if (note.anchor !== null) {
             frame.send({ type: 'select', id: note.anchor })
+          } else if (note.selector) {
+            frame.send({ type: 'select', id: null, selector: note.selector })
           }
         }}
         onCopyForAgent={() => {
@@ -175,6 +177,7 @@ export function LienzoCanvas({
         openNotes={openNotes}
         canUndo={editing.canUndo}
         onUndo={editing.undo}
+        mockupPath={file.relativePath}
         onReload={reload}
         versions={files.versions}
         onSaveVersion={() => {

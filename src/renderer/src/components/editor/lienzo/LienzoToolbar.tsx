@@ -11,6 +11,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { LienzoIconAction } from './LienzoIconAction'
+import { LienzoShareControl } from './LienzoShareControl'
 import { LIENZO_VIEWPORTS, type LienzoViewportId } from './lienzo-viewports'
 import type { LienzoMode } from './use-lienzo-frame'
 
@@ -26,6 +27,7 @@ export function LienzoToolbar({
   openNotes,
   canUndo,
   onUndo,
+  mockupPath,
   onReload,
   versions,
   onSaveVersion,
@@ -38,6 +40,7 @@ export function LienzoToolbar({
   openNotes: number
   canUndo: boolean
   onUndo: () => void
+  mockupPath: string
   onReload: () => void
   versions: readonly string[]
   onSaveVersion: () => void
@@ -90,6 +93,7 @@ export function LienzoToolbar({
         </span>
       ))}
       <div className="flex-1" />
+      <LienzoShareControl mockupPath={mockupPath} />
       <LienzoIconAction label={t('lienzo.undo', 'Undo')} onClick={onUndo} disabled={!canUndo}>
         <Undo2 className="size-4" />
       </LienzoIconAction>

@@ -33433,6 +33433,18 @@
       "phone": "Phone 390×844"
     },
     "you": "You",
-    "openOnCanvas": "Open on the canvas"
+    "openOnCanvas": "Open on the canvas",
+    "share": {
+      "sent": "Sent to the agent in the chat.",
+      "copied": "No chat is open: the request was copied.",
+      "title": "Share with a client",
+      "bringNotes": "Bring the client’s notes",
+      "hint": "Each person gets their own link by email. They can leave notes but never change the mockup.",
+      "emails": "Emails, separated by commas",
+      "note": "A line for them (optional)",
+      "count_one": "{{count}} person",
+      "count_other": "{{count}} people",
+      "send": "Share"
+    }
   }
 }

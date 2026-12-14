@@ -16,6 +16,8 @@ export type LienzoComment = {
   element: string
   /** Who left it: the owner on the canvas, or a client through a shared link. */
   from: 'owner' | 'client'
+  /** A client's note, brought from a shared link: the element's CSS selector there. */
+  selector: string
   text: string
   path: string
 }
@@ -57,6 +59,7 @@ export function parseLienzoComment(markdown: string, path: string): LienzoCommen
     anchor: Number.isInteger(anchor) && anchor >= 0 ? anchor : null,
     element: fields.element || '',
     from: fields.from === 'client' ? 'client' : 'owner',
+    selector: fields.selector || '',
     text: commentText(markdown),
     path
   }
@@ -66,7 +69,7 @@ function escapeYaml(value: string): string {
   return JSON.stringify(value)
 }
 
-export function lienzoCommentMarkdown(comment: Omit<LienzoComment, 'path'>): string {
+export function lienzoCommentMarkdown(comment: Omit<LienzoComment, 'path' | 'selector'>): string {
   const id = createNonSecureContextUuid()
   return [
     '---',

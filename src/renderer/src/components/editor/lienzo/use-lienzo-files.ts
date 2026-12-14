@@ -61,10 +61,16 @@ export function useLienzoFiles(
   const refresh = useCallback(() => setNonce((value) => value + 1), [])
 
   const pins = useMemo(() => {
-    let n = 0
+    // Numbered like the notes list: every open note counts, pinned or not.
     return notes
-      .filter((note) => note.status === 'open' && note.anchor !== null)
-      .map((note) => ({ n: ++n, id: note.anchor as number, client: note.from === 'client' }))
+      .filter((note) => note.status === 'open')
+      .map((note, index) => ({
+        n: index + 1,
+        id: note.anchor ?? -1,
+        client: note.from === 'client',
+        ...(note.selector ? { selector: note.selector } : {})
+      }))
+      .filter((pin) => pin.id >= 0 || pin.selector !== undefined)
   }, [notes])
 
   const addNote = useCallback(

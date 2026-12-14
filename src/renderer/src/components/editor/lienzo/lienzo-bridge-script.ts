@@ -39,6 +39,9 @@ export const LIENZO_BRIDGE_SCRIPT = `(function () {
     }
     return null
   }
+  function bySelector(selector) {
+    try { return document.querySelector(selector) } catch (error) { return null }
+  }
   function byId(id) {
     return document.querySelector('[' + ID + '="' + id + '"]')
   }
@@ -96,7 +99,7 @@ export const LIENZO_BRIDGE_SCRIPT = `(function () {
   function drawPins() {
     pinLayer.textContent = ''
     pins.forEach(function (pin) {
-      var el = byId(pin.id)
+      var el = pin.selector ? bySelector(pin.selector) : byId(pin.id)
       if (!el) return
       var r = el.getBoundingClientRect()
       var dot = document.createElement('div')
@@ -171,7 +174,7 @@ export const LIENZO_BRIDGE_SCRIPT = `(function () {
       else target.style.setProperty(data.property, data.value)
       if (target === selected) select(target)
     } else if (data.type === 'select') {
-      select(data.id === null ? null : byId(data.id))
+      select(data.selector ? bySelector(data.selector) : data.id === null ? null : byId(data.id))
     } else if (data.type === 'pins') {
       pins = data.pins
       drawPins()

@@ -120,6 +120,11 @@ E-DeSign is gone: never create `.figcraft` files. The canvas is the design tool.
 
 ## Sharing with a client
 
-There is no supported in-app client share link for mockups yet. Do **not** use `ORCA artifacts share` or publish to external hosting for client review unless the user explicitly asks for something outside this skill. Tell them a dedicated client link is on the way; for now, review happens in Orca's browser or via files in `.artefactos/`.
+Clients only comment; they never edit. Each person gets a personal link by email, sees the mockup exactly as it is, taps any part of it and leaves a note or a "like".
+
+- Share (only when the owner asked, with the emails they gave): `node ~/.orca/bin/nexus-maquetas.mjs compartir .artefactos/<slug> <email> [<email>…] [--nota "<one line from the owner>"]`. It sends the mockup with its images inside it, a new version each time, and prints one link per person and whether the email went out. Tell the owner in one line who it went to.
+- Bring the notes back: `node ~/.orca/bin/nexus-maquetas.mjs notas .artefactos/<slug>`. Each client note lands in `.artefactos/<slug>/.comments/cliente-<id>.md` with `from: client` and the element's `selector`; the canvas pins it in amber. A note already there is never overwritten.
+- After bringing notes, summarize what the client asks in a few plain lines and plan the changes **with the owner**. Change nothing until the owner agrees; never resolve a client's note on your own.
+- If the command says `~/.orca/nexus-maquetas.json` is missing, the service is not set up yet: tell the owner, never invent a key, never send the mockup any other way.
 
 See also: `orca-cli` (browser tab commands), `orca-computer-use` only when the task is desktop UI outside a web mockup.

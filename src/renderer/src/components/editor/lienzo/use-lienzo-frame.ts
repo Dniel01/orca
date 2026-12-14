@@ -10,7 +10,8 @@ const NO_EDITS = new Map()
 
 export type LienzoMode = 'view' | 'edit' | 'comment'
 
-export type LienzoPin = { n: number; id: number; client: boolean }
+/** A client's note is pinned by the CSS selector its link recorded, the owner's by element number. */
+export type LienzoPin = { n: number; id: number; client: boolean; selector?: string }
 
 export type LienzoFrameEvent =
   | { type: 'select'; selection: LienzoSelection }

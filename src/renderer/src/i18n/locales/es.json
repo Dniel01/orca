@@ -32113,6 +32113,18 @@
       "phone": "Móvil 390×844"
     },
     "you": "Tú",
-    "openOnCanvas": "Abrir en el lienzo"
+    "openOnCanvas": "Abrir en el lienzo",
+    "share": {
+      "sent": "Enviado al agente en el chat.",
+      "copied": "No hay un chat abierto: se copió el encargo.",
+      "title": "Compartir con un cliente",
+      "bringNotes": "Traer las notas del cliente",
+      "hint": "Cada persona recibe su propio enlace por correo. Puede dejar notas, pero nunca cambiar la maqueta.",
+      "emails": "Correos, separados por comas",
+      "note": "Una línea para ellos (opcional)",
+      "count_one": "{{count}} persona",
+      "count_other": "{{count}} personas",
+      "send": "Compartir"
+    }
   }
 }
