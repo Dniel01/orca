@@ -62,5 +62,5 @@ Los revisores (Sentinel, QA bot, Security check, Pull request review) pueden ir 
 - Tipos: sin errores.
 - Lint (oxlint) en `src`: sin errores. Siete archivos superan el límite de líneas por mezclar Orca y NeXus; llevan una excepción con su porqué.
 - Pruebas de bots, ACP, chat, barra lateral, mensajería e i18n: todas pasan.
-- Sin probar: las pruebas de `mobile/` (esa carpeta no tiene sus dependencias instaladas).
+- Pruebas del redactor de chat de `mobile/`: pasan (se instalaron sus dependencias en esta carpeta para construir la app).
 - Controles “ratchet” que ya fallaban antes en NeXus (no los causa esta unión): `packaged-renderer-protocol.ts`, `preview-protocol-handlers.ts`, `ArtifactsPanel.tsx`.
