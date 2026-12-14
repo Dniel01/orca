@@ -15,3 +15,19 @@ Decisiones que tomé yo mientras montaba el paquete grande (14 dic 2026) y que c
 - El botón de enviar notas las manda al chat abierto; si no hay chat, las copia.
 - E-DeSign se ha quitado de los menús. Los archivos `.figcraft` viejos ya no se abren en el editor. Copia del código quitado en `copias-seguridad/edesign-host-2026-12-14`.
 - Pendiente de tu gusto: el panel mide 320 px y se puede soltar flotando (icono del alfiler).
+
+## 4. Piezas de maqueta dentro del chat
+
+- Cuando un agente quiere que apruebes un botón, un menú o una pantalla, lo enseña en su respuesta. Es la maqueta del proyecto de verdad, en vivo (se puede tocar), no un dibujo aparte.
+- Solo enseña piezas que están dentro de `.artefactos/`. Si la pieza no aparece (se renombró), sale «no disponible» en vez de algo inventado.
+- Encima de la pieza hay dos iconos: recargar y abrirla en el lienzo.
+- Por ahora funciona con proyectos de este ordenador; en un servidor remoto sale «no disponible».
+
+## 5. Artefactos como Traycer
+
+- El panel de Artefactos ahora enseña los del proyecto abierto aunque no haya un bot elegido. Con un bot elegido, enseña los de ese bot, como antes.
+- Tipos: documento (spec), decisiones, ticket/historia, grupo, revisión, maqueta y archivo. Los tickets llevan estado: pendiente, en curso, hecho.
+- Cada artefacto puede llevar etiquetas (`#web`) y se ve cuántas notas abiertas tiene.
+- El «+» de cada fila crea uno dentro; arrastrar una fila encima de otra la mete dentro; soltarla en el nombre del proyecto la saca arriba. Nunca se borra nada desde ahí.
+- Una carpeta con solo `index.html` cuenta como maqueta aunque no tenga ficha.
+- **Bot organizador**: es una plantilla nueva («Organizador de artefactos») con su propia skill. Ordena cada noche a las 8 y te dice en dos líneas qué hizo y qué te espera. Como todas las plantillas, el horario viene apagado hasta que lo enciendes; al terminar la instalación te lo propongo para que lo crees con un clic.
