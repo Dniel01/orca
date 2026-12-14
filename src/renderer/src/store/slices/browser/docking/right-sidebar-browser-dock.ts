@@ -8,6 +8,7 @@ import type { CreateBrowserTabOptions } from '../browser-slice-contract'
 // A docked tab is a normal BrowserWorkspace with `dock: 'right-sidebar'` and no center unified tab.
 
 const EMPTY_DOCKED_TABS: readonly BrowserWorkspace[] = []
+const dockedTabsCache = new WeakMap<readonly BrowserWorkspace[], readonly BrowserWorkspace[]>()
 
 export function isDockedBrowserTab(
   tab: Pick<BrowserWorkspace, 'dock'> | null | undefined
@@ -36,8 +37,15 @@ export function dockedBrowserTabsOf(
   if (!tabs || tabs.length === 0) {
     return EMPTY_DOCKED_TABS
   }
-  const docked = tabs.filter(isDockedBrowserTab)
-  return docked.length === 0 ? EMPTY_DOCKED_TABS : docked
+  // Same input array → same result, so store selectors stay stable (a fresh array re-renders forever).
+  const cached = dockedTabsCache.get(tabs)
+  if (cached) {
+    return cached
+  }
+  const filtered = tabs.filter(isDockedBrowserTab)
+  const docked = filtered.length === 0 ? EMPTY_DOCKED_TABS : filtered
+  dockedTabsCache.set(tabs, docked)
+  return docked
 }
 
 /** The sidebar's shown tab: the remembered one while it is still open, else the newest. */

@@ -24,7 +24,6 @@ import { getBrowserTabLabel } from '../../tab-bar/browser-tabs/browser-tab-label
 // Why always mounted: Electron destroys a <webview> guest whose element leaves the document, so the panel
 // hides in place (like RetainedPluginPanels) and pages survive switching sidebar tabs or workspaces.
 
-const EMPTY_TABS: readonly BrowserWorkspace[] = []
 const HIDDEN_PANEL_STYLE: React.CSSProperties = {
   position: 'absolute',
   inset: 0,
@@ -113,7 +112,7 @@ const DockedWorktreeSlots = memo(function DockedWorktreeSlots({
 }): React.JSX.Element {
   const { tabs, activeId } = useAppStore(
     useShallow((s) => ({
-      tabs: dockedBrowserTabsOf(s.browserTabsByWorktree[worktreeId]) ?? EMPTY_TABS,
+      tabs: dockedBrowserTabsOf(s.browserTabsByWorktree[worktreeId]),
       activeId: resolveActiveDockedBrowserTabId(s, worktreeId)
     }))
   )

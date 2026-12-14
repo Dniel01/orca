@@ -63,6 +63,16 @@ describe('right sidebar browser', () => {
     expect(state.activeTabType).not.toBe('browser')
   })
 
+  it('returns the same sidebar tab list until the tabs change (unstable lists crashed the panel)', () => {
+    useAppStore.getState().createBrowserTab(WT, 'https://example.test/', { title: 'Example' })
+    const tabs = useAppStore.getState().browserTabsByWorktree[WT]
+    expect(dockedBrowserTabsOf(tabs)).toBe(dockedBrowserTabsOf(tabs))
+    useAppStore.getState().createBrowserTab(WT, 'https://other.test/', { title: 'Other' })
+    const next = useAppStore.getState().browserTabsByWorktree[WT]
+    expect(dockedBrowserTabsOf(next)).not.toBe(dockedBrowserTabsOf(tabs))
+    expect(dockedBrowserTabsOf(next)).toHaveLength(2)
+  })
+
   it('keeps the old center tab when asked for it explicitly', () => {
     const tab = useAppStore
       .getState()

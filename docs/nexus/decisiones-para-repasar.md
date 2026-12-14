@@ -67,3 +67,9 @@ Decisiones que tomé yo para no pararme; si alguna no te gusta, se cambia.
 - **Panel sin pestañas**: muestra un globo, una frase corta y el botón «Abrir una página».
 - **La ventana flotante de terminal** no tiene panel derecho, así que allí el navegador sigue abriendo como antes.
 - El botón **Navegador** va justo después de **Artefactos** y también sale en la página de un bot.
+
+## 9. Panel derecho que fallaba y contraseña al abrir (14 dic 2026)
+
+- **El panel derecho se rompía** al abrir la versión nueva: la lista de pestañas del navegador se repintaba sin parar. Arreglado, con una prueba para que no vuelva. Además, si el navegador del panel fallara alguna vez, ahora solo falla él: los botones del panel siguen funcionando.
+- **La contraseña al abrir** era el llavero de macOS («orca Safe Storage»). Cada versión nueva tenía una firma distinta sin equipo de Apple, así que macOS volvía a pedir permiso. Ahora NeXus se firma siempre con el certificado «Apple Development» del Mac (ver `docs/nexus/como-construir-nexus.md`). La primera vez pedirá la contraseña una última vez: hay que pulsar «Permitir siempre».
+- El otro permiso que salía era, casi seguro, el de acceso a carpetas (Documentos/Escritorio), que macOS también perdía al cambiar la firma. Con la firma fija se concede una vez y se queda.
