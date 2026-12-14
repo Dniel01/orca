@@ -74,3 +74,10 @@ Decisiones que tomé yo para no pararme; si alguna no te gusta, se cambia.
 - **La contraseña al abrir** era el llavero de macOS («orca Safe Storage»). Cada versión nueva tenía una firma distinta sin equipo de Apple, así que macOS volvía a pedir permiso. Ahora NeXus se firma siempre con el certificado «Apple Development» del Mac (ver `docs/nexus/como-construir-nexus.md`). La primera vez pedirá la contraseña una última vez: hay que pulsar «Permitir siempre».
 - El otro permiso que salía era, casi seguro, el de acceso a carpetas (Documentos/Escritorio), que macOS también perdía al cambiar la firma. Con la firma fija se concede una vez y se queda.
 - **Pestaña fantasma en el centro**: al arrancar, la app le volvía a crear una pestaña en el centro (vacía) a cada página del navegador, también a las del panel. Ya no lo hace; la que tenías desaparece sola al abrir la versión nueva.
+
+## 10. Conector de Orca para Grok Bot (14 dic 2026)
+
+- **Por qué Grok Bot decía que el archivo no existe:** el conector «nexus» que se añadió en los ajustes de Grok Bot se ejecuta en los ordenadores de Grok, en internet, no en el Mac. Allí `nexus-orca-mcp` no existe ni puede existir. No lo rompió la instalación de la 1.4.309: en el Mac el archivo está y funciona.
+- **Camino que se queda (decidido con Dani el 4 dic):** Grok Bot no usa conector propio. Pasa los encargos a Dev.sr (o al bot que toque) dentro de NeXus, y los bots de NeXus sí tienen el conector con todas sus herramientas.
+- **Lanzador estable:** `~/.local/bin/nexus-orca-mcp` ya no es un enlace a una carpeta concreta. Es un pequeño programa que busca la copia de NeXus de versión más alta en `~/Danny-002/Dev/nexus-orca*` que tenga el puente y sus dependencias (o la de `NEXUS_ORCA_REPO` si se define). Así sobrevive a reinstalar, renombrar o borrar copias. El enlace antiguo está apuntado en `~/Danny-002/copias-seguridad/nexus-orca-mcp-enlace-antes-2026-12-14.txt`.
+- **Pendiente de Dani:** borrar el conector «nexus» de los ajustes de Grok Bot, que allí nunca funcionará.

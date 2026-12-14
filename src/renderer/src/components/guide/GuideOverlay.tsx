@@ -82,7 +82,7 @@ export function GuideOverlay(): React.JSX.Element | null {
   const [rect, setRect] = useState<GuideRect | null>(null)
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
   const [cursorMoving, setCursorMoving] = useState(false)
-  const [viewport, setViewport] = useState({ width: window.innerWidth, height: window.innerHeight })
+  const [, setResizeTick] = useState(0)
   const sessionRef = useRef<GuideSession | null>(null)
   const elementRef = useRef<HTMLElement | null>(null)
   const cursorStartedRef = useRef(false)
@@ -262,8 +262,7 @@ export function GuideOverlay(): React.JSX.Element | null {
         close()
       }
     }
-    const onResize = (): void =>
-      setViewport({ width: window.innerWidth, height: window.innerHeight })
+    const onResize = (): void => setResizeTick((tick) => tick + 1)
     document.addEventListener('pointerdown', onPointerDown, true)
     window.addEventListener('keydown', onKeyDown, true)
     window.addEventListener('resize', onResize)
@@ -286,21 +285,32 @@ export function GuideOverlay(): React.JSX.Element | null {
   const kicker = total > 1 ? `Paso ${position} de ${total}` : 'Guía'
   const title = step.title ?? (step.text ? undefined : 'Pulsa aquí')
 
+  // Kept inside the window, so a control flush with an edge still shows its whole ring.
+  const ring = rect
+    ? (() => {
+        const left = Math.max(2, rect.x - RING_PAD)
+        const top = Math.max(2, rect.y - RING_PAD)
+        const right = Math.min(window.innerWidth - 2, rect.x + rect.width + RING_PAD)
+        const bottom = Math.min(window.innerHeight - 2, rect.y + rect.height + RING_PAD)
+        return { left, top, width: right - left, height: bottom - top }
+      })()
+    : null
+
   return createPortal(
     <div
       {...{ [GUIDE_OVERLAY_ATTRIBUTE]: '' }}
       style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 2147483000 }}
     >
       <style>{GUIDE_CSS}</style>
-      {rect && (
+      {ring && (
         <div
           className="nexus-guide-ring"
           style={{
             position: 'fixed',
-            left: rect.x - RING_PAD,
-            top: rect.y - RING_PAD,
-            width: rect.width + RING_PAD * 2,
-            height: rect.height + RING_PAD * 2,
+            left: ring.left,
+            top: ring.top,
+            width: ring.width,
+            height: ring.height,
             border: `2px solid ${GUIDE_ACCENT}`,
             borderRadius: GUIDE_RADIUS,
             outline: `2px solid ${GUIDE_ACCENT}`
@@ -329,7 +339,7 @@ export function GuideOverlay(): React.JSX.Element | null {
         onPrimary={isLast ? close : advance}
         onClose={close}
         target={rect}
-        viewport={viewport}
+        viewport={{ width: window.innerWidth, height: window.innerHeight }}
       />
     </div>,
     document.body
