@@ -282,7 +282,8 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     group: 'Global',
     scope: 'global',
     searchKeywords: ['shortcut', 'floating terminal', 'terminal'],
-    defaultBindings: platformBindings(['Mod+Alt+A']),
+    // NeXus: Ctrl+` too, the chord every editor uses to slide the terminal up.
+    defaultBindings: platformBindings(['Mod+Alt+A', 'Ctrl+`']),
     allowInTerminal: true
   },
   {
