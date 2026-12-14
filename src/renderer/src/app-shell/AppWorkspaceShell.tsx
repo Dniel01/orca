@@ -370,7 +370,8 @@ export function AppWorkspaceShell(props: {
           </RecoverableRenderErrorBoundary>
         ) : null}
         {/* Why: outside the content column so the parked launcher stays above the right sidebar too. */}
-        {floatingWorkspace.showToggleButton && !capturingPluginShot ? (
+        {/* NeXus: Dani asked for the pill to leave once the terminal is open; Ctrl+` or the panel's own buttons close it. */}
+        {floatingWorkspace.showToggleButton && !floatingWorkspace.open && !capturingPluginShot ? (
           <MemoFloatingTerminalToggleButton
             open={floatingWorkspace.open}
             onToggle={toggleFloatingWorkspace}
