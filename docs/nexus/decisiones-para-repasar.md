@@ -43,3 +43,9 @@ Decisiones que tomé yo mientras montaba el paquete grande (14 dic 2026) y que c
   2. Darme el sí para publicar el servicio: la función en Supabase y la web del cliente en Vercel.
   3. Con eso, genero la clave interna y la dejamos en `~/.orca/nexus-maquetas.json` y en el Vault.
 - Las tablas del servicio ya existen en Nexus Core (vacías). El código está en `Dev/nexus-maquetas-clientes`.
+
+## 7. Icono del proyecto y mascotas
+
+- **Icono con el logo:** cuando un agente guarda el logo aprobado en `.artefactos/logo/logo.svg` (o png), NeXus lo pone como icono del proyecto él solo. Si tú subiste un icono a mano, ese se respeta siempre.
+- **Mascotas:** siguiendo tu propia regla (primero se aprueba, después se construye), las mascotas están como maqueta para que las veas antes de meterlas en la app: `.artefactos/mascotas/` de NeXus. Seis bots (Dev.sr, Builder, UI-Pro, QA bot, Sentinel y el Organizador), cada uno con cuatro estados animados: trabajando, leyendo, investigando y aceptado. Sin desenfoque ni sombras en el texto; probadas en iPad y ordenador.
+- Cuando las apruebes (o pidas cambios), las meto en la app para que cada bot cambie de estado solo según lo que esté haciendo.
