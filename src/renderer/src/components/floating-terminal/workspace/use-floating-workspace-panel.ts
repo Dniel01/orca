@@ -35,9 +35,6 @@ export function useFloatingWorkspacePanel() {
   const enabledInSettings = useAppStore((s) => s.settings?.floatingTerminalEnabled === true)
   // Unhydrated null settings are not a user disable; wait for the atomic settings replacement.
   const settingsHydrated = useAppStore((s) => s.settings != null)
-  const triggerLocation = useAppStore(
-    (s) => s.settings?.floatingTerminalTriggerLocation ?? 'floating-button'
-  )
   const statusBarVisible = useAppStore((s) => s.statusBarVisible)
   const visibleTabCount = useAppStore(selectFloatingVisibleTabCount)
 
@@ -130,8 +127,8 @@ export function useFloatingWorkspacePanel() {
 
   const shouldMountPanel = enabled && (open || (enabledInSettings && visibleTabCount > 0))
   // The status bar has no launcher when the saved setting is off.
-  const showToggleButton =
-    enabled && (!enabledInSettings || triggerLocation === 'floating-button' || !statusBarVisible)
+  // NeXus: the bottom bar's "Terminal" button replaces the round one; it stays only as a fallback.
+  const showToggleButton = enabled && (!enabledInSettings || !statusBarVisible)
   // Stable identity lets memoized root surfaces skip the App render each workspace switch causes.
   return useMemo(
     () => ({
