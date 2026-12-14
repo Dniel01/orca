@@ -4,10 +4,12 @@ import type { CommentMarkdownExtension } from '@/components/comment-markdown/Com
 import {
   NATIVE_CHAT_VISUAL_TITLE_MAX_LENGTH,
   NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER,
-  isNativeChatVisualFileName
+  isNativeChatVisualFileName,
+  parseNativeChatMockupDirectiveLine
 } from '../../../../../../shared/native-chat/visuals/native-chat-visual-directive'
 import { WEBHOOK_HOOK_ID_PATTERN } from '../../../../../../shared/connector-webhook-contract'
 import { NativeChatInlineVisual } from './NativeChatInlineVisual'
+import { NativeChatMockupPiece } from './NativeChatMockupPiece'
 import { NativeChatWebhookCard } from '../../NativeChatWebhookCard'
 import type { NativeChatVisualOwner } from './native-chat-visual-owner'
 import { useNativeChatVisualOwner } from './native-chat-visual-owner'
@@ -23,8 +25,14 @@ function placeholderAttributes(props: DivProps): {
   file: unknown
   title: unknown
   hook: unknown
+  mockup: unknown
+  select: unknown
+  width: unknown
 } {
   return {
+    mockup: 'data-orca-visual-mockup' in props ? props['data-orca-visual-mockup'] : undefined,
+    select: 'data-orca-visual-select' in props ? props['data-orca-visual-select'] : undefined,
+    width: 'data-orca-visual-width' in props ? props['data-orca-visual-width'] : undefined,
     nonce: 'data-orca-visual' in props ? props['data-orca-visual'] : undefined,
     file: 'data-orca-visual-file' in props ? props['data-orca-visual-file'] : undefined,
     title: 'data-orca-visual-title' in props ? props['data-orca-visual-title'] : undefined,
@@ -43,7 +51,32 @@ function createVisualExtension(
   nonce: string
 ): CommentMarkdownExtension {
   function VisualPlaceholder({ node: _node, ...props }: DivProps): React.JSX.Element {
-    const { nonce: placeholderNonce, file, title, hook } = placeholderAttributes(props)
+    const {
+      nonce: placeholderNonce,
+      file,
+      title,
+      hook,
+      mockup,
+      select,
+      width
+    } = placeholderAttributes(props)
+    if (placeholderNonce === nonce && typeof mockup === 'string') {
+      // Re-checked through the same grammar the parser used.
+      const directive = parseNativeChatMockupDirectiveLine(
+        `::orca-mockup{file="${mockup}"${typeof select === 'string' ? ` select="${select}"` : ''}${typeof width === 'string' ? ` width="${width}"` : ''}}`
+      )
+      if (directive) {
+        return (
+          <NativeChatMockupPiece
+            owner={owner}
+            file={directive.file}
+            select={directive.select}
+            width={directive.width}
+            title={typeof title === 'string' && title.length > 0 ? title : null}
+          />
+        )
+      }
+    }
     // Only the parser's own placeholders carry this message's nonce; the fields are re-checked anyway.
     if (
       placeholderNonce === nonce &&

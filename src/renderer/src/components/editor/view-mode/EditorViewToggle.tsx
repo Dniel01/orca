@@ -2,6 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Code,
+  Brush,
   Eye,
   FileText,
   GitCompareArrows,
@@ -67,6 +68,15 @@ export const CSV_VIEW_MODE_METADATA: Partial<Record<MarkdownViewMode, ViewModeMe
       return translate('auto.components.editor.EditorViewToggle.e408aa9cd5', 'Table')
     },
     icon: TableIcon
+  }
+}
+
+export const LIENZO_VIEW_MODE_METADATA: Partial<Record<MarkdownViewMode, ViewModeMetadata>> = {
+  rich: {
+    get label() {
+      return translate('lienzo.viewMode', 'Canvas')
+    },
+    icon: Brush
   }
 }
 

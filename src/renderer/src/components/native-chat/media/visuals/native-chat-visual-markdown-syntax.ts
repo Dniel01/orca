@@ -14,7 +14,9 @@ import type { Processor, PluggableList } from 'unified'
 import {
   NATIVE_CHAT_VISUAL_DIRECTIVE_MAX_LINE_LENGTH,
   NATIVE_CHAT_VISUAL_MAX_PER_MESSAGE,
-  parseNativeChatVisualDirectiveLine
+  parseNativeChatMockupDirectiveLine,
+  parseNativeChatVisualDirectiveLine,
+  type NativeChatMockupDirective
 } from '../../../../../../shared/native-chat/visuals/native-chat-visual-directive'
 import { nativeChatBotDirectiveCardOf } from '../../../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
 
@@ -28,19 +30,33 @@ const NONCE_PROPERTY = 'dataOrcaVisual'
 const FILE_PROPERTY = 'dataOrcaVisualFile'
 const TITLE_PROPERTY = 'dataOrcaVisualTitle'
 const HOOK_PROPERTY = 'dataOrcaVisualHook'
+const MOCKUP_PROPERTY = 'dataOrcaVisualMockup'
+const SELECT_PROPERTY = 'dataOrcaVisualSelect'
+const WIDTH_PROPERTY = 'dataOrcaVisualWidth'
 export const NATIVE_CHAT_VISUAL_PLACEHOLDER_PROPERTIES = [
   NONCE_PROPERTY,
   FILE_PROPERTY,
   TITLE_PROPERTY,
-  HOOK_PROPERTY
+  HOOK_PROPERTY,
+  MOCKUP_PROPERTY,
+  SELECT_PROPERTY,
+  WIDTH_PROPERTY
 ] as const
 
 function parseDirectiveLine(
   line: string
-): { file: string; title: string | null; hookId: null } | { hookId: string } | null {
+):
+  | { file: string; title: string | null; hookId: null; mockup?: undefined }
+  | { hookId: string; mockup?: undefined }
+  | { hookId: null; mockup: NativeChatMockupDirective }
+  | null {
   const visual = parseNativeChatVisualDirectiveLine(line)
   if (visual) {
     return { ...visual, hookId: null }
+  }
+  const mockup = parseNativeChatMockupDirectiveLine(line)
+  if (mockup) {
+    return { hookId: null, mockup }
   }
   const card = nativeChatBotDirectiveCardOf(line)
   if (!card) {
@@ -58,6 +74,8 @@ export type NativeChatVisualNode = Node & {
   title: string | null
   /** Set for a webhook card line, whose file and title stay empty. */
   hookId: string | null
+  /** Set for a mockup line: the project's own mockup, shown live. */
+  mockup?: NativeChatMockupDirective
   /** The line as written, for a directive shown as text instead. */
   source: string
   data?: { hName?: string; hProperties?: Record<string, string> }
@@ -119,7 +137,9 @@ const visualFromMarkdown: FromMarkdownExtension = {
       const source = this.sliceSerialize(token)
       const directive = parseDirectiveLine(source)
       if (node?.type === 'nativeChatVisual' && directive) {
-        if (directive.hookId === null) {
+        if (directive.mockup) {
+          node.mockup = directive.mockup
+        } else if (directive.hookId === null) {
           node.file = directive.file
           node.title = directive.title
         } else {
@@ -159,12 +179,19 @@ function placeVisuals(
         hName: 'div',
         hProperties: {
           [NONCE_PROPERTY]: nonce,
-          ...(child.hookId
-            ? { [HOOK_PROPERTY]: child.hookId }
-            : {
-                [FILE_PROPERTY]: child.file,
-                ...(child.title ? { [TITLE_PROPERTY]: child.title } : {})
-              })
+          ...(child.mockup
+            ? {
+                [MOCKUP_PROPERTY]: child.mockup.file,
+                ...(child.mockup.select ? { [SELECT_PROPERTY]: child.mockup.select } : {}),
+                ...(child.mockup.title ? { [TITLE_PROPERTY]: child.mockup.title } : {}),
+                ...(child.mockup.width ? { [WIDTH_PROPERTY]: String(child.mockup.width) } : {})
+              }
+            : child.hookId
+              ? { [HOOK_PROPERTY]: child.hookId }
+              : {
+                  [FILE_PROPERTY]: child.file,
+                  ...(child.title ? { [TITLE_PROPERTY]: child.title } : {})
+                })
         }
       }
       return child

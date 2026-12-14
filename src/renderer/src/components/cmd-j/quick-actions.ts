@@ -1,3 +1,4 @@
+import { openNewLienzoMockup } from '@/components/editor/lienzo/lienzo-new-mockup'
 import { gitGraphSupport, openGitGraph } from '@/lib/source-control/graph/git-graph-tab'
 import {
   openPullRequestTab,
@@ -23,7 +24,6 @@ import {
   getWorkspaceScopedActionAvailability
 } from './quick-action-context'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getNativeChatSplitQuickActions } from './native-chat-split-quick-actions'
 import { getEditorReloadQuickAction } from './editor-reload-quick-action'
@@ -186,19 +186,19 @@ export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] 
     run: (ctx) => runWorkspaceAction(ctx, ctx.openNewMarkdownFile)
   },
   {
-    id: 'new-edesign-canvas',
+    id: 'new-lienzo-mockup',
     kind: 'action',
-    title: translate('edesign.newCanvas', 'New canvas'),
+    title: translate('lienzo.newCanvas', 'New mockup canvas'),
     description: translate(
-      'edesign.newCanvasDescription',
-      'Open a blank E-Design canvas in the active workspace.'
+      'lienzo.newCanvasDescription',
+      'Start a mockup in the project artifacts and open it on the canvas.'
     ),
     icon: PenLine,
-    verbKeywords: ['canvas', 'lienzo', 'e-design', 'edesign', 'figcraft'],
+    verbKeywords: ['canvas', 'lienzo', 'mockup', 'maqueta', 'design', 'diseño'],
     isAvailable: workspaceActionAvailability,
     run: (ctx) =>
       runWorkspaceAction(ctx, async () => {
-        await useAppStore.getState().openBlankFileInActiveWorkspace('.figcraft')
+        await openNewLienzoMockup()
       })
   },
   {

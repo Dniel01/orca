@@ -1,3 +1,4 @@
+import { openNewLienzoMockup } from '@/components/editor/lienzo/lienzo-new-mockup'
 import { shallow } from '@/store/shallow'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useCallback, useRef, useState } from 'react'
@@ -102,10 +103,7 @@ export function SplitPaneLanding({
       .catch(showClientCreationActionError)
   }
   const openCanvas = (): void => {
-    void useAppStore
-      .getState()
-      .openBlankFileInActiveWorkspace('.figcraft')
-      .catch(showClientCreationActionError)
+    void openNewLienzoMockup(groupId).catch(showClientCreationActionError)
   }
   const openEmulator = (): void => {
     // A workspace has one emulator; the + menu brings an existing one forward the same way.
@@ -143,9 +141,9 @@ export function SplitPaneLanding({
       onSelect: openMarkdown
     },
     {
-      id: 'edesign',
+      id: 'lienzo',
       icon: PenLine,
-      label: t('edesign.newCanvas', 'New canvas'),
+      label: t('lienzo.newCanvas', 'New mockup canvas'),
       shortcut: null,
       onSelect: openCanvas
     },

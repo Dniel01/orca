@@ -3,6 +3,7 @@ export const ARTIFACT_INDEX = 'index.md'
 
 export const ARTIFACT_KINDS = [
   'plan',
+  'decision',
   'ticket',
   'group',
   'review',
@@ -16,7 +17,19 @@ export type ArtifactKind = (typeof ARTIFACT_KINDS)[number]
 const KIND_ALIASES: Record<string, ArtifactKind> = {
   plan: 'plan',
   documento: 'plan',
+  doc: 'plan',
+  spec: 'plan',
+  documentation: 'plan',
+  documentacion: 'plan',
+  documentación: 'plan',
+  decision: 'decision',
+  decisions: 'decision',
+  decisión: 'decision',
+  decisiones: 'decision',
   ticket: 'ticket',
+  story: 'ticket',
+  historia: 'ticket',
+  tarea: 'ticket',
   group: 'group',
   grupo: 'group',
   review: 'review',
@@ -24,6 +37,9 @@ const KIND_ALIASES: Record<string, ArtifactKind> = {
   revisión: 'review',
   mockup: 'mockup',
   maqueta: 'mockup',
+  canvas: 'mockup',
+  lienzo: 'mockup',
+  html: 'mockup',
   animated: 'animated',
   animado: 'animated',
   file: 'file',
@@ -34,14 +50,46 @@ export function parseArtifactKind(value: string): ArtifactKind | null {
   return KIND_ALIASES[value.trim().toLowerCase()] ?? null
 }
 
-export function parseArtifactIndex(
-  markdown: string,
-  folderName: string
-): { title: string; kind: ArtifactKind; bot: string | null } {
+/** Traycer's ticket states: 0 to do, 1 in progress, 2 done. */
+export type ArtifactStatus = 'todo' | 'doing' | 'done'
+
+const STATUS_ALIASES: Record<string, ArtifactStatus> = {
+  '0': 'todo',
+  todo: 'todo',
+  pendiente: 'todo',
+  '1': 'doing',
+  'in progress': 'doing',
+  doing: 'doing',
+  'en curso': 'doing',
+  '2': 'done',
+  done: 'done',
+  hecho: 'done',
+  hecha: 'done'
+}
+
+export type ArtifactIndex = {
+  title: string
+  kind: ArtifactKind
+  bot: string | null
+  status: ArtifactStatus | null
+  tags: string[]
+}
+
+function parseTags(value: string): string[] {
+  return value
+    .replace(/^\[|\]$/g, '')
+    .split(',')
+    .map((tag) => tag.trim().replace(/^["'#]+|["']$/g, ''))
+    .filter((tag) => tag.length > 0)
+}
+
+export function parseArtifactIndex(markdown: string, folderName: string): ArtifactIndex {
   const frontmatter = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/)
   let title = ''
   let kind: ArtifactKind = 'file'
   let bot: string | null = null
+  let status: ArtifactStatus | null = null
+  let tags: string[] = []
   if (frontmatter) {
     for (const line of frontmatter[1].split(/\r?\n/)) {
       const separator = line.indexOf(':')
@@ -49,18 +97,18 @@ export function parseArtifactIndex(
         continue
       }
       const key = line.slice(0, separator).trim()
-      const value = line
-        .slice(separator + 1)
-        .trim()
-        .replace(/^["']|["']$/g, '')
+      const raw = line.slice(separator + 1).trim()
+      const value = raw.replace(/^["']|["']$/g, '')
       if (key === 'title' && value) {
         title = value
-      }
-      if (key === 'type') {
+      } else if (key === 'type' || key === 'kind') {
         kind = parseArtifactKind(value) ?? kind
-      }
-      if (key === 'bot' && value) {
+      } else if (key === 'bot' && value) {
         bot = value
+      } else if (key === 'status') {
+        status = STATUS_ALIASES[value.toLowerCase()] ?? null
+      } else if (key === 'tags') {
+        tags = parseTags(raw)
       }
     }
   }
@@ -68,7 +116,22 @@ export function parseArtifactIndex(
     const heading = markdown.replace(/^---[\s\S]*?---\s*/, '').match(/^#\s+(.+)$/m)
     title = heading?.[1]?.trim() || folderName
   }
-  return { title, kind, bot }
+  return { title, kind, bot, status: kind === 'ticket' ? status : null, tags }
+}
+
+/** A new artifact's index, as agents and the organizer bot write them. */
+export function artifactIndexMarkdown(input: {
+  title: string
+  kind: ArtifactKind
+  tags?: readonly string[]
+  status?: ArtifactStatus
+}): string {
+  const lines = ['---', `title: ${input.title}`, `kind: ${input.kind}`]
+  if (input.kind === 'ticket') {
+    lines.push(`status: ${input.status === 'done' ? 2 : input.status === 'doing' ? 1 : 0}`)
+  }
+  lines.push(`tags: [${(input.tags ?? []).join(', ')}]`, '---', '', `# ${input.title}`, '')
+  return lines.join('\n')
 }
 
 export type ArtifactNode<T> = {

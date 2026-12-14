@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mascotas de los bots de NeXus</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --card: #161a22;
+    --line: #262c38;
+    --text: #eef1f6;
+    --muted: #9aa3b2;
+    --r: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 40px 48px 8px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -0.01em; }
+  header p { margin: 6px 0 0; color: var(--muted); max-width: 720px; }
+  .estados { display: flex; gap: 8px; padding: 20px 48px 0; flex-wrap: wrap; }
+  .estados button { background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 14px; font: inherit; cursor: pointer; }
+  .estados button[aria-pressed="true"] { color: var(--text); border-color: #4f7cff; }
+  main { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 24px 48px 48px; }
+  @media (max-width: 900px) { main { grid-template-columns: repeat(2, 1fr); padding: 24px 24px 40px; } header, .estados { padding-left: 24px; padding-right: 24px; } }
+  .bot { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .bot svg { width: 128px; height: 128px; overflow: visible; }
+  .nombre { font-weight: 600; }
+  .papel { color: var(--muted); font-size: 13px; margin-top: -8px; }
+  .etiqueta { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .chicos { display: flex; gap: 10px; align-items: center; }
+  .chicos svg { width: 24px; height: 24px; }
+  .chicos svg:nth-child(2) { width: 32px; height: 32px; }
+  .chicos svg:nth-child(3) { width: 48px; height: 48px; }
+
+  /* Pieces that move per state. Nothing blurs; only position, rotation, scale and opacity change. */
+  .cuerpo, .ojos, .brazo-i, .brazo-d, .lupa, .hoja, .marca, .engranaje, .antena { transform-box: fill-box; transform-origin: center; }
+  .trabajando .brazo-i { animation: teclear 0.42s ease-in-out infinite; transform-origin: top center; }
+  .trabajando .brazo-d { animation: teclear 0.42s ease-in-out 0.21s infinite; transform-origin: top center; }
+  .trabajando .engranaje { animation: girar 2.4s linear infinite; }
+  .trabajando .antena { animation: parpadeo 1.2s steps(2) infinite; }
+  .leyendo .ojos { animation: leer 2.2s ease-in-out infinite; }
+  .leyendo .hoja { opacity: 1; animation: pasar 2.2s ease-in-out infinite; }
+  .investigando .lupa { opacity: 1; animation: buscar 2.6s ease-in-out infinite; }
+  .investigando .ojos { animation: mirar 2.6s ease-in-out infinite; }
+  .aceptado .cuerpo { animation: saltito 1.4s cubic-bezier(.3,1.6,.5,1) infinite; transform-origin: bottom center; }
+  .aceptado .marca { opacity: 1; animation: aparecer 1.4s ease-out infinite; }
+  .aceptado .brazo-d { transform: rotate(-150deg); transform-origin: top center; }
+  .hoja, .lupa, .marca { opacity: 0; }
+
+  @keyframes teclear { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(14deg) translateY(1px); } }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  @keyframes parpadeo { 50% { opacity: 0.35; } }
+  @keyframes leer { 0%, 100% { transform: translateX(-2.5px); } 45% { transform: translateX(2.5px); } 55% { transform: translate(2.5px, 1px); } }
+  @keyframes pasar { 0%, 70% { transform: rotate(0deg); } 85% { transform: rotate(-8deg); } 100% { transform: rotate(0deg); } }
+  @keyframes buscar { 0%, 100% { transform: translate(-6px, 2px) rotate(-8deg); } 50% { transform: translate(8px, -3px) rotate(6deg); } }
+  @keyframes mirar { 0%, 100% { transform: translate(-2px, 1px); } 50% { transform: translate(2.5px, -1px); } }
+  @keyframes saltito { 0%, 60%, 100% { transform: translateY(0) scale(1); } 20% { transform: translateY(-7px) scale(1.02, 0.98); } 35% { transform: translateY(0) scale(1.04, 0.95); } }
+  @keyframes aparecer { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; transform: scale(1.1); } 40%, 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .aceptado .marca, .leyendo .hoja, .investigando .lupa { opacity: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mascotas de los bots</h1>
+  <p>Una por bot, dibujadas para NeXus. Cada una tiene cuatro estados: trabajando, leyendo, investigando y aceptado. Toca un estado para verlas a todas en él. Abajo de cada una, cómo se ve en la lista (24, 32 y 48 px).</p>
+</header>
+<nav class="estados" aria-label="Estado">
+  <button data-estado="trabajando" aria-pressed="true">Trabajando</button>
+  <button data-estado="leyendo" aria-pressed="false">Leyendo</button>
+  <button data-estado="investigando" aria-pressed="false">Investigando</button>
+  <button data-estado="aceptado" aria-pressed="false">Aceptado</button>
+</nav>
+<main id="bots"></main>
+<script>
+  const BOTS = [
+    { nombre: 'Dev.sr', papel: 'Director', color: '#4f7cff', oscuro: '#2c4bc4', forma: 'cuadrada', extra: 'corona' },
+    { nombre: 'Builder', papel: 'Construye', color: '#f59e0b', oscuro: '#b86e00', forma: 'redonda', extra: 'casco' },
+    { nombre: 'UI-Pro', papel: 'Diseña', color: '#ec4899', oscuro: '#a8235f', forma: 'gota', extra: 'boina' },
+    { nombre: 'QA bot', papel: 'Prueba', color: '#22c55e', oscuro: '#15803d', forma: 'cuadrada', extra: 'visor' },
+    { nombre: 'Sentinel', papel: 'Seguridad', color: '#8b5cf6', oscuro: '#5b30c4', forma: 'escudo', extra: 'antenas' },
+    { nombre: 'Organizador', papel: 'Ordena artefactos', color: '#14b8a6', oscuro: '#0b7f73', forma: 'redonda', extra: 'gafas' }
+  ]
+
+  function cabeza(b) {
+    switch (b.forma) {
+      case 'redonda': return `<circle cx="64" cy="56" r="34" fill="${b.color}"/>`
+      case 'gota': return `<path d="M64 18c22 0 36 16 36 38s-16 36-36 36-36-14-36-36 14-38 36-38z" fill="${b.color}"/>`
+      case 'escudo': return `<path d="M30 28l34-10 34 10v26c0 22-16 36-34 40-18-4-34-18-34-40z" fill="${b.color}"/>`
+      default: return `<rect x="28" y="22" width="72" height="66" rx="18" fill="${b.color}"/>`
+    }
+  }
+
+  function adorno(b) {
+    switch (b.extra) {
+      case 'corona': return `<path d="M46 22l6-10 6 8 6-10 6 10 6-8 6 10z" fill="#ffd166"/>`
+      case 'casco': return `<path d="M34 40a30 26 0 0 1 60 0z" fill="#ffd166"/><rect x="30" y="38" width="68" height="6" rx="3" fill="#e0a800"/>`
+      case 'boina': return `<ellipse cx="60" cy="24" rx="26" ry="9" fill="#2b1a33"/><circle cx="62" cy="15" r="3" fill="#2b1a33"/>`
+      case 'visor': return `<rect x="34" y="44" width="60" height="22" rx="11" fill="#0f2d1b" opacity="0.55"/>`
+      case 'antenas': return `<g class="antena"><line x1="48" y1="22" x2="42" y2="8" stroke="${b.oscuro}" stroke-width="4" stroke-linecap="round"/><circle cx="42" cy="8" r="4" fill="#ffd166"/><line x1="80" y1="22" x2="86" y2="8" stroke="${b.oscuro}" stroke-width="4" stroke-linecap="round"/><circle cx="86" cy="8" r="4" fill="#ffd166"/></g>`
+      case 'gafas': return `<g fill="none" stroke="#0b3b36" stroke-width="3"><circle cx="52" cy="54" r="10"/><circle cx="76" cy="54" r="10"/><line x1="62" y1="54" x2="66" y2="54"/></g>`
+      default: return ''
+    }
+  }
+
+  function mascota(b) {
+    return `<svg viewBox="0 0 128 128" role="img" aria-label="${b.nombre}">
+      <ellipse cx="64" cy="120" rx="30" ry="4" fill="#000" opacity="0.25"/>
+      <g class="cuerpo">
+        <rect x="44" y="86" width="40" height="28" rx="12" fill="${b.oscuro}"/>
+        <g class="engranaje"><circle cx="64" cy="100" r="7" fill="none" stroke="${b.color}" stroke-width="3" stroke-dasharray="3 2.5"/></g>
+        <rect class="brazo-i" x="34" y="88" width="10" height="20" rx="5" fill="${b.oscuro}"/>
+        <rect class="brazo-d" x="84" y="88" width="10" height="20" rx="5" fill="${b.oscuro}"/>
+        ${cabeza(b)}
+        <g class="ojos"><ellipse cx="52" cy="54" rx="5" ry="6" fill="#0d0f14"/><ellipse cx="76" cy="54" rx="5" ry="6" fill="#0d0f14"/><circle cx="54" cy="52" r="1.6" fill="#fff"/><circle cx="78" cy="52" r="1.6" fill="#fff"/></g>
+        <path d="M56 70q8 6 16 0" fill="none" stroke="#0d0f14" stroke-width="3" stroke-linecap="round"/>
+        ${adorno(b)}
+        <g class="hoja"><rect x="40" y="76" width="48" height="30" rx="4" fill="#f8fafc"/><line x1="46" y1="84" x2="82" y2="84" stroke="#cbd5e1" stroke-width="2"/><line x1="46" y1="90" x2="78" y2="90" stroke="#cbd5e1" stroke-width="2"/><line x1="46" y1="96" x2="74" y2="96" stroke="#cbd5e1" stroke-width="2"/></g>
+        <g class="lupa"><circle cx="92" cy="74" r="11" fill="#e2f3ff" fill-opacity="0.35" stroke="#f8fafc" stroke-width="4"/><line x1="100" y1="82" x2="110" y2="94" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/></g>
+      </g>
+      <g class="marca"><circle cx="104" cy="28" r="14" fill="#22c55e"/><path d="M97 28l5 5 9-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg>`
+  }
+
+  const caja = document.getElementById('bots')
+  caja.innerHTML = BOTS.map((b) => `<section class="bot" id="bot-${b.nombre.toLowerCase().replace(/[^a-z]+/g, '-')}">
+      ${mascota(b)}
+      <div class="nombre">${b.nombre}</div>
+      <div class="papel">${b.papel}</div>
+      <div class="etiqueta">En la lista</div>
+      <div class="chicos">${mascota(b)}${mascota(b)}${mascota(b)}</div>
+    </section>`).join('')
+
+  const poner = (estado) => {
+    caja.className = estado
+    document.querySelectorAll('.estados button').forEach((boton) => boton.setAttribute('aria-pressed', String(boton.dataset.estado === estado)))
+  }
+  document.querySelectorAll('.estados button').forEach((boton) => boton.addEventListener('click', () => poner(boton.dataset.estado)))
+  poner('trabajando')
+</script>
+</body>
+</html>

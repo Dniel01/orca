@@ -7,9 +7,13 @@ import { WEBHOOK_HOOK_ID_PATTERN } from '../../connector-webhook-id-pattern'
 export const NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER = '::orca-visual{'
 // ::orca-webhook{hook="wh_…"}: the webhook card. Only the hook id is in the line; the card reads the rest from the host.
 export const NATIVE_CHAT_WEBHOOK_DIRECTIVE_MARKER = '::orca-webhook{'
+// NeXus: ::orca-mockup{file=".artefactos/<name>/index.html" select=".cta" title="…" width="1440"}
+// shows the project's own mockup (or one element of it) live in the reply, never a copy.
+export const NATIVE_CHAT_MOCKUP_DIRECTIVE_MARKER = '::orca-mockup{'
 const DIRECTIVE_MARKERS = [
   NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER,
-  NATIVE_CHAT_WEBHOOK_DIRECTIVE_MARKER
+  NATIVE_CHAT_WEBHOOK_DIRECTIVE_MARKER,
+  NATIVE_CHAT_MOCKUP_DIRECTIVE_MARKER
 ]
 
 /** Longest line the grammar considers. Bounds parsing and the streaming-tail check. */
@@ -29,6 +33,19 @@ export type NativeChatVisualDirective = {
 }
 
 export type NativeChatWebhookDirective = { hookId: string }
+
+export type NativeChatMockupDirective = {
+  /** Workspace-relative path of a mockup under `.artefactos/`. */
+  file: string
+  /** CSS selector of the one element to show; null shows the page's first screen. */
+  select: string | null
+  title: string | null
+  /** The page width the mockup is laid out at, in CSS pixels. */
+  width: number | null
+}
+
+const MOCKUP_FILE_PATTERN = /^\.artefactos\/(?:[\p{L}\p{N}._-]+\/)*[\p{L}\p{N}._-]+\.html$/u
+export const NATIVE_CHAT_MOCKUP_SELECT_MAX_LENGTH = 200
 
 // Why: any script's letters/marks/digits; separators (incl. full-width), controls and format chars stay out.
 const FILE_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}._-]*\.html$/u
@@ -141,13 +158,48 @@ export function parseNativeChatWebhookDirectiveLine(
   return hookId !== undefined && WEBHOOK_HOOK_ID_PATTERN.test(hookId) ? { hookId } : null
 }
 
-/** Whether a whole line is a visual or webhook directive. */
+/** The mockup a whole line names, or null when the line is anything else. */
+export function parseNativeChatMockupDirectiveLine(
+  rawLine: string
+): NativeChatMockupDirective | null {
+  const attributes = directiveAttributes(rawLine, NATIVE_CHAT_MOCKUP_DIRECTIVE_MARKER)
+  const file = attributes?.get('file')
+  if (
+    !attributes ||
+    file === undefined ||
+    file.length > 240 ||
+    file.split('/').includes('..') ||
+    !MOCKUP_FILE_PATTERN.test(file)
+  ) {
+    return null
+  }
+  const select = attributes.get('select')?.trim() ?? ''
+  const title = attributes.get('title')?.trim() ?? ''
+  const widthText = attributes.get('width')
+  const width = widthText === undefined ? null : Number(widthText)
+  if (
+    select.length > NATIVE_CHAT_MOCKUP_SELECT_MAX_LENGTH ||
+    title.length > NATIVE_CHAT_VISUAL_TITLE_MAX_LENGTH ||
+    (width !== null && (!Number.isInteger(width) || width < 320 || width > 2560))
+  ) {
+    return null
+  }
+  return {
+    file,
+    select: select.length > 0 ? select : null,
+    title: title.length > 0 ? title : null,
+    width
+  }
+}
+
+/** Whether a whole line is a visual, mockup or webhook directive. */
 export function isNativeChatDirectiveLine(line: string): boolean {
   if (!line.startsWith('::', leadingSpaceCount(line))) {
     return false
   }
   return (
     parseNativeChatVisualDirectiveLine(line) !== null ||
+    parseNativeChatMockupDirectiveLine(line) !== null ||
     parseNativeChatWebhookDirectiveLine(line) !== null
   )
 }

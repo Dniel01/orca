@@ -4,6 +4,7 @@ import { keybindingMatchesAction } from '../../../../../shared/keybindings/match
 import type { KeybindingOverrides } from '../../../../../shared/keybindings/types'
 import type { EditorToggleValue } from './EditorViewToggle'
 import { isSvgFilePath } from '../../../../../shared/file-preview/svg-document'
+import { isLienzoPath } from '../lienzo/lienzo-document'
 import {
   normalizeMarkdownDefaultViewMode,
   type MarkdownDefaultViewMode
@@ -17,6 +18,7 @@ const MARKDOWN_EDIT_VIEW_MODES = ['source', 'rich'] as const satisfies readonly 
 const MARKDOWN_DIFF_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const MERMAID_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const SVG_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
+const LIENZO_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const CSV_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const NOTEBOOK_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const NO_VIEW_MODES = [] as const satisfies readonly MarkdownViewMode[]
@@ -63,6 +65,10 @@ export function getMarkdownViewModes(target: MarkdownPreviewTarget): readonly Ma
     return SVG_VIEW_MODES
   }
 
+  if (target.language === 'lienzo' && target.mode === 'edit') {
+    return LIENZO_VIEW_MODES
+  }
+
   if ((target.language === 'csv' || target.language === 'tsv') && target.mode === 'edit') {
     return CSV_VIEW_MODES
   }
@@ -74,8 +80,12 @@ export function getMarkdownViewModes(target: MarkdownPreviewTarget): readonly Ma
   return NO_VIEW_MODES
 }
 
-/** The language that picks a file's views; SVG keeps XML highlighting but gains a Preview. */
+/** The language that picks a file's views; SVG keeps XML highlighting but gains a Preview, and
+ *  a mockup opens on the canvas. */
 export function getEditorViewLanguage(filePath: string, language: string): string {
+  if (isLienzoPath(filePath)) {
+    return 'lienzo'
+  }
   return isSvgFilePath(filePath) ? 'svg' : language
 }
 

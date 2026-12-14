@@ -1,11 +1,19 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Library } from 'lucide-react'
+// NeXus artifacts: the project's documents, decisions, tickets and mockups as one tree. With a bot
+// selected it shows that bot's artifacts across its projects; otherwise the open project's.
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Library, Plus, RotateCw, Search } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
 import { cn } from '@/lib/class-names'
+import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
+import { LienzoIconAction } from '@/components/editor/lienzo/LienzoIconAction'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { artifactBelongsToBot, nestArtifacts, type ArtifactKind } from './artifact-index'
+import { createArtifact, moveArtifact } from './artifact-actions'
+import { ArtifactCreateForm } from './ArtifactCreateForm'
+import { ArtifactRow, type ArtifactTreeActions } from './ArtifactTree'
 import {
   loadWorkspaceArtifacts,
   type ArtifactRecord,
@@ -14,115 +22,44 @@ import {
 
 const NO_SOURCES: readonly ArtifactSource[] = []
 
-const KIND_DOT: Record<ArtifactKind, string> = {
-  plan: 'bg-sky-500',
-  ticket: 'bg-orange-500',
-  group: 'bg-violet-500',
-  review: 'bg-rose-500',
-  mockup: 'bg-emerald-500',
-  animated: 'bg-amber-500',
-  file: 'bg-muted-foreground'
-}
+type Creating = { source: ArtifactSource; parent: ArtifactRecord | null }
 
-function kindLabel(kind: ArtifactKind, t: ReturnType<typeof useTranslate>): string {
-  switch (kind) {
-    case 'plan':
-      return t('artifacts.kind.plan', 'Plan')
-    case 'ticket':
-      return t('artifacts.kind.ticket', 'Ticket')
-    case 'group':
-      return t('artifacts.kind.group', 'Group')
-    case 'review':
-      return t('artifacts.kind.review', 'Review')
-    case 'mockup':
-      return t('artifacts.kind.mockup', 'Mockup')
-    case 'animated':
-      return t('artifacts.kind.animated', 'Animated')
-    case 'file':
-      return t('artifacts.kind.file', 'File')
-  }
-}
-
-function ArtifactBranch({
-  node,
-  depth,
-  t
-}: {
-  node: ReturnType<typeof nestArtifacts<ArtifactRecord>>[number]
-  depth: number
-  t: ReturnType<typeof useTranslate>
-}): React.JSX.Element {
-  const [open, setOpen] = useState(node.children.length > 0)
-  const hasChildren = node.children.length > 0
-  return (
-    <li>
-      <div className="flex items-start" style={{ paddingLeft: 8 + depth * 12 }}>
-        {hasChildren ? (
-          <button
-            type="button"
-            className="mt-1.5 flex size-4 shrink-0 items-center justify-center text-muted-foreground"
-            aria-expanded={open}
-            aria-label={node.item.title}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <ChevronRight className={cn('size-3 transition-transform', open && 'rotate-90')} />
-          </button>
-        ) : (
-          <span className="w-4 shrink-0" />
-        )}
-        <button
-          type="button"
-          className="flex min-w-0 flex-1 items-start gap-2 py-1.5 pr-3 text-left hover:bg-sidebar-accent"
-          onClick={() => openArtifact(node.item)}
-        >
-          <span
-            aria-hidden="true"
-            className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', KIND_DOT[node.item.kind])}
-          />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs text-foreground">{node.item.title}</span>
-            <span className="block truncate text-2xs text-muted-foreground">
-              {kindLabel(node.item.kind, t)}
-            </span>
-          </span>
-        </button>
-      </div>
-      {open && hasChildren ? (
-        <ul>
-          {node.children.map((child) => (
-            <ArtifactBranch key={child.item.id} node={child} depth={depth + 1} t={t} />
-          ))}
-        </ul>
-      ) : null}
-    </li>
-  )
-}
-
-function openArtifact(artifact: ArtifactRecord): void {
-  useAppStore.getState().openFile(
-    {
-      filePath: artifact.indexPath,
-      relativePath: artifact.relativePath,
-      worktreeId: artifact.worktreeId,
-      language: 'markdown',
-      mode: 'edit'
-    },
-    { preview: true }
-  )
-}
-
-export default function ArtifactsPanel(): React.JSX.Element {
-  const t = useTranslate()
-  const [artifacts, setArtifacts] = useState<ArtifactRecord[]>([])
-  const [loading, setLoading] = useState(false)
+function useArtifactSources(): {
+  sources: readonly ArtifactSource[]
+  botName: string | null
+  bot: ReturnType<typeof useBotForWorkspace>
+} {
   const activeWorkspaceKey = useAppStore((state) => state.activeWorkspaceKey)
+  const activeWorktreeId = useAppStore((state) => state.activeWorktreeId)
+  // Primitives, so a fresh worktree object never re-renders the panel in a loop.
+  const activePath = useAppStore((state) =>
+    state.activeWorktreeId
+      ? (state.getKnownWorktreeById(state.activeWorktreeId)?.path ?? null)
+      : null
+  )
+  const activeName = useAppStore((state) =>
+    state.activeWorktreeId
+      ? (state.getKnownWorktreeById(state.activeWorktreeId)?.displayName ?? '')
+      : ''
+  )
   const bot = useBotForWorkspace(activeWorkspaceKey)
   const folderWorkspaces = useAppStore((state) => state.folderWorkspaces)
   const worktreesByRepo = useAppStore((state) => state.worktreesByRepo)
   const repos = useAppStore((state) => state.repos)
   const sources = useMemo((): readonly ArtifactSource[] => {
     if (!bot) {
-      return NO_SOURCES
+      if (!activeWorktreeId || !activePath) {
+        return NO_SOURCES
+      }
+      const connectionId = getConnectionId(activeWorktreeId) ?? undefined
+      return [
+        {
+          worktreeId: activeWorktreeId,
+          projectName: activeName,
+          rootPath: activePath,
+          ...(connectionId ? { connectionId } : {})
+        }
+      ]
     }
     const home = folderWorkspaces.find((workspace) => workspace.id === bot.folderWorkspaceId)
     const repoById = new Map(repos.map((repo) => [repo.id, repo]))
@@ -154,10 +91,24 @@ export default function ArtifactsPanel(): React.JSX.Element {
       }
     }
     return rows
-  }, [bot, folderWorkspaces, repos, worktreesByRepo])
+  }, [activeName, activePath, activeWorktreeId, bot, folderWorkspaces, repos, worktreesByRepo])
+  return { sources, botName: bot?.name ?? null, bot }
+}
+
+export default function ArtifactsPanel(): React.JSX.Element {
+  const t = useTranslate()
+  const { sources, botName, bot } = useArtifactSources()
+  const [artifacts, setArtifacts] = useState<ArtifactRecord[]>([])
+  const [loading, setLoading] = useState(false)
+  const [nonce, setNonce] = useState(0)
+  const [filter, setFilter] = useState('')
+  const [creating, setCreating] = useState<Creating | null>(null)
+  const [dragged, setDragged] = useState<ArtifactRecord | null>(null)
+  const [overRoot, setOverRoot] = useState<string | null>(null)
+  const refresh = useCallback(() => setNonce((value) => value + 1), [])
 
   useEffect(() => {
-    if (!bot) {
+    if (sources.length === 0) {
       setArtifacts([])
       setLoading(false)
       return
@@ -166,30 +117,115 @@ export default function ArtifactsPanel(): React.JSX.Element {
     setLoading(true)
     void loadWorkspaceArtifacts(sources).then((loaded) => {
       if (!cancelled) {
-        setArtifacts(loaded.filter((artifact) => artifactBelongsToBot(artifact, bot)))
+        setArtifacts(
+          bot ? loaded.filter((artifact) => artifactBelongsToBot(artifact, bot)) : loaded
+        )
         setLoading(false)
       }
     })
     return () => {
       cancelled = true
     }
-  }, [bot, sources])
+  }, [bot, sources, nonce])
 
+  const needle = filter.trim().toLowerCase()
   const groups = useMemo(() => {
-    const byProject = new Map<string, ArtifactRecord[]>()
-    for (const artifact of artifacts) {
-      const rows = byProject.get(artifact.projectName) ?? []
-      rows.push(artifact)
-      byProject.set(artifact.projectName, rows)
-    }
-    return [...byProject.entries()]
-  }, [artifacts])
+    const shown = needle
+      ? artifacts.filter(
+          (artifact) =>
+            artifact.title.toLowerCase().includes(needle) ||
+            artifact.tags.some((tag) => tag.toLowerCase().includes(needle))
+        )
+      : artifacts
+    return sources
+      .map((source) => ({
+        source,
+        rows: shown.filter((artifact) => artifact.worktreeId === source.worktreeId)
+      }))
+      .filter((group) => group.rows.length > 0 || (!bot && group.source === sources[0]))
+  }, [artifacts, bot, needle, sources])
 
+  const sourceOf = (artifact: ArtifactRecord): ArtifactSource | undefined =>
+    sources.find((source) => source.worktreeId === artifact.worktreeId)
+
+  const move = (artifact: ArtifactRecord, target: ArtifactRecord | null): void => {
+    const source = sourceOf(artifact)
+    if (!source || (target && target.worktreeId !== artifact.worktreeId)) {
+      return
+    }
+    void moveArtifact(artifact, target, source.rootPath)
+      .then((moved) => moved && refresh())
+      .catch(() => toast.error(t('artifacts.moveFailed', 'The artifact could not be moved.')))
+  }
+
+  const actions: ArtifactTreeActions = {
+    dragged,
+    setDragged,
+    onMove: move,
+    onAddChild: (parent) => {
+      const source = sourceOf(parent)
+      if (source) {
+        setCreating({ source, parent })
+      }
+    }
+  }
+
+  const create = (title: string, kind: ArtifactKind): void => {
+    if (!creating) {
+      return
+    }
+    const { source, parent } = creating
+    setCreating(null)
+    void createArtifact({
+      rootPath: source.rootPath,
+      worktreeId: source.worktreeId,
+      connectionId: source.connectionId,
+      parent,
+      title,
+      kind
+    })
+      .then(refresh)
+      .catch(() => toast.error(t('artifacts.createFailed', 'The artifact could not be created.')))
+  }
+
+  const header = botName ?? t('artifacts.title', 'Artifacts')
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-artifacts-panel="">
-      {bot ? <p className="px-3 pt-2 pb-1 text-xs text-muted-foreground">{bot.name}</p> : null}
-      <div className="min-h-0 flex-1 overflow-auto scrollbar-sleek">
-        {loading ? (
+      <div className="flex items-center gap-1 px-3 pt-2 pb-1">
+        <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{header}</p>
+        <LienzoIconAction label={t('artifacts.refresh', 'Refresh')} onClick={refresh}>
+          <RotateCw className="size-3.5" />
+        </LienzoIconAction>
+        <LienzoIconAction
+          label={t('artifacts.new', 'New artifact')}
+          disabled={sources.length === 0}
+          onClick={() => sources[0] && setCreating({ source: sources[0], parent: null })}
+        >
+          <Plus className="size-4" />
+        </LienzoIconAction>
+      </div>
+      {artifacts.length > 0 ? (
+        <div className="px-3 pb-1">
+          <div className="flex h-7 items-center gap-2 rounded-md border border-border bg-background px-2">
+            <Search className="size-3.5 shrink-0 text-muted-foreground" />
+            <input
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+              placeholder={t('artifacts.filter', 'Search by name or tag')}
+              className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+            />
+          </div>
+        </div>
+      ) : null}
+      {creating && !creating.parent ? (
+        <ArtifactCreateForm
+          parentTitle={null}
+          onCreate={create}
+          onCancel={() => setCreating(null)}
+        />
+      ) : null}
+      <div className="min-h-0 flex-1 overflow-auto pb-3 scrollbar-sleek">
+        {loading && artifacts.length === 0 ? (
           <p className="px-3 py-3 text-xs text-muted-foreground">
             {t('artifacts.loading', 'Loading')}
           </p>
@@ -199,25 +235,51 @@ export default function ArtifactsPanel(): React.JSX.Element {
             <p className="text-sm font-medium">
               {bot
                 ? t('artifacts.emptyBot', 'This bot has no artifacts.')
-                : t('artifacts.noBot', 'Select a bot to see its artifacts.')}
+                : sources.length === 0
+                  ? t('artifacts.noProject', 'Open a project to see its artifacts.')
+                  : t('artifacts.emptyProject', 'This project has no artifacts yet.')}
             </p>
           </div>
         ) : (
-          groups.map(([projectName, rows]) => (
-            <section key={projectName}>
-              {groups.length > 1 ? (
-                <h2 className="px-3 pt-3 pb-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {projectName}
-                </h2>
-              ) : null}
-              <ul>
+          groups.map(({ source, rows }) => (
+            <section key={source.worktreeId}>
+              <h2
+                onDragOver={(event) => {
+                  if (dragged?.worktreeId === source.worktreeId) {
+                    event.preventDefault()
+                    setOverRoot(source.worktreeId)
+                  }
+                }}
+                onDragLeave={() => setOverRoot(null)}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  setOverRoot(null)
+                  if (dragged) {
+                    move(dragged, null)
+                  }
+                }}
+                className={cn(
+                  'mx-2 mt-2 rounded-md px-1 py-1 text-2xs font-semibold tracking-wider text-muted-foreground uppercase',
+                  overRoot === source.worktreeId && 'bg-sidebar-accent ring-1 ring-ring'
+                )}
+              >
+                {source.projectName}
+              </h2>
+              <ul className="px-1">
                 {nestArtifacts(rows).map((node) => (
-                  <ArtifactBranch key={node.item.id} node={node} depth={0} t={t} />
+                  <ArtifactRow key={node.item.id} node={node} depth={0} actions={actions} />
                 ))}
               </ul>
             </section>
           ))
         )}
+        {creating?.parent ? (
+          <ArtifactCreateForm
+            parentTitle={creating.parent.title}
+            onCreate={create}
+            onCancel={() => setCreating(null)}
+          />
+        ) : null}
       </div>
     </div>
   )

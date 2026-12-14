@@ -1,3 +1,4 @@
+import { useProjectLogoIcon } from './components/right-sidebar/artifacts/use-project-logo-icon'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -117,6 +118,7 @@ function App(): React.JSX.Element {
   useRuntimeGraphSync()
   useDocumentAppearance()
   useWindowVisibilityEffects()
+  useProjectLogoIcon()
   // App owns active-selection removal; the Space window only mirrors selection.
   useEffect(() => installActiveWorktreeRemovalSuccessor(), [])
 

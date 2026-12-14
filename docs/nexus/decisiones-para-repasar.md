@@ -1,0 +1,51 @@
+# Decisiones para repasar con Dani
+
+Decisiones que tomé yo mientras montaba el paquete grande (14 dic 2026) y que conviene que veas. Cada una se puede cambiar.
+
+1. **Aviso al terminar un encargo.** Si un bot acaba un encargo y se olvida de avisar, NeXus manda solo su último mensaje a quien se lo pidió, como informe. Así nunca se queda un encargo en silencio.
+2. **Jefes de equipo.** Dev.sr sigue siendo el director de todos. Por debajo puede haber jefes de equipo, y cada bot puede pertenecer a un jefe. El trabajo baja así: Dev.sr → jefe del equipo → miembros. Un bot sin jefe recibe el trabajo de Dev.sr directamente.
+
+## 3. El lienzo de maquetas (sustituye a E-DeSign)
+
+- Cualquier `index.html` dentro de `.artefactos/` se abre en el lienzo; arriba a la derecha está el botón para ver el código.
+- Tres maneras de trabajar: **usar la página** (como un cliente), **elegir y editar** (panel de propiedades, doble clic para cambiar textos) y **poner notas** (pegatinas numeradas que los agentes leen).
+- Tamaños de pantalla: ajustar al hueco, ordenador 1440×900, iPad vertical, iPad horizontal y móvil 390×844.
+- Cada cambio a mano se escribe en la maqueta al momento y se guarda como cualquier archivo (Cmd+S). Deshacer con Cmd+Z o el botón.
+- «Guardar una copia de esta versión» crea `v1.html`, `v2.html`…, y se puede volver a cualquiera.
+- El botón de enviar notas las manda al chat abierto; si no hay chat, las copia.
+- E-DeSign se ha quitado de los menús. Los archivos `.figcraft` viejos ya no se abren en el editor. Copia del código quitado en `copias-seguridad/edesign-host-2026-12-14`.
+- Pendiente de tu gusto: el panel mide 320 px y se puede soltar flotando (icono del alfiler).
+
+## 4. Piezas de maqueta dentro del chat
+
+- Cuando un agente quiere que apruebes un botón, un menú o una pantalla, lo enseña en su respuesta. Es la maqueta del proyecto de verdad, en vivo (se puede tocar), no un dibujo aparte.
+- Solo enseña piezas que están dentro de `.artefactos/`. Si la pieza no aparece (se renombró), sale «no disponible» en vez de algo inventado.
+- Encima de la pieza hay dos iconos: recargar y abrirla en el lienzo.
+- Por ahora funciona con proyectos de este ordenador; en un servidor remoto sale «no disponible».
+
+## 5. Artefactos como Traycer
+
+- El panel de Artefactos ahora enseña los del proyecto abierto aunque no haya un bot elegido. Con un bot elegido, enseña los de ese bot, como antes.
+- Tipos: documento (spec), decisiones, ticket/historia, grupo, revisión, maqueta y archivo. Los tickets llevan estado: pendiente, en curso, hecho.
+- Cada artefacto puede llevar etiquetas (`#web`) y se ve cuántas notas abiertas tiene.
+- El «+» de cada fila crea uno dentro; arrastrar una fila encima de otra la mete dentro; soltarla en el nombre del proyecto la saca arriba. Nunca se borra nada desde ahí.
+- Una carpeta con solo `index.html` cuenta como maqueta aunque no tenga ficha.
+- **Bot organizador**: es una plantilla nueva («Organizador de artefactos») con su propia skill. Ordena cada noche a las 8 y te dice en dos líneas qué hizo y qué te espera. Como todas las plantillas, el horario viene apagado hasta que lo enciendes; al terminar la instalación te lo propongo para que lo crees con un clic.
+
+## 6. Compartir con clientes
+
+- En el lienzo hay dos iconos nuevos: «Compartir con un cliente» (escribes los correos y una línea opcional) y «Traer las notas del cliente».
+- El envío lo hace el agente en el chat con su skill; la app no guarda ninguna clave. Así el secreto vive en un solo sitio: `~/.orca/nexus-maquetas.json`.
+- El cliente solo puede comentar o marcar «me gusta», nunca editar. Sus notas llegan como pegatinas ámbar en el sitio exacto que tocó.
+- Al traer notas, el agente te resume qué pide el cliente y lo planeáis juntos; no cambia nada hasta que digas.
+- **Lo que falta y es tuyo** (no lo hago sin tu sí):
+  1. Crear la cuenta de Resend y poner la clave en el Vault de Supabase (proyecto Nexus Core) como `resend_api_key`.
+  2. Darme el sí para publicar el servicio: la función en Supabase y la web del cliente en Vercel.
+  3. Con eso, genero la clave interna y la dejamos en `~/.orca/nexus-maquetas.json` y en el Vault.
+- Las tablas del servicio ya existen en Nexus Core (vacías). El código está en `Dev/nexus-maquetas-clientes`.
+
+## 7. Icono del proyecto y mascotas
+
+- **Icono con el logo:** cuando un agente guarda el logo aprobado en `.artefactos/logo/logo.svg` (o png), NeXus lo pone como icono del proyecto él solo. Si tú subiste un icono a mano, ese se respeta siempre.
+- **Mascotas:** siguiendo tu propia regla (primero se aprueba, después se construye), las mascotas están como maqueta para que las veas antes de meterlas en la app: `.artefactos/mascotas/` de NeXus. Seis bots (Dev.sr, Builder, UI-Pro, QA bot, Sentinel y el Organizador), cada uno con cuatro estados animados: trabajando, leyendo, investigando y aceptado. Sin desenfoque ni sombras en el texto; probadas en iPad y ordenador.
+- Cuando las apruebes (o pidas cambios), las meto en la app para que cada bot cambie de estado solo según lo que esté haciendo.

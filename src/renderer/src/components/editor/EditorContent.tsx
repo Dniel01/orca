@@ -61,6 +61,7 @@ export function EditorContent({
   isMarkdown,
   isMermaid,
   isSvg = false,
+  isLienzo = false,
   isCsv,
   isNotebook,
   customEditor = null,
@@ -92,6 +93,7 @@ export function EditorContent({
   isMarkdown: boolean
   isMermaid: boolean
   isSvg?: boolean
+  isLienzo?: boolean
   isCsv: boolean
   isNotebook: boolean
   customEditor?: ActivePluginCustomEditor | null
@@ -296,6 +298,7 @@ export function EditorContent({
         isMarkdown={isMarkdown}
         isMermaid={isMermaid}
         isSvg={isSvg}
+        isLienzo={isLienzo}
         isCsv={isCsv}
         isNotebook={isNotebook}
         customEditor={customEditor}
