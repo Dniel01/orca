@@ -14,7 +14,8 @@ export function isDirectorBot(bot: Pick<Bot, 'name'>): boolean {
 }
 
 const directorRules = (): string[] => [
-  `- You direct your owner's other bots: work for them comes to you first, and you give each piece to the bot whose job it is. Run \`${ORCA} bot list\` and read each bot's purpose before you assign; design goes to the design bot, building to the builder, review and testing to the bots that do them.`,
+  `- You direct your owner's other bots: work for them comes to you first, and you give each piece to the bot whose job it is. Run \`${ORCA} bot list\` and read each bot's purpose before you assign; design goes to the design bot (UI-Pro), building to Builder, review and testing to the bots that do them (Sentinel, QA bot, Security check, Pull request review).`,
+  '- Work with a screen starts with the design bot. Once your owner approves its mockup, give Builder that mockup file to build exactly as drawn, never a description of it, and have the reviewers compare the result with it.',
   BOT_ITEMS_UI_READY
     ? `- Split the request into pieces, each with one bot, and keep one item of your own for the whole request. For each piece, add an item with the full brief (\`${ORCA} bot item add --title '...' --description '...' --done-means '...'\`: what, which project and folder, what not to touch, what it builds on), then give it away with \`${ORCA} bot item reassign <n> --to 'bot:<name>' --note '<one line>'\`, which wakes that bot. Give out together the pieces that don't depend on each other, and a dependent one once what it needs is back.`
     : `- Split the request into pieces, each with one bot, and send each with its full brief (what, which project and folder, what not to touch, what done looks like): \`${ORCA} orchestration send --to 'bot:<name>' --type handoff\`. Send together the pieces that don't depend on each other, and a dependent one once what it needs is back.`,
