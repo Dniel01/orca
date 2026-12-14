@@ -81,3 +81,23 @@ Decisiones que tomé yo para no pararme; si alguna no te gusta, se cambia.
 - **Camino que se queda (decidido con Dani el 4 dic):** Grok Bot no usa conector propio. Pasa los encargos a Dev.sr (o al bot que toque) dentro de NeXus, y los bots de NeXus sí tienen el conector con todas sus herramientas.
 - **Lanzador estable:** `~/.local/bin/nexus-orca-mcp` ya no es un enlace a una carpeta concreta. Es un pequeño programa que busca la copia de NeXus de versión más alta en `~/Danny-002/Dev/nexus-orca*` que tenga el puente y sus dependencias (o la de `NEXUS_ORCA_REPO` si se define). Así sobrevive a reinstalar, renombrar o borrar copias. El enlace antiguo está apuntado en `~/Danny-002/copias-seguridad/nexus-orca-mcp-enlace-antes-2026-12-14.txt`.
 - **Pendiente de Dani:** borrar el conector «nexus» de los ajustes de Grok Bot, que allí nunca funcionará.
+- **Actualización (Dani pidió dejarlo conectado de verdad):** puerta HTTP en el Mac para Grok Bot. Programa `~/.local/share/nexus-orca-http/puente-http.mjs`, siempre encendido con `~/Library/LaunchAgents/com.danny.nexus-orca-http.plist`, escucha solo en `127.0.0.1:8790` y exige una llave (`~/.config/nexus-grok/http-key`, en la dirección `/mcp/<llave>` o como `Authorization: Bearer`). Cada sesión arranca el lanzador estable, así que sigue funcionando tras reinstalar. Se publica en internet con Tailscale Funnel en `https://mac-mini-de-estarlin.taila1df25.ts.net/mcp/<llave>`, dirección fija. Para cortarlo: `tailscale funnel reset` y borrar el conector en Grok Bot; para cambiar la llave, reescribir el archivo y reiniciar el servicio.
+
+## 11. Modo guía de los agentes (14 dic 2026)
+
+Pedido de Dani: que el agente le señale el botón real de NeXus cuando se pierde. Decisiones que tomé yo para no pararme; si alguna no te gusta, se cambia.
+
+- **Solo enseña, nunca toca.** El agente te señala el botón con un anillo naranja que late, un globo con título y texto y un cursor que se desliza de un paso al siguiente. Jamás pulsa, escribe ni cambia nada: lo pulsas tú. Si le pides que lo haga él, es otra cosa y te lo dice.
+- **Cómo lo usan los agentes:** primero miran qué botones hay ahora en pantalla (`orca guide list`), luego te señalan uno (`orca guide show`) o te llevan paso a paso (`orca guide steps`). Tienen una guía propia («nexus-guia») y las reglas de arranque les dicen que la usen cuando preguntes «¿dónde está…?», «¿cómo hago…?», «no encuentro…» o «enséñame…».
+- **Si el botón no está a la vista**, el agente recibe botones parecidos que sí se ven y te señala primero lo que hay que abrir.
+- **En un recorrido**, solo el primer paso tiene que verse ya. Los demás se señalan en cuanto aparecen (por ejemplo, cuando abres un menú). Mientras tanto el globo dice «Aún no veo… Cuando aparezca, te lo señalo».
+- **Avanza solo** cuando pulsas el botón señalado. «Siguiente» también avanza; «Entendido», la «x» o Esc lo cierran.
+- **No estorba:** la capa deja pasar todos los clics a la app; solo el globo se puede pulsar, y se coloca al lado del botón sin taparlo (debajo, encima, a la derecha o a la izquierda, según quepa).
+- **Sigue al botón** si se mueve o cambia de tamaño, y lo vuelve a buscar si desaparece.
+- **Diseño:** globo de fondo sólido oscuro, borde fino, letra clara, etiqueta pequeña en mayúsculas («PASO 1 DE 3»), botón naranja, el mismo radio de esquinas en todo. Sin desenfoque, sin sombras difusas y sin sombra en la letra; el latido es un contorno que se abre, no una sombra.
+- **Movimiento reducido:** si el Mac tiene activado «Reducir movimiento», el anillo no late y el cursor no se desliza.
+- **Botones con nombre fijo** para que el agente los encuentre siempre, aunque cambie el idioma: pestañas del panel derecho (`right-panel-browser`, `right-panel-artifacts`…), nueva pestaña del navegador del panel, barra de la izquierda (proyectos `rail-workspaces`, tareas y PRs `rail-tasks`…), ajustes, mostrar/ocultar panel izquierdo, nueva pestaña de arriba, la caja donde escribes al agente y el botón de seleccionar elementos de una web. Lo demás lo encuentra por su texto.
+- **Solo en la app de escritorio**, no en la versión web ni en el móvil.
+- **El botón de mostrar/ocultar el panel derecho no lleva nombre fijo** (su archivo ya estaba en el máximo de líneas); el agente lo encuentra por su texto.
+- **El globo se coloca con el tamaño real de la ventana** en cada momento (en la primera prueba salía lejos del botón porque usaba el tamaño de la ventana al arrancar). El anillo no se sale por los bordes.
+- **Pendiente de mirar:** la app compilada pesa cada vez más porque el empaquetado mete dentro las versiones anteriores que hay en la carpeta `dist/` del proyecto. Conviene excluir `dist/` del empaquetado; no lo toqué en este encargo.
