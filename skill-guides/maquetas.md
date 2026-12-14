@@ -53,6 +53,10 @@ One folder per mockup under the active workspace:
 
   `kind` is one of `spec`, `decision`, `ticket` (add `status: 0|1|2`), `group`, `review`, `mockup`, `file`. A folder inside another artifact's folder is its child: put a screen's mockups under that screen's group, tickets under their spec.
 
+## The project's logo
+
+Save a project's logo, once the owner approves it, as `.artefactos/logo/logo.svg` (or `logo.png`), with its card (`kind: file`, `tags: [logo]`). NeXus turns it into the project's icon by itself, unless the owner picked an icon by hand.
+
 ## Show it
 
 Never end with only a filesystem path. Open the mockup on Orca's canvas: every `index.html` under `.artefactos/` opens there by itself.
