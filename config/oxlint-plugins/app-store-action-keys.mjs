@@ -246,7 +246,7 @@ const ACTION_KEY_LIST = [
   'toggleFileSearchCollapsedFile toggleRightSidebar toggleShowDotfilesForWorktree toggleSidebar',
   'toggleStatusBarItem toggleTabViewMode toggleWorktreeNotificationsMuted trackConflictPath',
   'transactAgentStatuses transferAgentPaneAuthority transferOrcaProfileProject',
-  'unacknowledgeAgents unpinTab updateAgentStatusState updateBrowserPageAnnotation',
+  'unacknowledgeAgents unpinTab updateAgentStatusState updateBrowserBookmarks updateBrowserPageAnnotation',
   'updateBrowserPageState updateBrowserTabPageState updateCommitMessageGenerationRecord',
   'updateDiffComment updateFileSearchState updateFolderWorkspace updatePendingWorktreeCreation',
   'updateProject updateProjectFieldValue updateProjectGroup updateProjectGroups',

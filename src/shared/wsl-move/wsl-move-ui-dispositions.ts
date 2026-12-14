@@ -118,6 +118,7 @@ export const UI_STATE_GLOBAL_FIELDS = [
   'botChatFolds',
   'pinnedBotIds',
   'botFolders',
+  'browserBookmarks',
   'botItemActivityMarks',
   'activityMarkSeeds',
   'agentsShowChildAgents',

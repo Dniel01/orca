@@ -826,7 +826,8 @@
         "passwords": "Saved passwords",
         "cookies": "Cookies",
         "history": "Browsing history",
-        "extensions": "Extensions"
+        "extensions": "Extensions",
+        "bookmarks": "Bookmarks"
       },
       "completeTitle": "Import complete",
       "retry": "Retry",
@@ -846,7 +847,8 @@
         "cookiesCount": "{{count}} cookies imported",
         "historyCount": "{{count}} pages imported",
         "extensionsCount": "{{count}} installed",
-        "extensionsAlready": "{{count}} already installed"
+        "extensionsAlready": "{{count}} already installed",
+        "bookmarksCount": "{{count}} bookmarks added"
       },
       "cookieWarning": {
         "undecryptable": "{{count}} cookies couldn't be decrypted. Try closing the browser or importing a cookie file.",
@@ -903,7 +905,12 @@
         "cap": "You can choose up to {{max}} sites.",
         "cookieCount_one": "{{count}} cookie",
         "cookieCount_other": "{{count}} cookies"
-      }
+      },
+      "bookmarksFolder": "Imported from {{browser}}",
+      "bookmarksUnsupported": "Bookmark import is not supported for {{browser}}.",
+      "bookmarksNotFound": "No bookmarks found in {{browser}}.",
+      "bookmarksOther": "Other bookmarks",
+      "bookmarksMobile": "Mobile bookmarks"
     },
     "docPreview": {
       "permissionRequired": "This file needs permission before the preview can read it."
@@ -967,6 +974,30 @@
       "groupRename": "Rename group",
       "groupUngroup": "Ungroup",
       "groupClose": "Close group"
+    },
+    "bookmarks": {
+      "savedTitle": "Bookmark saved",
+      "name": "Name",
+      "folder": "Folder",
+      "bar": "Bookmarks bar",
+      "untitledFolder": "Untitled folder",
+      "remove": "Remove",
+      "done": "Done",
+      "edit": "Edit bookmark",
+      "add": "Bookmark this page",
+      "emptyFolder": "Empty folder",
+      "openNewTab": "Open in new tab",
+      "manage": "Manage bookmarks…",
+      "delete": "Delete",
+      "importChrome": "Import from Chrome…",
+      "emptyBar": "Save pages with the star, or import your Chrome bookmarks",
+      "menu": "Bookmarks",
+      "rename": "Rename",
+      "moveTo": "Move to folder",
+      "newFolderName": "New folder",
+      "managerTitle": "Bookmarks",
+      "newFolder": "New folder",
+      "managerEmpty": "No bookmarks yet. Use the star in the address bar."
     }
   },
   "editor": {

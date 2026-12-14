@@ -10,6 +10,8 @@ import type {
 } from '../../../../../shared/browser/import/browser-data-import-types'
 import type { BrowserCookieImportSummary } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { BrowserImportSourceOption } from './browser-data-import-model'
+import { mergeImportedBookmarks } from '../../../../../shared/browser/bookmarks/browser-bookmarks'
+import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 
 export type RunBrowserDataImportResult = {
   results: BrowserDataImportCategoryResults
@@ -145,6 +147,26 @@ export async function runBrowserDataImport(args: {
     }
     // Drop the raw entries array after merging into Zustand so dialog state does not retain 1,000 rows.
     merged.history = historySummary
+  }
+  if (response.categories.bookmarks) {
+    const { nodes, ...bookmarksSummary } = response.categories.bookmarks
+    let added = 0
+    if (nodes) {
+      useAppStore.getState().updateBrowserBookmarks((current) => {
+        const merge = mergeImportedBookmarks(
+          current,
+          nodes,
+          translate('browser.import.bookmarksFolder', 'Imported from {{browser}}', {
+            browser: args.option.browserLabel
+          }),
+          createNonSecureContextUuid
+        )
+        added = merge.added
+        return merge.nodes
+      })
+    }
+    // Only what was new counts; links already saved were skipped.
+    merged.bookmarks = { ...bookmarksSummary, foundCount: added }
   }
   if (response.categories.extensions) {
     merged.extensions = response.categories.extensions

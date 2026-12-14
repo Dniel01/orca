@@ -57,12 +57,14 @@ export function registerBrowserDataImportHandlers(ipc: IpcHandleRegistrar = ipcM
       const categories = {
         passwords: rawCategories.passwords,
         cookies: rawCategories.cookies,
+        bookmarks: rawCategories.bookmarks === true,
         history: rawCategories.history,
         extensions: rawCategories.extensions
       }
       if (
         !categories.passwords &&
         !categories.cookies &&
+        !categories.bookmarks &&
         !categories.history &&
         !categories.extensions
       ) {

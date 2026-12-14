@@ -1,5 +1,6 @@
 import type { GitHistoryRefs } from '../git/history/git-history-types'
 import type { BotChatFold } from '../bots/bot-chat-tree'
+import type { BrowserBookmarkNode } from '../browser/bookmarks/browser-bookmarks'
 import type { BotItemActivityMark } from '../bots/bot-item-activity-marks'
 import type { JiraQuickFilterState } from '../jira/jira-quick-filters'
 import type { BrowserDevToolsDockLayout } from '../browser/devtools/browser-devtools-dock'
@@ -121,6 +122,8 @@ export type PersistedUIState = {
   pinnedBotIds?: string[]
   /** Folders that classify bots. A group conversation may sit in one, or in none. Absent means none. */
   botFolders?: BotFolder[]
+  /** NeXus: browser bookmarks with folders. Absent means none. */
+  browserBookmarks?: BrowserBookmarkNode[]
   /** The Bots section's host filter; null means all hosts. Separate from the projects' and Agents'. */
   botsVisibleHostIds?: VisibleWorkspaceHostIds
   /** A bot chat's manual fold in Activity and the sidebar, by `botChatFoldKey`. Absent means none. */

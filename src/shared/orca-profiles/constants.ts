@@ -164,6 +164,7 @@ export function getDefaultUIState(): PersistedUIState {
     botSidebarView: DEFAULT_BOT_SIDEBAR_VIEW,
     pinnedBotIds: [],
     botFolders: [],
+    browserBookmarks: [],
     botsVisibleHostIds: null,
     agentsShowChildAgents: false,
     agentsCompactMode: true,

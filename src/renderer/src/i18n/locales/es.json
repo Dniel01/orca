@@ -26562,7 +26562,8 @@
         "passwords": "Contraseñas guardadas",
         "cookies": "Cookies",
         "history": "Historial de navegación",
-        "extensions": "Extensiones"
+        "extensions": "Extensiones",
+        "bookmarks": "Marcadores"
       },
       "completeTitle": "Importación completada",
       "retry": "Reintentar",
@@ -26582,7 +26583,8 @@
         "cookiesCount": "Cookies importadas: {{count}}",
         "historyCount": "Páginas importadas: {{count}}",
         "extensionsCount": "Instaladas: {{count}}",
-        "extensionsAlready": "Ya instaladas: {{count}}"
+        "extensionsAlready": "Ya instaladas: {{count}}",
+        "bookmarksCount": "Marcadores añadidos: {{count}}"
       },
       "cookieWarning": {
         "undecryptable": "Cookies que no se pudieron descifrar: {{count}}. Prueba a cerrar el navegador o a importar un archivo de cookies.",
@@ -26641,7 +26643,12 @@
       "passwordsFailed": "No se pudieron importar las contraseñas.",
       "passwordsFailedShort": "No se pudieron importar las contraseñas",
       "passwordsUndecryptableCsvHint": "No se pudieron descifrar {{count}} contraseñas guardadas. Exporta un archivo CSV desde {{browser}} para importarlas.",
-      "passwordsUnsupportedBrowser": "No se pueden importar contraseñas directamente desde {{browser}}."
+      "passwordsUnsupportedBrowser": "No se pueden importar contraseñas directamente desde {{browser}}.",
+      "bookmarksFolder": "Importado de {{browser}}",
+      "bookmarksUnsupported": "No se pueden importar marcadores de {{browser}}.",
+      "bookmarksNotFound": "No hay marcadores en {{browser}}.",
+      "bookmarksOther": "Otros marcadores",
+      "bookmarksMobile": "Marcadores del móvil"
     },
     "passkey": {
       "notice": {
@@ -26739,6 +26746,30 @@
       "groupRename": "Cambiar nombre",
       "groupUngroup": "Desagrupar",
       "groupClose": "Cerrar grupo"
+    },
+    "bookmarks": {
+      "savedTitle": "Marcador guardado",
+      "name": "Nombre",
+      "folder": "Carpeta",
+      "bar": "Barra de marcadores",
+      "untitledFolder": "Carpeta sin nombre",
+      "remove": "Quitar",
+      "done": "Hecho",
+      "edit": "Editar marcador",
+      "add": "Guardar en marcadores",
+      "emptyFolder": "Carpeta vacía",
+      "openNewTab": "Abrir en pestaña nueva",
+      "manage": "Organizar marcadores…",
+      "delete": "Borrar",
+      "importChrome": "Importar de Chrome…",
+      "emptyBar": "Guarda páginas con la estrella o importa tus marcadores de Chrome",
+      "menu": "Marcadores",
+      "rename": "Cambiar nombre",
+      "moveTo": "Mover a carpeta",
+      "newFolderName": "Carpeta nueva",
+      "managerTitle": "Marcadores",
+      "newFolder": "Carpeta nueva",
+      "managerEmpty": "Aún no hay marcadores. Usa la estrella de la barra de direcciones."
     }
   },
   "runtimeRpc": {

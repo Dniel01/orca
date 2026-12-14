@@ -111,3 +111,14 @@ Pedido de Dani: que el agente le señale el botón real de NeXus cuando se pierd
 - **Plegado pero con la página abierta**: si el grupo está plegado y la página que ves es de ese grupo, su pestaña se sigue viendo, para que nunca haya una página en pantalla sin pestaña.
 - **Lo que abren los agentes** va al final, fuera de cualquier grupo.
 - **Se guarda** el orden y los grupos al cerrar NeXus. Las pestañas de antes, sin grupos, cargan igual.
+
+## Marcadores e importar de Chrome (15 dic 2026)
+
+- **Estrella en la barra de direcciones**: un clic guarda la página en la barra de marcadores y abre una ventanita para cambiarle el nombre o la carpeta, o quitarla. Si la página ya está guardada, la estrella sale amarilla.
+- **Barra de marcadores** debajo de la dirección, siempre visible, como en Chrome. Las carpetas se abren como un menú. Clic en un marcador abre la página aquí; con Cmd+clic, clic central o clic derecho → «Abrir en pestaña nueva», se abre en una pestaña nueva del panel. Vacía, la barra ofrece importar de Chrome.
+- **Organizar marcadores**: el menú del final de la barra (icono de marcador) abre el organizador. Se arrastran filas para ordenarlas; para meter algo en una carpeta, se abre la carpeta y se suelta justo debajo de ella, o se usa el icono «Mover a carpeta». Doble clic o el lápiz cambia el nombre; la papelera borra (si es una carpeta, con todo lo de dentro). «Carpeta nueva» arriba.
+- **Importar de Chrome**: reutilicé la ventana «Importar de» que NeXus ya traía (contraseñas, cookies, historial, extensiones) y le añadí la fila **Marcadores**. Elige el perfil de Chrome (por defecto el último que usaste). Desde la barra se abre con Marcadores, Contraseñas y Cookies marcados: las cookies son lo que te deja con la sesión iniciada en todas partes.
+- **Cómo entran los marcadores importados**: si aún no tienes marcadores, los de tu barra de Chrome pasan tal cual a la barra de NeXus. Si ya tienes, entran en una carpeta «Importado de Chrome». Los enlaces que ya tenías no se duplican y las carpetas que quedarían vacías no se crean. «Otros marcadores» y «Marcadores del móvil» de Chrome llegan como carpetas.
+- **El permiso del Mac**: para contraseñas y cookies, macOS pide una vez acceso a «Chrome Safe Storage» (la llave con la que Chrome cifra esos datos). Es tu clic; NeXus lo pide una sola vez por importación. Los marcadores no lo necesitan.
+- **Dónde se guardan**: en los ajustes de este Mac, junto al resto de preferencias de NeXus. Nada sale del Mac.
+- **Pendiente de mirar**: las ventanitas emergentes de NeXus que vienen de Orca usan un fondo desenfocado. La de la estrella la hice con fondo sólido; el resto de la app sigue igual y conviene limpiarlo aparte.

@@ -3,6 +3,8 @@ import type { BrowserPage as BrowserPageState } from '../../../../../shared/brow
 import type { ShareableBrowserArtifactFile } from '../describe-page/browser-artifact-upload'
 import type { GrabModeHook } from '../annotate/grab/useGrabMode'
 import { BrowserPageToolbar } from './browser-page-toolbar'
+import { BrowserBookmarksBar } from '../bookmarks/BrowserBookmarksBar'
+import { openBookmarkInNewTab } from '../bookmarks/browser-bookmark-folders'
 import { BrowserPageDownloadList } from '../navigate/browser-page-download-list'
 import { BrowserPageChromeBanners } from './feedback/browser-page-chrome-banners'
 import type { useBrowserPageReloadActions } from '../navigate/use-browser-page-reload-actions'
@@ -111,7 +113,14 @@ export function BrowserPageChromeHeader({
         onOpenFind={onOpenFind}
         shareableArtifactFile={shareableArtifactFile}
         currentBrowserUrl={currentBrowserUrl}
+        pageTitle={browserTab.title}
         onOpenExternal={resolveOpenExternal(liveBrowserUrl)}
+      />
+      <BrowserBookmarksBar
+        profileId={sessionProfileId ?? 'default'}
+        onOpen={(url, title, inNewTab) =>
+          inNewTab ? openBookmarkInNewTab(worktreeId, url, title) : nav.navigateToUrl(url)
+        }
       />
       <BrowserPageDownloadList
         visibleDownloads={nav.visibleDownloads}

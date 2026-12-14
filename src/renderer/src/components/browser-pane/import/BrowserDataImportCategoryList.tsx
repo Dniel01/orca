@@ -43,7 +43,8 @@ export function BrowserDataImportCategoryList({
   return (
     <div className="rounded-xl border border-border/80 bg-card/60 divide-y divide-border/60">
       {BROWSER_IMPORT_CATEGORY_ORDER.map((category) => {
-        const chromiumOnly = category === 'passwords' || category === 'extensions'
+        const chromiumOnly =
+          category === 'passwords' || category === 'bookmarks' || category === 'extensions'
         const blockedByRemote = cookiesOnlyRemote && category !== 'cookies'
         const blockedByBrowser = Boolean(
           !blockedByRemote && hasSource && chromiumOnly && !supportsChromium
