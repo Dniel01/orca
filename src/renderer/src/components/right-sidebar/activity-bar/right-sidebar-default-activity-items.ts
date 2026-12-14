@@ -2,6 +2,7 @@ import {
   Activity,
   Files,
   GitBranch,
+  Globe,
   House,
   Library,
   ListChecks,
@@ -53,6 +54,14 @@ export function getDefaultRightSidebarActivityItems({
       id: 'artifacts',
       icon: Library,
       title: t('artifacts.tab', 'Artifacts'),
+      shortcut: '',
+      onBotPage: true
+    },
+    {
+      // NeXus: the browser lives here, beside the chat, with its own row of page tabs.
+      id: 'browser',
+      icon: Globe,
+      title: t('browser.sidebarPanel.tab', 'Browser'),
       shortcut: '',
       onBotPage: true
     },

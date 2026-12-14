@@ -5,6 +5,9 @@ import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 
+// NeXus: the Browser panel stays mounted beside these panels, so the sidebar places it itself.
+export { DockedBrowserPanelHost } from './browser-panel/DockedBrowserPanelHost'
+
 const FileExplorer = lazy(() => import('./file-explorer/panel/FileExplorer'))
 const FolderWorkspaceSourceControl = lazy(
   () => import('./folder-workspaces/FolderWorkspaceSourceControlPanel')

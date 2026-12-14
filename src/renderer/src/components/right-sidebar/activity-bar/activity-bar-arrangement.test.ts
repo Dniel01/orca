@@ -79,6 +79,7 @@ describe('activity bar arrangement', () => {
       [
         'explorer',
         'artifacts',
+        'browser',
         'plugin:test/panel',
         'vault',
         'workspaces',
@@ -92,6 +93,7 @@ describe('activity bar arrangement', () => {
         'plugin:test/panel',
         'explorer',
         'artifacts',
+        'browser',
         'vault',
         'workspaces',
         'pr-checks',
@@ -178,13 +180,14 @@ describe('activity bar arrangement', () => {
       'bot-connectors',
       'bot-chats',
       'explorer',
-      'artifacts'
+      'artifacts',
+      'browser'
     ])
     expect(
       arrangeActivityItems(botItems, ['bot-chats', 'bot-activity', 'explorer']).map(
         (item) => item.id
       )
-    ).toEqual(['bot-chats', 'bot-activity', 'bot-connectors', 'explorer', 'artifacts'])
+    ).toEqual(['bot-chats', 'bot-activity', 'bot-connectors', 'explorer', 'artifacts', 'browser'])
   })
   it('keeps workspace and bot-page orders apart in both move sequences', () => {
     const workspaceIds = ['explorer', 'checks', 'source-control', 'plugin:test/panel']

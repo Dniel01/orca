@@ -1,3 +1,7 @@
+import {
+  isDockedBrowserTab,
+  revealDockedBrowserTabPatch
+} from '../docking/right-sidebar-browser-dock'
 import type { BrowserSlice, BrowserSliceGet, BrowserSliceSet } from '../browser-slice-contract'
 import { mirrorWorkspaceFromActivePage } from './browser-page-records'
 import { isDesktopActiveTrackedBrowserPage } from '../hosts/browser-host-state'
@@ -17,6 +21,21 @@ export function createBrowserPageFocusActions(
       }
       // Default true: the only caller (tab switch --focus) wants the pane surfaced; false is an opt-out for pre-staging callers.
       const surfacePane = options?.surfacePane ?? true
+      if (isDockedBrowserTab(workspace)) {
+        // NeXus: a sidebar tab surfaces in the sidebar, never as the center surface.
+        if (workspace.activePageId !== browserPageId) {
+          get().setActiveBrowserPage(workspace.id, browserPageId)
+        }
+        set((s) =>
+          revealDockedBrowserTabPatch(s, worktreeId, workspace.id, {
+            reveal: surfacePane
+          })
+        )
+        if (typeof window !== 'undefined' && window.api?.browser) {
+          window.api.browser.notifyActiveTabChanged({ browserPageId }).catch(() => {})
+        }
+        return
+      }
       const pages = get().browserPagesByWorkspace[workspace.id] ?? []
       const nextWorkspace = mirrorWorkspaceFromActivePage(
         { ...workspace, activePageId: browserPageId },

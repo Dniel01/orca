@@ -70,7 +70,12 @@ const browser: TabKind = {
   open: (name, groupId) =>
     useAppStore
       .getState()
-      .createBrowserTab(WT, `https://${name}.test/`, { title: name, targetGroupId: groupId }).id,
+      // NeXus: these tabs exercise the center tab bar; new tabs default to the sidebar.
+      .createBrowserTab(WT, `https://${name}.test/`, {
+        title: name,
+        targetGroupId: groupId,
+        placement: 'center'
+      }).id,
   close: (id) => useAppStore.getState().closeBrowserTab(id)
 }
 

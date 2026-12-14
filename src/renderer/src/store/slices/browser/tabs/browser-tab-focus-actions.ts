@@ -13,12 +13,41 @@ import {
   afterPendingEntityTabs,
   hasPendingEntityTab
 } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
+import {
+  isDockedBrowserTab,
+  revealDockedBrowserTabPatch
+} from '../docking/right-sidebar-browser-dock'
 
 export function createBrowserTabFocusActions(
   set: BrowserSliceSet,
   get: BrowserSliceGet
-): Pick<BrowserSlice, 'reopenClosedBrowserTab' | 'setActiveBrowserTab'> {
+): Pick<BrowserSlice, 'reopenClosedBrowserTab' | 'setActiveBrowserTab' | 'selectDockedBrowserTab'> {
   return {
+    selectDockedBrowserTab: (worktreeId, workspaceId) => {
+      set((s) => {
+        const workspace = (s.browserTabsByWorktree[worktreeId] ?? []).find(
+          (tab) => tab.id === workspaceId
+        )
+        if (!isDockedBrowserTab(workspace)) {
+          return s
+        }
+        return revealDockedBrowserTabPatch(s, worktreeId, workspaceId, {
+          reveal: true
+        })
+      })
+      const workspace = findWorkspace(get().browserTabsByWorktree, workspaceId)
+      if (
+        workspace?.activePageId &&
+        get().activeWorktreeId === worktreeId &&
+        typeof window !== 'undefined' &&
+        window.api?.browser
+      ) {
+        window.api.browser
+          .notifyActiveTabChanged({ browserPageId: workspace.activePageId })
+          .catch(() => {})
+      }
+    },
+
     reopenClosedBrowserTab: (worktreeId, browserTabId) => {
       // Why: read and pop atomically inside set() so two rapid Cmd+Shift+T presses can't both restore the same entry (TOCTOU).
       let entryToRestore: ClosedBrowserWorkspaceSnapshot | undefined
@@ -53,6 +82,8 @@ export function createBrowserTabFocusActions(
       const pages = entryToRestore.pages
       const sessionProfileId = snap.sessionProfileId ?? null
       const sessionPartition = snap.sessionPartition ?? null
+      // NeXus: a tab closed in the center reopens there; a sidebar tab reopens in the sidebar.
+      const placement = isDockedBrowserTab(snap) ? {} : { placement: 'center' as const }
 
       if (pages.length === 0) {
         const restored = get().createBrowserTab(worktreeId, snap.url, {
@@ -60,6 +91,7 @@ export function createBrowserTabFocusActions(
           activate: true,
           sessionProfileId,
           sessionPartition,
+          ...placement,
           ...(snap.docLocation ? { docLocation: snap.docLocation } : {}),
           targetGroupId: entryToRestore.position?.groupId
         })
@@ -78,6 +110,7 @@ export function createBrowserTabFocusActions(
         activate: true,
         sessionProfileId,
         sessionPartition,
+        ...placement,
         targetGroupId: entryToRestore.position?.groupId,
         browserRuntimeEnvironmentId: firstPage.browserRuntimeEnvironmentId,
         ...(firstPage.docLocation ? { docLocation: firstPage.docLocation } : {})
@@ -114,6 +147,12 @@ export function createBrowserTabFocusActions(
     },
 
     setActiveBrowserTab: (tabId, targetWorktreeId) => {
+      // NeXus: a sidebar tab is shown in the sidebar; the center surface stays as it is.
+      const dockedTab = findWorkspace(get().browserTabsByWorktree, tabId)
+      if (isDockedBrowserTab(dockedTab) && dockedTab) {
+        get().selectDockedBrowserTab(dockedTab.worktreeId, tabId)
+        return
+      }
       set((s) => {
         const browserTab = findWorkspace(s.browserTabsByWorktree, tabId)
         if (!browserTab) {

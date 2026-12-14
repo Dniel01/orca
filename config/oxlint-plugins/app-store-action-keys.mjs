@@ -166,7 +166,7 @@ const ACTION_KEY_LIST = [
   'scheduleAgentStatusFreshness searchJiraIssues searchLinearIssues',
   'seedActiveWorktreeLastVisitedIfMissing seedCacheTimersForIdleTabs seedNativeChatLaunchDraft',
   'seedNativeChatLaunchPrompt seedReposFromHostCatalogSnapshots selectBotTemplate',
-  'selectJiraSite selectLinearWorkspace selectOrcaProfileOrg sendPromptToSidebarAgentTarget',
+  'selectDockedBrowserTab selectJiraSite selectLinearWorkspace selectOrcaProfileOrg sendPromptToSidebarAgentTarget',
   'setActiveBrowserPage setActiveBrowserTab setActiveFile setActiveFolderWorkspace',
   'setActiveModelId setActivePendingWorktreeCreation setActiveRepo',
   'setActiveRuntimeEnvironmentPreference setActiveTab setActiveTabForWorktree setActiveTabType',

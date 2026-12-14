@@ -76,6 +76,7 @@ export function normalizeRightSidebarTab(tab: unknown): PersistedState['ui']['ri
     tab === 'search' ||
     tab === 'vault' ||
     tab === 'artifacts' ||
+    tab === 'browser' ||
     tab === 'workspaces' ||
     tab === 'pr-checks' ||
     tab === 'source-control' ||

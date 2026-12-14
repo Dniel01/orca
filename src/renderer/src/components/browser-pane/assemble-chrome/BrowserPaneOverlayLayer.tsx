@@ -23,6 +23,7 @@ import { useViewedTeammateName } from '@/components/bots/people/use-viewed-teamm
 import { useAnyBrowserPageMountAdmission } from '../host-guest/retention/browser-page-mount-admission'
 import { BrowserExtensionSidePanelDock } from '../extension-side-panel/BrowserExtensionSidePanelDock'
 import { appStoreActions } from '@/store/actions'
+import { isDockedBrowserTab } from '@/store/slices/browser/docking/right-sidebar-browser-dock'
 
 // Why: Electron <webview> destroys its guest on DOM reparent, so BrowserPanes render at worktree level and moving a tab between groups only swaps the overlay's CSS position-anchor.
 
@@ -215,6 +216,10 @@ const BrowserPaneOverlayLayer = memo(function BrowserPaneOverlayLayer({
   return (
     <>
       {browserTabs.map((browserTab) => {
+        // NeXus: sidebar tabs render in the right sidebar's Browser panel; a second slot would steal their viewport root.
+        if (isDockedBrowserTab(browserTab)) {
+          return null
+        }
         const assignment = assignments.get(browserTab.id)
         const isActive = Boolean(isWorktreeActive && assignment && assignment.isActiveInGroup)
         const inFocusedGroup =

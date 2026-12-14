@@ -136,6 +136,8 @@ export type BrowserWorkspace = {
   createdAt: number
   /** Mirrored from the active page, like the fields above it. */
   docLocation?: BrowserPageDocLocation | null
+  /** NeXus: the tab lives in the right sidebar's Browser panel, not in a center tab group. */
+  dock?: 'right-sidebar'
 }
 
 export type BrowserSessionProfileScope = 'default' | 'isolated' | 'imported'

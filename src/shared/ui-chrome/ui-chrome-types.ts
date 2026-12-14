@@ -99,6 +99,7 @@ export const STATIC_RIGHT_SIDEBAR_TABS = [
   'search',
   'vault',
   'artifacts',
+  'browser',
   'workspaces',
   'pr-checks',
   'source-control',

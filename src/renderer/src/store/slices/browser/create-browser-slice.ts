@@ -33,6 +33,7 @@ export const createBrowserSlice: StateCreator<AppState, [], [], BrowserSlice> = 
   clientHostedBrowserCloseIntentsByEnvironment: {},
   activeBrowserTabId: null,
   activeBrowserTabIdByWorktree: {},
+  activeDockedBrowserTabIdByWorktree: {},
   recentlyClosedBrowserTabsByWorktree: {},
   recentlyClosedBrowserPagesByWorkspace: {},
   pendingAddressBarFocusByTabId: {},

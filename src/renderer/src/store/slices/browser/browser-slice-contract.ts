@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand'
+import type { DockedBrowserSliceFields, DockedBrowserTabOptions } from './docking/docked-fields'
 import type { BrowserPageLoadingOwner } from '@/lib/browser/browser-page-loading-ownership'
 import type { ManagedBrowserProfileOwner } from '../../../../../shared/browser/profiles/browser-profile-scope'
 
@@ -59,7 +60,7 @@ export type CreateBrowserTabOptions = {
   docLocation?: BrowserPageDocLocation
   /** A placeholder's own record and tab-bar id: a server names its tab by the page (layout owner). */
   namedByPage?: true
-}
+} & DockedBrowserTabOptions
 
 export type CreateBrowserPageOptions = {
   activate?: boolean
@@ -353,7 +354,7 @@ export type BrowserSlice = {
   browserHistoryPageId: string | null
   setBrowserHistoryPageId: (pageId: string | null) => void
   setDefaultBrowserSessionProfileId: (profileId: string | null) => Promise<void>
-}
+} & DockedBrowserSliceFields
 
 type BrowserStateCreator = StateCreator<AppState, [], [], BrowserSlice>
 export type BrowserSliceSet = Parameters<BrowserStateCreator>[0]

@@ -51,7 +51,9 @@ export const browserWorkspaceSchema: z.ZodType<BrowserWorkspace> = lazyZodSchema
       canGoForward: z.boolean(),
       loadError: browserLoadErrorSchema.nullable(),
       createdAt: z.number(),
-      docLocation: browserPageDocLocationSchema.nullable().optional()
+      docLocation: browserPageDocLocationSchema.nullable().optional(),
+      // NeXus: a right-sidebar browser tab restores into the sidebar, not as a hidden orphan.
+      dock: z.literal('right-sidebar').optional()
     })
     .transform(redactBrowserMetadata)
 )

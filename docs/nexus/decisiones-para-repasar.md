@@ -49,3 +49,17 @@ Decisiones que tomé yo mientras montaba el paquete grande (14 dic 2026) y que c
 - **Icono con el logo:** cuando un agente guarda el logo aprobado en `.artefactos/logo/logo.svg` (o png), NeXus lo pone como icono del proyecto él solo. Si tú subiste un icono a mano, ese se respeta siempre.
 - **Mascotas:** siguiendo tu propia regla (primero se aprueba, después se construye), las mascotas están como maqueta para que las veas antes de meterlas en la app: `.artefactos/mascotas/` de NeXus. Seis bots (Dev.sr, Builder, UI-Pro, QA bot, Sentinel y el Organizador), cada uno con cuatro estados animados: trabajando, leyendo, investigando y aceptado. Sin desenfoque ni sombras en el texto; probadas en iPad y ordenador.
 - Cuando las apruebes (o pidas cambios), las meto en la app para que cada bot cambie de estado solo según lo que esté haciendo.
+
+## 8. Navegador en el panel derecho
+
+Decisiones que tomé yo para no pararme; si alguna no te gusta, se cambia.
+
+- **Cada pestaña del navegador es una página aparte**, como en Chrome. La fila de pestañas del panel tiene un «+» para abrir otra y una «x» en cada una para cerrarla (también se cierra con el botón central del ratón).
+- **Todo lo nuevo abre en el panel derecho**: el botón de nueva pestaña de navegador, los enlaces y las vistas previas que abren los agentes. El chat del centro ya no se tapa nunca.
+- **Las pestañas de navegador que ya tenías abiertas en el centro se quedan ahí** hasta que las cierres; no las muevo por mi cuenta. Si cierras una del centro y la vuelves a abrir (Cmd+Shift+T), vuelve al centro; si era del panel, vuelve al panel.
+- **Cada proyecto tiene sus propias pestañas** en el panel. Al cambiar de proyecto ves las suyas, y las del otro siguen cargadas, sin recargarse, cuando vuelves.
+- **Si un agente abre una página en un proyecto que no estás mirando**, la deja preparada en el panel de ese proyecto pero no te abre el panel ni te cambia de sitio.
+- **Cerrar el panel derecho no cierra las páginas**: al volver a abrirlo siguen como las dejaste.
+- **Panel sin pestañas**: muestra un globo, una frase corta y el botón «Abrir una página».
+- **La ventana flotante de terminal** no tiene panel derecho, así que allí el navegador sigue abriendo como antes.
+- El botón **Navegador** va justo después de **Artefactos** y también sale en la página de un bot.

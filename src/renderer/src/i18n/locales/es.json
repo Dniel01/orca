@@ -26723,6 +26723,13 @@
     },
     "popup": {
       "unknownOrigin": "desconocido"
+    },
+    "sidebarPanel": {
+      "tab": "Navegador",
+      "newTab": "Nueva pestaña",
+      "closeTab": "Cerrar pestaña",
+      "empty": "Abre una página para navegar al lado del chat.",
+      "openPage": "Abrir una página"
     }
   },
   "runtimeRpc": {

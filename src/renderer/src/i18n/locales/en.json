@@ -951,6 +951,13 @@
         "sourceMissingDescription": "Choose where to refresh from.",
         "chooseSource": "Choose source…"
       }
+    },
+    "sidebarPanel": {
+      "tab": "Browser",
+      "newTab": "New tab",
+      "closeTab": "Close tab",
+      "empty": "Open a page to browse beside the chat.",
+      "openPage": "Open a page"
     }
   },
   "editor": {

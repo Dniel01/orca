@@ -24,6 +24,8 @@ import { openBrowserTabThroughLayoutOwner } from './browser-tab-open-through-lay
 import { browserTabOpenView } from './browser-tab-open-view'
 import { resolveWebRuntimeBrowserClientTargetGroup } from '@/runtime/browser/creation/web-runtime-browser-client-target-group'
 import type { BrowserSlice, BrowserSliceGet, BrowserSliceSet } from '../browser-slice-contract'
+import { shouldDockNewBrowserTab } from '../docking/right-sidebar-browser-dock'
+import { drawDockedBrowserTab } from '../docking/draw-docked-browser-tab'
 
 export function createBrowserTabActions(
   set: BrowserSliceSet,
@@ -74,7 +76,7 @@ export function createBrowserTabActions(
                 options?.browserRuntimeEnvironmentId
               )
             )
-      const browserTab = buildWorkspaceFromPage(
+      const builtBrowserTab = buildWorkspaceFromPage(
         workspaceId,
         worktreeId,
         page,
@@ -82,6 +84,11 @@ export function createBrowserTabActions(
         sessionProfileId,
         sessionPartition
       )
+      // NeXus: every new browser tab opens in the right sidebar, beside the chat instead of over it.
+      const docked = shouldDockNewBrowserTab(worktreeId, options)
+      const browserTab = docked
+        ? { ...builtBrowserTab, dock: 'right-sidebar' as const }
+        : builtBrowserTab
 
       const admitLinkPageMount = (): void => {
         if (
@@ -144,6 +151,11 @@ export function createBrowserTabActions(
           }
         }
         admitLinkPageMount()
+      }
+      if (docked) {
+        drawDockedBrowserTab(set, { worktreeId, browserTab, page, options })
+        admitLinkPageMount()
+        return browserTab
       }
       // Switch point: main opens the tab under these ids and its frame draws it.
       if (
