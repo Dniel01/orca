@@ -8,7 +8,6 @@ import type { BotSidebarEntry } from '../../../../shared/bots/bot-sidebar-entrie
 import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { BotConversationFolderMenu } from './BotConversationFolderMenu'
 import { BotFolderList } from './BotFolderList'
 import { BotGroupRow } from './BotGroupRow'
@@ -41,6 +40,8 @@ export function BotSidebarListed({
   bots,
   activeWorkspaceId,
   activeGroupId,
+  isActiveHome,
+  previewId,
   draggable,
   drag,
   revealId,
@@ -59,6 +60,9 @@ export function BotSidebarListed({
   bots: readonly Bot[]
   activeWorkspaceId: string | null
   activeGroupId: string | null
+  /** Whether a bot's home is the open one; a held Previous/Next key previews another row instead. */
+  isActiveHome: (bot: Bot, homeId: string) => boolean
+  previewId?: string
   draggable: boolean
   drag: ListDrag
   revealId: string | undefined
@@ -101,6 +105,7 @@ export function BotSidebarListed({
             entries={rest}
             draggingId={drag.state.draggingGroupId}
             revealId={revealId}
+            previewId={previewId}
             renderEntry={(entry, index) => {
               const entryDrag: BotSidebarEntryDrag | undefined = draggable
                 ? {
@@ -129,7 +134,7 @@ export function BotSidebarListed({
                 <BotSidebarBot
                   bot={entry.bot}
                   home={entry.home}
-                  isActive={activeWorkspaceId === folderWorkspaceKey(entry.home.id)}
+                  isActive={isActiveHome(entry.bot, entry.home.id)}
                   onOpen={onOpen}
                   drag={entryDrag}
                   beginRename={pendingRenameKey === entry.id}

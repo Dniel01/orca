@@ -162,6 +162,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const sendButton = editSession ? (
     <Button
       type="button"
+      variant="composer-primary"
       size="sm"
       aria-label={t('components.native-chat.queuedMessages.save', 'Save')}
       aria-describedby={saveReason ? saveReasonId : undefined}
@@ -183,6 +184,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       aria-label={sendBlockedReason ?? t('components.native-chat.composer.send', 'Send')}
       disabled={sendDisabled}
       onClick={handleSend}
+      variant="composer-primary"
     >
       {sendPending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
     </NativeChatComposerPrimaryButton>
@@ -198,7 +200,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       }
       disabled={isStopping}
       onClick={() => onStop?.()}
-      variant="secondary"
+      variant="composer-secondary"
     >
       <Square className="size-3.5 fill-current" />
     </NativeChatComposerPrimaryButton>
@@ -235,6 +237,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           surface={sessionOptionsSurface}
           snapshot={sessionOptionsSnapshot}
           {...(agent ? { agent } : {})}
+          switchAgent={harnessSwitch?.pendingSwitch?.agent}
         />
       )
     },

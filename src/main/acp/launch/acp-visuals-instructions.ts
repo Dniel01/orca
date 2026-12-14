@@ -5,7 +5,10 @@ import { botToolsOffInstruction } from '../../bots/bot-launch-tools'
 import type { ReadOnlySessionMode } from '../../bots/bot-look-around-policy'
 import type { StructuredAgentSessionLogger } from '../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import {
+  LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
+  NATIVE_CHAT_SCRATCH_DIR_ENV,
   nativeChatVisualsSection,
+  withNativeChatVisualsEnv,
   type NativeChatVisualsLaunch
 } from '../../native-chat/conversation-files/native-chat-visuals-delivery'
 import type { AcpLaunchSpec } from './acp-launch-contract'
@@ -16,9 +19,73 @@ export function standingInstructionsByChannel(spec: AcpLaunchSpec): boolean {
   return spec.instructions !== undefined && !spec.instructionsInWorkspace
 }
 
+/** Whether a launch may prepare inline visuals; guards read-only/tool-free in depth beside composition. */
+export function canLoadAcpVisuals(
+  spec: AcpLaunchSpec,
+  basis: { readOnly: ReadOnlySessionMode | null; toolFree: boolean }
+): boolean {
+  return (
+    !basis.readOnly && !basis.toolFree && (Boolean(spec.skillRoots) || visualsByInstructions(spec))
+  )
+}
+
+export type AcpVisualsLaunchFields = AcpInstructionsLaunchFields & {
+  /** Per-chat directories granted to the session (such as the inline visuals scratch folder). */
+  additionalDirectories?: readonly string[]
+}
+
+/** Bundles instruction/visual launch fields, per-chat CLI `--add-dir` paths, and visuals env hooks. */
+export function acpVisualsLaunch(
+  spec: Pick<AcpLaunchSpec, 'sharedServer'>,
+  instructions: AcpInstructionsLaunch | null,
+  visuals: NativeChatVisualsLaunch | null
+): {
+  cliDirs?: readonly string[]
+  fields: AcpVisualsLaunchFields
+  applyEnv: (env: Record<string, string>) => Record<string, string>
+  envToDelete: readonly string[]
+} {
+  const dirs = visuals ? [visuals.folder] : undefined
+  return {
+    // Shared servers serve multiple chats, so per-chat folders travel per session over ACP.
+    ...(!spec.sharedServer && dirs ? { cliDirs: dirs } : {}),
+    fields: {
+      ...acpInstructionsLaunchFields(instructions),
+      ...(dirs ? { additionalDirectories: dirs } : {})
+    },
+    applyEnv: (env) => withNativeChatVisualsEnv(env, visuals),
+    // An inherited scratch directory belongs to a different chat.
+    envToDelete: [
+      ...(visuals ? [] : [NATIVE_CHAT_SCRATCH_DIR_ENV]),
+      LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV
+    ]
+  }
+}
+
 /** Whether the visuals skill may reach this agent through its standing instructions. */
 export function visualsByInstructions(spec: AcpLaunchSpec): boolean {
   return standingInstructionsByChannel(spec)
+}
+
+function optionalAroundSessionOpen(
+  agent: AcpLaunchSpec['agent'],
+  sessionId: string,
+  place: NonNullable<AcpInstructionsLaunch['aroundSessionOpen']>,
+  logger?: StructuredAgentSessionLogger
+): NonNullable<AcpInstructionsLaunch['aroundSessionOpen']> {
+  return async (cwd) => {
+    try {
+      return await place(cwd)
+    } catch (error) {
+      logger?.warn(`${agent} cannot place the visuals instructions; the chat has no visuals`, {
+        scope: 'nativeChatVisuals.acp',
+        sessionId,
+        cwd,
+        error
+      })
+      return async () => undefined
+    }
+  }
 }
 
 export type AcpInstructionsLaunchFields = Pick<
@@ -72,14 +139,30 @@ function joinInstructionText(...parts: (string | null | undefined)[]): string | 
 function withOptionalSessionMeta(
   launch: AcpInstructionsLaunch | null,
   hadOwnInstructions: boolean,
-  resumeSessionMeta?: Record<string, unknown>
+  resumeSessionMeta?: Record<string, unknown>,
+  placement?: {
+    agent: AcpLaunchSpec['agent']
+    sessionId: string
+    logger?: StructuredAgentSessionLogger
+  }
 ): AcpInstructionsLaunch | null {
   if (!launch) {
     return null
   }
+  // Without the chat's own instructions, failing to place the optional sections must not stop it.
+  const aroundSessionOpen =
+    !hadOwnInstructions && placement && launch.aroundSessionOpen
+      ? optionalAroundSessionOpen(
+          placement.agent,
+          placement.sessionId,
+          launch.aroundSessionOpen,
+          placement.logger
+        )
+      : undefined
   return {
     ...launch,
     ...(!hadOwnInstructions ? { sessionMetaOptional: true as const } : {}),
+    ...(aroundSessionOpen ? { aroundSessionOpen } : {}),
     ...(resumeSessionMeta ? { resumeSessionMeta } : {})
   }
 }
@@ -108,6 +191,7 @@ export async function acpInstructionsWithVisuals(
       ? spec.instructions?.resumeVisualsMeta?.(unloadedVisuals.folder)
       : undefined
   const hadOwn = input.own !== null
+  const placement = { agent: spec.agent, sessionId: input.sessionId, logger: deps.logger }
   const core = joinInstructionText(
     input.own,
     input.toolsOff && botToolsOffInstruction(input.toolsOff)
@@ -126,7 +210,7 @@ export async function acpInstructionsWithVisuals(
     try {
       const launch = await deliver(withRouting)
       return {
-        launch: withOptionalSessionMeta(launch, hadOwn, resumeSessionMeta),
+        launch: withOptionalSessionMeta(launch, hadOwn, resumeSessionMeta, placement),
         visuals: !!visualsSection
       }
     } catch (error) {
@@ -144,7 +228,7 @@ export async function acpInstructionsWithVisuals(
         try {
           const launch = await deliver(withoutRouting)
           return {
-            launch: withOptionalSessionMeta(launch, hadOwn, resumeSessionMeta),
+            launch: withOptionalSessionMeta(launch, hadOwn, resumeSessionMeta, placement),
             visuals: !!visualsSection
           }
         } catch (visualsError) {

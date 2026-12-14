@@ -27,18 +27,21 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   linkedDispatchRefs: 'none',
   workingDispatchItemUids: 'none',
   list: 'none',
+  chatsHoldingItems: 'none',
   openInChats: 'none',
   needsYou: 'none',
   markFacts: 'none',
   viewRows: 'none',
   showRows: 'none',
   closes: 'none',
+  nextWaitingCheckBackAt: 'none',
   usageLimitWaitUids: 'none',
   ownerCommentByRequest: 'none',
   latestEventId: 'none',
   owedMail: 'none',
   owedCommentAttachmentUploads: 'none',
   prWatchByPr: 'none',
+  prWatchOpenInChats: 'none',
   // Writes outside the items table: PR watches, and the mail flag on events.
   prWatchArm: 'none',
   prWatchUpdate: 'none',
@@ -59,8 +62,10 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   add: 'add',
   ownerStatus: 'ownerStatus',
   ownerSnooze: 'ownerSnooze',
-  // Writes to whichever items link an automation: not known until the worker reads them.
-  waitEnded: 'all'
+  // Writes to whichever items link an automation or wait past 3 days: not known until the worker reads them.
+  waitEnded: 'all',
+  waitingCheckBacks: 'all',
+  forgetBot: 'all'
 }
 
 /** Fixed, so the guard holds no entry per item or bot: two items sharing a slot only cost a prune a retry. */

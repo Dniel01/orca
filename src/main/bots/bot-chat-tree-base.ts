@@ -1,4 +1,5 @@
 // What a bot's chats tree is built from on its host, apart from live status, tabs and read state: the
+/* eslint-disable max-lines -- Why: NeXus keeps the user-given chat name beside the upstream chat projection so both read as one row builder. */
 // chats its records name and the Dispatches they started. The index keeps one per bot between reads;
 // a full build from every record is the same function, and the index's oracle.
 import { teammateHomeTitlesBySession } from '../runtime/agent-session/records/agent-session-record-home-names'
@@ -241,8 +242,10 @@ export function buildBotChatBase(
     }
   }
   for (const link of inputs.links) {
-    // Discord has no mark of its own; its threads show as side chats.
-    const origin: BotChatOrigin = link.source === 'discord' ? 'side' : link.source
+    const origin: BotChatOrigin =
+      link.source === 'slack' || link.source === 'github' || link.source === 'linear'
+        ? link.source
+        : 'side'
     originBySessionId.set(rootOf(link.sessionId), {
       origin,
       ...(link.place ? { label: link.place } : {}),
