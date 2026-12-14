@@ -6,6 +6,7 @@ import { addAdditionalValidWorkspaceKeys } from '@/lib/workspace/persistence/wor
 import { buildValidWorktreeIdsForSessionHydration } from '../../../../../../shared/worktree/catalog/degraded-repo-worktree-validity'
 import { destroyWorkspaceWebviews } from '../cleanup/browser-webview-cleanup'
 import { projectHydratedBrowserSession } from './browser-hydration-state'
+import { isDockedBrowserTab } from '../docking/right-sidebar-browser-dock'
 import { ensureBrowserClientHostsForRestoredPages } from '@/runtime/browser/client-hosting/restored-client-hosted-browser-host-attach'
 
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
@@ -80,6 +81,10 @@ export function createBrowserHydrationActions(
           continue
         }
         for (const bt of browserTabs) {
+          // NeXus: a right-sidebar tab never gets a center tab.
+          if (isDockedBrowserTab(bt)) {
+            continue
+          }
           const exists = (state.unifiedTabsByWorktree[worktreeId] ?? []).some(
             (t) => t.contentType === 'browser' && t.entityId === bt.id
           )

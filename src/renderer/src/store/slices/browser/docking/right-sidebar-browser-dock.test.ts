@@ -156,6 +156,42 @@ describe('every way of opening a page lands in the sidebar', () => {
     expect(resolveActiveDockedBrowserTabId(state, WT)).toBe(tab.id)
   })
 
+  it('restoring a saved session gives no center tab to a page that moved to the sidebar', () => {
+    useAppStore.setState({
+      worktreesByRepo: {
+        'repo-1': [makeWorktree({ id: WT, repoId: 'repo-1', path: `/repo/${WT}` })]
+      }
+    })
+    useAppStore.getState().hydrateBrowserSession({
+      activeRepoId: null,
+      activeWorktreeId: WT,
+      activeTabId: null,
+      tabsByWorktree: {},
+      terminalLayoutsByTabId: {},
+      browserTabsByWorktree: {
+        [WT]: [
+          {
+            id: 'saved-page',
+            worktreeId: WT,
+            url: 'https://example.test/',
+            title: 'Saved',
+            loading: false,
+            faviconUrl: null,
+            canGoBack: false,
+            canGoForward: false,
+            loadError: null,
+            createdAt: 1
+          }
+        ]
+      }
+    })
+    const state = useAppStore.getState()
+    expect(dockedBrowserTabsOf(state.browserTabsByWorktree[WT]).map((t) => t.id)).toEqual([
+      'saved-page'
+    ])
+    expect(centerBrowserTabs(WT)).toBe(0)
+  })
+
   it('drops a saved center entry for a tab that moved to the sidebar', () => {
     const tab = useAppStore
       .getState()
