@@ -139,9 +139,10 @@ export class BotController {
   async roster(): Promise<BotRosterEntry[]> {
     const soul = (bot: Bot) =>
       this.deps.filesystem.readText(join(botHomeFolder(bot, this.deps.botsRoot()), 'SOUL.md'))
+    const bots = this.list()
     return Promise.all(
-      this.list().map(async (bot) => ({
-        ...botRosterFields(bot),
+      bots.map(async (bot) => ({
+        ...botRosterFields(bot, bots),
         specialty: soulSpecialty(await soul(bot))
       }))
     )

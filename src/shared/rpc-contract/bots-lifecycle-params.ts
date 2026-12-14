@@ -152,6 +152,10 @@ export const BotUpdate = lazyZodSchema(() =>
         avatarOutfit: BotStoredOutfitSchema.nullable().optional(),
         paused: z.boolean().optional(),
         sidebarOrder: z.number().int().nonnegative().optional(),
+        /** NeXus team: leads a team; the lead it works under (null: none); hidden from the list. */
+        teamLead: z.boolean().optional(),
+        teamLeadId: z.string().min(1).nullable().optional(),
+        hiddenInList: z.boolean().optional(),
         /** null clears the override. */
         permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).nullable().optional(),
         /** null clears it; a new agent without one clears it too, since it belongs to the old agent. */

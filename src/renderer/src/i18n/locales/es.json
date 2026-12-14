@@ -29232,7 +29232,8 @@
       "sortSmartDescription": "Primero los bots que te necesitan, luego los de actividad más reciente.",
       "hidePaused": "Ocultar bots en pausa",
       "hideSleepingWorkers": "Ocultar trabajadores inactivos",
-      "hideSleepingWorkersAria": "Ocultar los espacios de trabajo de trabajadores de un bot que no tienen nada en ejecución"
+      "hideSleepingWorkersAria": "Ocultar los espacios de trabajo de trabajadores de un bot que no tienen nada en ejecución",
+      "showHidden": "Mostrar bots ocultos"
     },
     "new": {
       "agentClaude": "Claude Code",
@@ -29656,7 +29657,15 @@
       "waitingForUntil": "Esperando {{label}} · hasta {{time}}",
       "connecting": "Conectando…",
       "share": "Compartir…",
-      "permissionNeeded": "Se necesita permiso"
+      "permissionNeeded": "Se necesita permiso",
+      "showInList": "Mostrar en la lista",
+      "hideFromList": "Ocultar de la lista",
+      "unmakeLead": "Dejar de ser jefe de equipo",
+      "makeLead": "Nombrar jefe de equipo",
+      "team": "Equipo",
+      "teamCurrent": "actual",
+      "teamNone": "Sin equipo",
+      "teamLeadMark": "Jefe de equipo"
     },
     "items": {
       "view": {

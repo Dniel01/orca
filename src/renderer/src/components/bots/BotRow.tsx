@@ -1,5 +1,5 @@
 import React, { useEffect, useId } from 'react'
-import { ChevronDown, Server } from 'lucide-react'
+import { ChevronDown, Server, Crown } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotHome, openBotHomeTab, updateBot } from '@/lib/bot-catalog'
@@ -109,7 +109,21 @@ export function BotRow({
       <BotSidebarRow
         avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
         name={bot.name}
-        nameMark={shareLine ? <BotShareMark line={shareLine} /> : null}
+        nameMark={
+          shareLine || bot.teamLead ? (
+            <>
+              {bot.teamLead ? (
+                <Crown
+                  aria-label={t('bots.row.teamLeadMark', 'Team lead')}
+                  className="size-3 shrink-0 text-amber-500"
+                >
+                  <title>{t('bots.row.teamLeadMark', 'Team lead')}</title>
+                </Crown>
+              ) : null}
+              {shareLine ? <BotShareMark line={shareLine} /> : null}
+            </>
+          ) : null
+        }
         workspaceId={workspaceId}
         hostId={bot.hostId}
         status={offline ? null : status}

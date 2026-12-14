@@ -29755,7 +29755,15 @@
       "settings": "Configurações do bot…",
       "connecting": "Conectando…",
       "share": "Compartilhar…",
-      "permissionNeeded": "Permissão necessária"
+      "permissionNeeded": "Permissão necessária",
+      "showInList": "Show in the list",
+      "hideFromList": "Hide from the list",
+      "unmakeLead": "Stop leading a team",
+      "makeLead": "Make team lead",
+      "team": "Team",
+      "teamCurrent": "current",
+      "teamNone": "No team",
+      "teamLeadMark": "Team lead"
     },
     "items": {
       "view": {
@@ -31846,7 +31854,8 @@
       "sortSmartDescription": "Bots que precisam de você, depois atividade mais recente.",
       "hidePaused": "Ocultar bots pausados",
       "hideSleepingWorkers": "Ocultar workers inativos",
-      "hideSleepingWorkersAria": "Ocultar os espaços de trabalho de workers de um bot que não têm nada em execução"
+      "hideSleepingWorkersAria": "Ocultar os espaços de trabalho de workers de um bot que não têm nada em execução",
+      "showHidden": "Show hidden bots"
     },
     "handToBot": {
       "cantMove": "Não é possível mover {{name}} para {{bot}} daqui.",

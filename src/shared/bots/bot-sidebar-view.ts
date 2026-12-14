@@ -28,6 +28,8 @@ export type BotSidebarView = {
   /** A bot's worker lines with nothing running drop off, as the projects' Hide sleeping. */
   hideSleepingWorkers: boolean
   listBy?: BotSidebarListBy
+  /** NeXus: bots their owner hid from the list show again. Absent is off. */
+  showHiddenBots?: boolean
 }
 
 export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
@@ -49,6 +51,7 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
     hideSleepingBots: saved.hideSleepingBots === true,
     hideSharedBots: saved.hideSharedBots === true,
     hideSleepingWorkers: saved.hideSleepingWorkers === true,
+    ...(saved.showHiddenBots === true ? { showHiddenBots: true } : {}),
     ...(saved.listBy === 'folders' || saved.listBy === 'conversations' || saved.listBy === 'bots'
       ? { listBy: saved.listBy }
       : {})
@@ -78,7 +81,10 @@ export function withoutSharedBots<E extends { kind: 'bot' | 'group' }>(
 }
 
 type ArrangedEntry =
-  | { kind: 'bot'; bot: { name: string; paused: boolean; createdAt?: unknown } }
+  | {
+      kind: 'bot'
+      bot: { name: string; paused: boolean; createdAt?: unknown; hiddenInList?: boolean }
+    }
   | { kind: 'group'; group: { name: string; createdAt?: unknown } }
 
 export type BotSidebarEntryActivity = {
@@ -115,7 +121,8 @@ export function arrangeBotSidebarEntries<E extends ArrangedEntry>(
   const shown = entries.filter(
     (entry) =>
       entry.kind !== 'bot' ||
-      ((!view.hidePausedBots || !entry.bot.paused) &&
+      ((view.showHiddenBots === true || entry.bot.hiddenInList !== true) &&
+        (!view.hidePausedBots || !entry.bot.paused) &&
         (!view.hideSleepingBots || !activity(entry).asleep))
   )
   if (view.sortBy === 'manual') {

@@ -6,6 +6,7 @@ import type { OrchestrationDb } from '../../../../orchestration/db/orchestration
 import type { BotRequestOutcome } from '../../../../orchestration/db/bot-requests/bot-request-outcomes'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { answeredOnCard, botRequestUnansweredText } from '../../../../../bots/bot-request-view'
+import { botRequestReportText } from '../../../../../bots/bot-request-report-text'
 import {
   botRequestNotStartedText,
   type BotRequestNotStarted
@@ -77,6 +78,28 @@ export function tellSender(
         why === 'ended' &&
         record.purpose === 'handoff' &&
         (Boolean(record.group) || answeredOnCard(record))
+    }) !== 'unverified'
+  )
+}
+
+/** NeXus: tells a handoff's sender, at once, how it ended, with the bot's own closing report. It
+ *  always wakes the sender (never only the owner's card), so whoever asked can carry on. */
+export function tellSenderReport(
+  runtime: OrcaRuntimeService,
+  db: OrchestrationDb,
+  request: MessageRow,
+  report: string
+): boolean {
+  const record = botRequestRecord(db, request.id)
+  if (!record || !awaitsAnswer(record.purpose)) {
+    return true
+  }
+  return (
+    deliverNotice(runtime, db, request, {
+      body: botRequestReportText(record, report),
+      settled: () => {},
+      claim: () => db.recordBotAnswer(request.id) !== null,
+      ends: true
     }) !== 'unverified'
   )
 }

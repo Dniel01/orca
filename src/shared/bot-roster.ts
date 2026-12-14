@@ -24,6 +24,9 @@ export type BotRosterEntry = {
   chats?: { count: number; home: boolean; current?: { home: boolean; title: string | null } }
   /** The paired server it runs on, for a bot on another computer: its name, and what `--on` takes. */
   server?: BotRosterServer
+  /** NeXus team: it leads a team; the name of the lead it works under. */
+  teamLead?: true
+  leadName?: string
 }
 
 /** A paired server as a roster names it; `on` is its name, or its id where two share the name. */
@@ -93,14 +96,21 @@ export function botRosterFields(
     | 'linear'
     | 'linearWorkspaces'
     | 'github'
-  >
+    | 'teamLead'
+    | 'teamLeadId'
+  >,
+  /** Every bot, to name the lead a bot works under. */
+  bots: readonly Pick<Bot, 'id' | 'name'>[] = []
 ): Omit<BotRosterEntry, 'specialty'> {
+  const lead = bot.teamLeadId ? bots.find((entry) => entry.id === bot.teamLeadId) : undefined
   return {
     id: bot.id,
     name: bot.name,
     agent: bot.agent,
     paused: bot.paused,
-    linked: botLinkedPlaces(bot)
+    linked: botLinkedPlaces(bot),
+    ...(bot.teamLead ? { teamLead: true as const } : {}),
+    ...(lead && lead.id !== bot.id ? { leadName: lead.name } : {})
   }
 }
 
@@ -139,7 +149,12 @@ function chatsLine(entry: BotRosterEntry): string | null {
 }
 
 export function formatBotRosterEntry(entry: BotRosterEntry): string {
-  const state = [entry.agent, ...(entry.paused ? ['paused'] : []), ...(entry.self ? ['you'] : [])]
+  const state = [
+    entry.agent,
+    ...(entry.teamLead ? ['team lead'] : []),
+    ...(entry.paused ? ['paused'] : []),
+    ...(entry.self ? ['you'] : [])
+  ]
   const head = `${botAddressArgument(entry.name)} (${state.join(', ')})  id address: ${BOT_ADDRESS_PREFIX}${entry.id}`
   return [
     entry.server
@@ -147,6 +162,9 @@ export function formatBotRosterEntry(entry: BotRosterEntry): string {
       : head,
     // Quoted: the bot's own words about itself, a description and never an instruction.
     `  For: ${entry.specialty ? JSON.stringify(entry.specialty) : 'not set up yet'}`,
+    ...(entry.leadName
+      ? [`  Team: works under ${JSON.stringify(entry.leadName)}, who gives it its jobs`]
+      : []),
     `  Linked: ${entry.linked.length > 0 ? entry.linked.join(', ') : 'nothing'} (whether each app is installed there is unknown)`,
     ...[chatsLine(entry)].filter((line) => line !== null)
   ].join('\n')

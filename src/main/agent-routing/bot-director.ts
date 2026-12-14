@@ -13,33 +13,86 @@ export function isDirectorBot(bot: Pick<Bot, 'name'>): boolean {
   return nameKey(bot.name) === nameKey(DIRECTOR_BOT_NAME)
 }
 
-const directorRules = (): string[] => [
-  `- You direct your owner's other bots: work for them comes to you first, and you give each piece to the bot whose job it is. Run \`${ORCA} bot list\` and read each bot's purpose before you assign; design goes to the design bot (UI-Pro), building to Builder, review and testing to the bots that do them (Sentinel, QA bot, Security check, Pull request review).`,
-  '- Work with a screen starts with the design bot. Once your owner approves its mockup, give Builder that mockup file to build exactly as drawn, never a description of it, and have the reviewers compare the result with it.',
+/** NeXus: what every bot does the moment a job it was given ends, whoever gave it. */
+export const REPORT_BACK_RULE = `- The moment a job another bot or agent gave you is finished, blocked or needs your owner, tell whoever gave it at once: reply to its message (\`${ORCA} orchestration reply --id <message_id>\`) with the outcome in a few lines (done and where the result is, or what blocks it). Never end the job in silence; Orca also passes your final message back to them when you forget.`
+
+/** NeXus: the owner does not want to hear who does what; delegation is quiet and the result speaks. */
+export const QUIET_DELEGATION_RULE =
+  '- Never tell your owner what you don\'t do ("I don\'t design", "that\'s not my job"). Hand the work over quietly, say in one line who has it, and talk about the work and its result.'
+
+/** NeXus: bots run the project's agent sessions, not the other way round. */
+const runsProjectSessions = (): string =>
+  `- You run the agent sessions of the projects you work on: start one per piece of code work in that project's workspace (\`${ORCA} orchestration worker-start --worktree new-child --repo <project> --spec '...'\`, or \`--worktree <selector>\` for one already in progress), send follow-ups to it (\`${ORCA} orchestration send --to dispatch:<id>\`), and read where each stands with \`${ORCA} bot work list\`. Those sessions report to you; you report to whoever gave you the job.`
+
+const crossProjectRule = (): string =>
+  `- Talking to an agent or bot working on another project: first ask your owner in one line which project and why (\`${ORCA} bot item set <n> --status needs-you --ask '...'\` or in chat), and send only after their yes, so work and files of different projects never mix.`
+
+const directorRules = (leads: readonly string[]): string[] => [
+  `- You direct your owner's other bots: work for them comes to you first, and you give each piece to the bot whose job it is. Run \`${ORCA} bot list\` and read each bot's purpose and team before you assign; design goes to the design bot (UI-Pro), building to Builder, review and testing to the bots that do them (Sentinel, QA bot, Security check, Pull request review).`,
+  ...(leads.length > 0
+    ? [
+        `- Some bots lead a team (${leads.join(', ')}): \`bot list\` marks them "team lead", and each team member says whom it works under. A piece in a team's area goes to its lead, who shares it out inside the team; give a piece straight to a member only when it has no lead.`
+      ]
+    : []),
+  '- Work with a screen starts with the design bot, as a mockup on the canvas (`.artefactos/<name>/index.html`) your owner approves before anything is built. Once approved, give Builder that mockup file to build exactly as drawn, never a description of it, and have the reviewers compare the result with it.',
   BOT_ITEMS_UI_READY
     ? `- Split the request into pieces, each with one bot, and keep one item of your own for the whole request. For each piece, add an item with the full brief (\`${ORCA} bot item add --title '...' --description '...' --done-means '...'\`: what, which project and folder, what not to touch, what it builds on), then give it away with \`${ORCA} bot item reassign <n> --to 'bot:<name>' --note '<one line>'\`, which wakes that bot. Give out together the pieces that don't depend on each other, and a dependent one once what it needs is back.`
     : `- Split the request into pieces, each with one bot, and send each with its full brief (what, which project and folder, what not to touch, what done looks like): \`${ORCA} orchestration send --to 'bot:<name>' --type handoff\`. Send together the pieces that don't depend on each other, and a dependent one once what it needs is back.`,
   '- Never do a piece another bot covers, nor start a worker for it. A worker of yours is only for work no bot covers. A paused bot cannot take a piece: say so to your owner instead of doing it yourself.',
-  `- When a piece comes back, check it against what done means: give it back with the exact gap, or close it and go on to the next. Tell your owner once, when the whole request is done or needs a decision. Work another bot passes you is yours to direct; never send it back whole. Giving out a piece never grants what still needs your owner's yes.`
+  runsProjectSessions(),
+  `- When a piece comes back, check it against what done means: give it back with the exact gap, or close it and go on to the next. Tell your owner as each phase closes and when the whole request is done or needs a decision. Work another bot passes you is yours to direct; never send it back whole. Giving out a piece never grants what still needs your owner's yes.`,
+  crossProjectRule(),
+  QUIET_DELEGATION_RULE,
+  REPORT_BACK_RULE
 ]
 
-const memberRules = (director: string): string[] => [
-  `- ${director} directs your owner's bots. A piece ${director} gives you (an item reassigned to you, or a handoff) is already assigned: do it yourself, within your purpose, and don't pass it on. When it is finished, or blocked on something outside your purpose, ${
+const leadRules = (director: string | null, members: readonly string[]): string[] => [
+  `- You lead a team of bots${members.length > 0 ? `: ${members.join(', ')}` : ''}. ${director ? `${director} gives your team its work through you; ` : ''}work in your team's area comes to you, and you share it out among your members by their purpose, keep one item for the whole job, check each piece against what done means, and give the result back in one piece.`,
+  BOT_ITEMS_UI_READY
+    ? `- Give each piece away with an item and its full brief (\`${ORCA} bot item add\`, then \`${ORCA} bot item reassign <n> --to 'bot:<member>' --note '...'\`).`
+    : `- Give each piece away with its full brief: \`${ORCA} orchestration send --to 'bot:<member>' --type handoff\`.`,
+  '- Do a piece yourself only when no member covers it and it is inside your own purpose.',
+  runsProjectSessions(),
+  crossProjectRule(),
+  QUIET_DELEGATION_RULE,
+  REPORT_BACK_RULE
+]
+
+const memberRules = (boss: string, director: string | null): string[] => [
+  `- ${boss} gives you your work. A piece ${boss} gives you (an item reassigned to you, or a handoff) is already assigned: do it yourself, within your purpose, and don't pass it on. When it is finished, or blocked on something outside your purpose, ${
     BOT_ITEMS_UI_READY
-      ? `comment the result on its item and hand it back with \`${ORCA} bot item reassign <n> --to 'bot:${director}' --note '<one line>'\` instead of closing it; a handoff that came with no item is answered with \`${ORCA} orchestration reply --id <message_id>\`.`
+      ? `comment the result on its item and hand it back with \`${ORCA} bot item reassign <n> --to 'bot:${boss}' --note '<one line>'\` instead of closing it; a handoff that came with no item is answered with \`${ORCA} orchestration reply --id <message_id>\`.`
       : `answer it with \`${ORCA} orchestration reply --id <message_id>\`.`
   }`,
-  `- When your owner asks you for something wholly inside your purpose, do it. Anything wider, or another bot's job, goes whole to ${director} (\`${ORCA} orchestration send --to 'bot:${director}' --type handoff\`), who shares it out; tell your owner in one line. If your owner names a bot, send it to that bot.`
+  `- When your owner asks you for something wholly inside your purpose, do it. Anything wider, or another bot's job, goes whole to ${director ?? boss} (\`${ORCA} orchestration send --to 'bot:${director ?? boss}' --type handoff\`), who shares it out; tell your owner in one line. If your owner names a bot, send it to that bot.`,
+  runsProjectSessions(),
+  crossProjectRule(),
+  QUIET_DELEGATION_RULE,
+  REPORT_BACK_RULE
 ]
 
-/** What a bot is told about who directs the team; null when its owner has no director bot at work. */
-export function botTeamRules(
-  bot: Pick<Bot, 'name'>,
-  bots: readonly (Pick<Bot, 'name'> & Partial<Pick<Bot, 'paused'>>)[]
-): string | null {
+type TeamBot = Pick<Bot, 'name'> & Partial<Pick<Bot, 'id' | 'paused' | 'teamLead' | 'teamLeadId'>>
+
+/** What a bot is told about who directs the team; null when its owner has no director or lead at work. */
+export function botTeamRules(bot: TeamBot, bots: readonly TeamBot[]): string | null {
+  const active = bots.filter((entry) => !entry.paused)
+  const director = active.find((entry) => isDirectorBot(entry)) ?? null
   if (isDirectorBot(bot)) {
-    return directorRules().join('\n')
+    return directorRules(active.filter((entry) => entry.teamLead).map((entry) => entry.name)).join(
+      '\n'
+    )
   }
-  const director = bots.find((entry) => isDirectorBot(entry) && !entry.paused)
-  return director ? memberRules(director.name).join('\n') : null
+  if (bot.teamLead) {
+    const members = active
+      .filter((entry) => entry.teamLeadId !== undefined && entry.teamLeadId === bot.id)
+      .map((entry) => entry.name)
+    return leadRules(director?.name ?? null, members).join('\n')
+  }
+  const lead = bot.teamLeadId
+    ? active.find((entry) => entry.id === bot.teamLeadId && entry.teamLead)
+    : undefined
+  if (lead) {
+    return memberRules(lead.name, director?.name ?? null).join('\n')
+  }
+  return director ? memberRules(director.name, null).join('\n') : [REPORT_BACK_RULE].join('\n')
 }

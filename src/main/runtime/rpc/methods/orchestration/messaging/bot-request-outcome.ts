@@ -16,7 +16,13 @@ import { runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
 import { awaitsAnswer } from '../../../../../bots/bot-request-policy'
 import { readBotTurn } from './bot-recipient'
 import { botRequestRecord } from './bot-request-record'
-import { ensureSenderRecords, tellSender, tellSenderNotStarted } from './bot-request-sender-notice'
+import {
+  ensureSenderRecords,
+  tellSender,
+  tellSenderNotStarted,
+  tellSenderReport
+} from './bot-request-sender-notice'
+import { turnReport } from './bot-request-turn-report'
 import { noteBotQuestionFailure } from './bot-question-notices'
 import { runLifecycleWriteTransaction } from '../../../../orchestration/db/lifecycle-write-transaction-runner'
 import {
@@ -254,8 +260,9 @@ async function settleBotRequests(
     return
   }
   const db = runtime.getOrchestrationDb()
+  const reads = await (await requireStructuredHost(runtime)).journalReads(sessionId)
   const requestIds = await botRequestsTurnAnswered(
-    await (await requireStructuredHost(runtime)).journalReads(sessionId),
+    reads,
     turnId,
     (messageId) => db.getBotRequest(messageId) !== undefined,
     { reportFallback: !refusedSend }
@@ -273,9 +280,16 @@ async function settleBotRequests(
     .some((id) => ACTIVE_DISPATCH.has(db.getDispatchContextById(id)?.status ?? ''))
   const messages = working ? [] : open.map((id) => db.getMessageById(id))
   await ensureSenderRecords(runtime, messages)
+  // NeXus: a bot that ends its turn on a handoff without replying still reports back. Its final
+  // message is the status, sent to whoever asked at once, so no request ends in silence.
+  const report = why === 'ended' && messages.length > 0 ? await turnReport(reads, turnId) : ''
   for (const message of messages) {
     if (message) {
-      tellSender(runtime, db, message, 'unanswered', why, reason)
+      if (report) {
+        tellSenderReport(runtime, db, message, report)
+      } else {
+        tellSender(runtime, db, message, 'unanswered', why, reason)
+      }
     }
   }
 }

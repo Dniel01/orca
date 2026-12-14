@@ -199,6 +199,12 @@ export const BotSchema = lazyZodSchema(() =>
     projectSecretGrants: z.array(z.string().min(1).max(128)).max(100).optional().catch([]),
     /** Its place in the sidebar's Bots list, set by a drag; a bot without one follows the placed bots. */
     sidebarOrder: z.number().int().nonnegative().optional(),
+    /** NeXus: this bot leads a team of bots; absent is not. Older hosts drop it. */
+    teamLead: z.boolean().optional().catch(undefined),
+    /** NeXus: the id of the team lead this bot works under; absent or null, none. */
+    teamLeadId: z.string().min(1).nullable().optional().catch(undefined),
+    /** NeXus: kept out of the sidebar's Bots list until its owner shows hidden bots. */
+    hiddenInList: z.boolean().optional().catch(undefined),
     /** The bot's Chat, its one ongoing conversation; null until first opened. */
     chatSessionId: z.string().min(1).nullable().default(null),
     /** Look around, once changed; absent is on with the defaults. Older hosts drop it. */

@@ -29361,7 +29361,15 @@
       "disconnected": "Disconnected",
       "connecting": "Connecting…",
       "runsOn": "Runs on {{host}}",
-      "permissionNeeded": "Permission needed"
+      "permissionNeeded": "Permission needed",
+      "showInList": "Show in the list",
+      "hideFromList": "Hide from the list",
+      "unmakeLead": "Stop leading a team",
+      "makeLead": "Make team lead",
+      "team": "Team",
+      "teamCurrent": "current",
+      "teamNone": "No team",
+      "teamLeadMark": "Team lead"
     },
     "new": {
       "agentClaude": "Claude Code",
@@ -31522,7 +31530,8 @@
       "listConversations": "Conversations",
       "listBotsDescription": "Each bot on its own row.",
       "listFoldersDescription": "Classify bots by what they do.",
-      "listConversationsDescription": "Rooms where several bots talk."
+      "listConversationsDescription": "Rooms where several bots talk.",
+      "showHidden": "Show hidden bots"
     },
     "share": {
       "shareBot": "Share bot…",

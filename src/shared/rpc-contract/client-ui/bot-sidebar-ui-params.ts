@@ -8,6 +8,7 @@ export const BotSidebarViewField = lazyZodSchema(() =>
       sortBy: z.enum(['manual', 'smart', 'recent', 'name']),
       hidePausedBots: z.boolean(),
       hideSleepingWorkers: z.boolean(),
+      showHiddenBots: z.boolean().optional(),
       listBy: z.enum(['bots', 'folders', 'conversations']).optional()
     })
     .optional()
