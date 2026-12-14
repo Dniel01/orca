@@ -50,6 +50,22 @@
       ]
     },
     {
+      "name": "nexus-guia",
+      "sourcePath": "skills/nexus-guia",
+      "packageDigest": "1971f18e096d4541171af2eb3fad73613677a68103a778c6902a353475856308",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3657,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "74e7582bdc58b2de2bf6f3fbdb7d023ef326bdf23980048485293e8d302e725a",
+          "textNormalizedSha256": "74e7582bdc58b2de2bf6f3fbdb7d023ef326bdf23980048485293e8d302e725a",
+          "identitySha256": "74e7582bdc58b2de2bf6f3fbdb7d023ef326bdf23980048485293e8d302e725a"
+        }
+      ]
+    },
+    {
       "name": "orca-cli",
       "sourcePath": "skills/orca-cli",
       "packageDigest": "4df0d371e72223a64ba548dbc9acc54e9c25e67d4b209a0ae331efa0d0640058",

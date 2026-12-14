@@ -235,6 +235,7 @@ export function renderTabBarSurface(
             style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
             title={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
             aria-label={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
+            data-guide-id="top-new-tab"
             data-contextual-tour-target="tab-create-menu"
             onPointerEnter={LazyTabBarNewTabMenuContent.preload}
             onFocus={LazyTabBarNewTabMenuContent.preload}

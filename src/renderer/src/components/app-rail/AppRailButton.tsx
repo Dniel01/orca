@@ -57,6 +57,7 @@ export function AppRailButton({
       type="button"
       {...props}
       {...{ [APP_RAIL_ITEM_ATTRIBUTE]: itemId }}
+      data-guide-id={`rail-${itemId}`}
       tabIndex={tabStop ? 0 : -1}
       aria-label={label}
       aria-current={activePage ? 'page' : undefined}

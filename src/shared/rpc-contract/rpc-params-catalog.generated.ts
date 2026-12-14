@@ -653,6 +653,7 @@ import {
   GmailModifyParams,
   GmailSendParams
 } from './google-write-params'
+import { GuideListParams, GuideStepsParams } from './guide/guide-params'
 import {
   AgentCliAutoPlanParams,
   AgentCliAutoResultParams,
@@ -2063,6 +2064,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'google.signIn.start': GoogleSignInStartParams,
   'google.signIn.wait': GoogleSignInWaitParams,
   'google.status': GoogleStatusParams,
+  'guide.clear': null,
+  'guide.list': GuideListParams,
+  'guide.steps': GuideStepsParams,
   'host.declareAccount': DeclareOrcaAccountParamsSchema,
   'host.declareClient': OrcadDeclareClientParamsSchema,
   'host.gitBash.isAvailable': null,

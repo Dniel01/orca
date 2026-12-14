@@ -261,6 +261,21 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     y: '--y <n>                Viewport CSS pixel y coordinate (matches getBoundingClientRect())',
     button: '--button <btn>         Mouse button: left (default), right, or middle'
   },
+  'guide show': {
+    target:
+      '--target <id|label>    data-guide-id, aria-label/title, or the visible text of the control',
+    title: "--title <text>         Short heading in the balloon (in the owner's language)",
+    text: '--text <text>          One or two lines telling the owner what pressing it does',
+    step: "--step <n>             This step's number when you drive a tour yourself (with --of)",
+    of: '--of <m>               Total steps in that tour (with --step)'
+  },
+  'guide steps': {
+    steps: '--steps <json>         List of {target, title?, text?}; or pipe it on stdin'
+  },
+  'guide list': {
+    filter: '--filter <text>        Only controls whose label contains this text',
+    limit: '--limit <n>            Most controls to list (default 80)'
+  },
   'mouse move': {
     x: '--x <n>                Viewport CSS pixel x coordinate (matches getBoundingClientRect())',
     y: '--y <n>                Viewport CSS pixel y coordinate (matches getBoundingClientRect())'

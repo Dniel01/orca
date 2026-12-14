@@ -207,6 +207,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
                 }}
                 {...keepPaneFocusPressProps}
                 aria-label={t('auto.App.e4b9e7dff7', 'Toggle sidebar')}
+                data-guide-id="left-panel-toggle"
               >
                 <SidebarToggleIcon side="left" size={16} />
               </button>

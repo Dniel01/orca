@@ -57,6 +57,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('../artifacts/artifacts.js')).ARTIFACT_HANDLERS
   },
   {
+    name: 'guide',
+    keys: ['guide show', 'guide steps', 'guide list', 'guide clear'],
+    load: async () => (await import('../guide/guide.js')).GUIDE_HANDLERS
+  },
+  {
     name: 'automations',
     keys: [
       'automations list',

@@ -51,6 +51,7 @@ export function SidebarSettingsHelpMenu(): React.JSX.Element {
             size="icon-xs"
             type="button"
             aria-label={t('auto.components.sidebar.SidebarSettingsHelpMenu.a428c25998', 'Settings')}
+            data-guide-id="settings"
             className="text-muted-foreground"
             onClick={openSettingsPage}
           >

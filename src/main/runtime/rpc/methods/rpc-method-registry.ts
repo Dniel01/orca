@@ -78,6 +78,7 @@ import { SESSION_TAB_OPEN_FILE_METHOD } from './session-tabs/session-tab-open-fi
 import { FILE_METHODS } from './files/files'
 import { GIT_METHODS } from './source-control/git/git'
 import { CLIPBOARD_METHODS } from './clipboard/clipboard'
+import { GUIDE_METHODS } from './guide/guide'
 import { ORCAD_TERMINAL_CENSUS_METHODS } from './orcad/orcad-terminal-census'
 import { SESSION_TERMINAL_SCROLLBACK_METHODS } from './terminal/session-terminal-scrollback'
 import { WORKTREE_AUTO_NAME_METHODS } from './workspaces/worktree-auto-name-methods'
@@ -188,6 +189,7 @@ const SERVICE_RPC_METHODS = [
   ...FILE_METHODS,
   ...GIT_METHODS,
   ...CLIPBOARD_METHODS,
+  ...GUIDE_METHODS,
   ...TERMINAL_ORPHAN_METHODS,
   ...TERMINAL_METHODS,
   ...TERMINAL_DAEMON_METHODS,

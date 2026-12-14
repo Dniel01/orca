@@ -105,6 +105,7 @@ function NativePromptEditor({
     editorProps: {
       attributes: {
         'data-native-chat-prompt-editor': 'true',
+        'data-guide-id': 'chat-composer',
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': placeholder,

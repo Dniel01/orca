@@ -213,6 +213,7 @@ const LEAN_BOT_TOOLS = [
   `- Projects: \`${BOT_ORCA_CLI} repo list\`.`,
   `- Orca's own guides (mockups, browser tabs, screenshots): \`${BOT_ORCA_CLI} skills get maquetas\`, \`${BOT_ORCA_CLI} skills get orca-cli\`.`,
   `- Orca has one browser, in the right panel's Browser tab: every page you open (\`${BOT_ORCA_CLI} tab create --url <url>\`) shows there as one of its tabs. Never open a page in a split or the center.`,
+  `- When the owner is lost in NeXus's own interface ("¿dónde está…?", "¿cómo hago…?", "no encuentro…"), point at the real control with \`${BOT_ORCA_CLI} guide show\` / \`guide steps\` (guide: \`${BOT_ORCA_CLI} skills get nexus-guia\`). It only shows; never click for the owner.`,
   `- Anything else: \`${BOT_ORCA_CLI} --help\` and \`${BOT_ORCA_CLI} skills get orca-cli --reference bots\`.`
 ]
 

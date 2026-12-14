@@ -21,6 +21,7 @@ import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
 import { WindowControls } from './app-shell/chrome/WindowControls'
 import { TitleBarOverlaySync } from './app-shell/chrome/TitleBarOverlaySync'
+import { GuideOverlay } from './components/guide/GuideOverlay'
 import {
   MAC_TRAFFIC_LIGHTS_WIDTH,
   WINDOW_CONTROLS_HEIGHT,
@@ -189,6 +190,8 @@ function App(): React.JSX.Element {
       {!managedAuthBlocked && (
         <>
           <SkillFreshnessNudge />
+          {/* NeXus guide mode: agents point at a control; it only draws, never acts. */}
+          {desktop && <GuideOverlay />}
           {/* One account-link confirm at a time, over whatever screen the owner is on. */}
           <WorktreeBaseFallbackDialog />
           <AccountSwitchDialog agent="claude" />

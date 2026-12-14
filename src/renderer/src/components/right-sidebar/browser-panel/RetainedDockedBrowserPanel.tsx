@@ -209,6 +209,7 @@ function DockedBrowserTabRow({ worktreeId }: { worktreeId: string }): React.JSX.
             <button
               type="button"
               aria-label={newTabLabel}
+              data-guide-id="right-panel-browser-new-tab"
               onClick={() => openNewDockedBrowserTab(worktreeId)}
               className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground"
             >

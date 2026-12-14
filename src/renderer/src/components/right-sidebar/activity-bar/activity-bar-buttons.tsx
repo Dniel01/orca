@@ -260,6 +260,7 @@ export function ActivityBarButton({
       aria-label={activityItemAriaLabel(item, effectiveStatus, t)}
       aria-current={active ? 'page' : undefined}
       data-activity-item-id={item.id}
+      data-guide-id={`right-panel-${item.id}`}
     >
       {showLabel ? (
         <>

@@ -133,6 +133,7 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   }),
   group(['git.'], async () => (await import('./source-control/git/git')).GIT_METHODS),
   group(['clipboard.'], async () => (await import('./clipboard/clipboard')).CLIPBOARD_METHODS),
+  group(['guide.'], async () => (await import('./guide/guide')).GUIDE_METHODS),
   group(
     ['notifications.'],
     async () => (await import('./notifications/notifications')).NOTIFICATION_METHODS,

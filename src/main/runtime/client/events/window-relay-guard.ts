@@ -120,6 +120,8 @@ export const DESKTOP_CHANNEL_TABLE: Readonly<Record<string, DesktopChannelRow>> 
   'emulator:pane-focus': { kind: 'notice', fields: ['worktreeId'] },
   'ui:emulatorAutoAttach': { kind: 'act', fields: ['worktreeId'] },
   'emulator:session-ended': { kind: 'notice', fields: ['worktreeId'] },
+  // NeXus guide mode: draws over the owner's window, names no workspace and acts on nothing.
+  'guide:request': { kind: 'act', fields: [] },
   'agentStatus:set': { kind: 'notice', fields: [] },
   'agentStatus:clear': { kind: 'notice', fields: [] },
   'agentStatus:migrationUnsupported': { kind: 'notice', fields: [] },

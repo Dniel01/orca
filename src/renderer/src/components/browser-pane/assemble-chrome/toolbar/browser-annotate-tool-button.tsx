@@ -229,6 +229,7 @@ export function BrowserAnnotateToolButton({
                   disabled={!active && tools.disabled}
                   aria-label={modeLabel}
                   aria-pressed={active}
+                  data-guide-id="browser-select-elements"
                   {...{ [BROWSER_ANNOTATE_BUTTON_ATTRIBUTE]: '' }}
                   // Same gestures as Reload: left click runs the tool, right click opens the menu.
                   onPointerDown={(event) => {
