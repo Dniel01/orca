@@ -59,6 +59,7 @@ import { computerUsePermissionsApi } from './api/desktop-permissions/computer-us
 import { shellApi } from './api/terminal/shell-bridge'
 import { botChangesApi } from './api/bot-changes-bridge'
 import { guideApi } from './api/guide/guide-bridge'
+import { terminalAssistApi } from './api/terminal-assist/terminal-assist-bridge'
 import { googleSetupApi } from './api/google-setup-bridge'
 import { oauthLoopbackApi } from './api/oauth-loopback-bridge'
 import { slackHandOffApi } from './api/slack-hand-off-bridge'
@@ -181,6 +182,7 @@ const api = {
   shell: shellApi,
   botChanges: botChangesApi,
   guide: guideApi,
+  terminalAssist: terminalAssistApi,
   googleSetup: googleSetupApi,
   oauthLoopback: oauthLoopbackApi,
   slackHandOff: slackHandOffApi,
