@@ -67,6 +67,8 @@ Before you show the page, open it in the browser and verify computed styles on e
 
 Avoid generic AI landing tropes: purple gradients, identical icon+title card grids, cream/beige default backgrounds, decorative glass, gradient text, thick side-stripe accents, and eyebrow kickers on every section.
 
+**Banned unless the owner asks for it by name:** the conveyor belt — a band of words or logos scrolling sideways in an endless loop (marquee, ticker, "infinite scroll" strip of categories, often with ◆ separators). Every AI-made landing has one, so it marks the design as generic. Show those items another way (a grid, a list, tabs, a static band).
+
 - **Typography:** Defined type scale (roughly 5–7 levels); one visual hero per view; `tabular-nums` on numeric data; pair fonts on contrast (serif + sans), not two near-duplicate sans families; cap body measure ~65–75ch.
 - **Color:** Coherent palette (base, elevated surface, ink, one accent, semantic states). Body text ≥4.5:1 contrast; large text ≥3:1. Gray-on-tinted-bg reads washed out — darken within the hue or use ink at controlled opacity.
 - **Layout:** 4px spacing rhythm with meaningful jumps (8 → 16 → 24 → 32 → 48). Flex for one dimension, grid for two. Resolve interior seams where rounded meets square corners (square both sides or notch the neighbor — no background leaking through).
