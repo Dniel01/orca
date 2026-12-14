@@ -32071,6 +32071,7 @@
       "ipadLandscape": "iPad horizontal 1210×834",
       "phone": "Móvil 390×844"
     },
-    "you": "Tú"
+    "you": "Tú",
+    "openOnCanvas": "Abrir en el lienzo"
   }
 }

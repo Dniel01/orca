@@ -63,3 +63,18 @@ After the file exists, put this on its own line in your reply, outside any code 
 ::orca-visual{file="latency-by-region-7c1e.html" title="Latency by region"}
 
 `file` is the bare file name, never a path; `title` is optional. At most 8 per reply.
+
+## Showing a piece of a project mockup
+
+To show the user a screen, a button, a menu or any part of a mockup that already lives in the
+project, never redraw it: point at the mockup itself on its own line, and Orca shows that part live,
+with its real styles and behavior.
+
+```text
+::orca-mockup{file=".artefactos/<name>/index.html" select=".cta" title="Booking button"}
+```
+
+`file` is the mockup's path from the workspace root (only under `.artefactos/`). `select` is a CSS
+selector for the one element to show; leave it out to show the first screen. `width` (320 to 2560,
+default 1280) is the page width it is laid out at. Give the element an `id` or a clear class in the
+mockup first if no selector picks it out alone.

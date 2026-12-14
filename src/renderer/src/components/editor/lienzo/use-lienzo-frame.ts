@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { dirname, joinPath } from '@/lib/path'
 import { documentResourceAccess } from '@/lib/files/access/local-file-access'
-import { lienzoPage } from './lienzo-document'
+import { lienzoPage, type LienzoAssetReader } from './lienzo-document'
 import { LIENZO_PROPERTY_NAMES } from './lienzo-properties'
 import type { LienzoSelection } from './LienzoPropertiesPanel'
 
@@ -27,7 +27,7 @@ const TEXT_MIME: Record<string, string> = {
   json: 'application/json'
 }
 
-function assetReader(mockupPath: string, connectionId?: string) {
+export function lienzoAssetReader(mockupPath: string, connectionId?: string): LienzoAssetReader {
   return async (relativePath: string): Promise<string | null> => {
     const filePath = joinPath(dirname(mockupPath), decodeURI(relativePath))
     const file = await window.api.fs.readFile({
@@ -96,7 +96,7 @@ export function useLienzoFrame({
 
   useEffect(() => {
     let cancelled = false
-    void lienzoPage(source, NO_EDITS, assetReader(mockupPath, connectionId)).then(
+    void lienzoPage(source, NO_EDITS, lienzoAssetReader(mockupPath, connectionId)).then(
       (built) => {
         if (!cancelled) {
           setPage(built)

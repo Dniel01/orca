@@ -187,3 +187,19 @@ export function nextVersionName(names: readonly string[]): string {
     .map(Number)
   return `v${(taken.length > 0 ? Math.max(...taken) : 0) + 1}.html`
 }
+
+/** The mockup as it is, its relative assets inlined and one helper script added, for read-only
+ *  previews such as a piece of it shown in a chat reply. */
+export async function lienzoPreviewPage(
+  source: string,
+  readAsset: LienzoAssetReader,
+  script: string
+): Promise<string> {
+  const doc = parse(source)
+  await inlineAssets(doc, readAsset)
+  const helper = doc.createElement('script')
+  helper.setAttribute('data-nx-bridge', '')
+  helper.textContent = script
+  ;(doc.body ?? doc.documentElement).appendChild(helper)
+  return serialize(doc, source)
+}
