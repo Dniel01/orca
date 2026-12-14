@@ -44,11 +44,11 @@ One folder per mockup under the active workspace:
 
 ## Show it
 
-Never end with only a filesystem path. Always open the mockup in Orca's built-in browser (see `ORCA skills get orca-cli --reference references/browser.md`).
+Never end with only a filesystem path. Open the mockup on Orca's canvas: every `index.html` under `.artefactos/` opens there by itself.
 
-1. `ORCA tab create --url <absolute-url> --json` (add `--split right` when a side-by-side preview helps). Add `--focus` only if the user asked to see the tab.
-2. Prefer an absolute `file://` URL to `index.html`. If navigation fails or assets do not load, serve the mockup folder with a local static server on localhost and pass that `http://` URL instead.
-3. Tell the user the mockup is open and summarize what you built in plain language.
+1. `ORCA file open .artefactos/<slug>/index.html --focus` (path relative to the workspace).
+2. Tell the user it is open on the canvas and summarize what you built in plain language. The canvas shows it at computer, iPad (both ways) and phone sizes, so check those before showing it.
+3. On the canvas the owner can change any element by hand (properties panel, double-click to edit text) and pin numbered notes. Those edits are written straight into `index.html`; never undo them.
 
 ## Design rules (hard)
 
@@ -91,9 +91,11 @@ Capture screenshots in Orca's browser after resizing the page:
 
 Use `ORCA viewport --page <browserPageId> --width <w> --height <h> --json` then `ORCA screenshot --page <browserPageId>`. Confirm nothing is clipped or overlapping; layout must remain intentional at each size.
 
-## E-DeSign
+## Notes on the canvas
 
-Orca opens `.figcraft` files in the E-DeSign editor tab. Agents cannot generate `.figcraft` yet. If the user wants an editable E-DeSign file, deliver the HTML mockup in `.artefactos/` and explain that agent-generated E-DeSign is not available yet; they can open the HTML in the browser and iterate there.
+The owner's notes live beside the mockup, one file per note: `.artefactos/<slug>/.comments/<thread>.md` (frontmatter `status: open|resolved`, `element`, `anchor`, `from: owner|client`; the text is in the `<comment>` tag). When asked to apply the notes, read the open ones, change the mockup, then set each applied note to `status: resolved`. `anchor` is the element's position in document order (the canvas numbers every element of the page, `<html>` first, starting at 0). The canvas can also send the open notes straight to the chat.
+
+E-DeSign is gone: never create `.figcraft` files. The canvas is the design tool.
 
 ## Sharing with a client
 

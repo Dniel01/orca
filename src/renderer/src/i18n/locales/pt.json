@@ -32384,5 +32384,48 @@
     "removal": {
       "replacementCheckoutKept": "Esta pasta foi mantida porque um novo checkout passou a usá-la"
     }
+  },
+  "lienzo": {
+    "addNote": "Add note",
+    "cancel": "Cancel",
+    "copyForAgent": "Send the open notes to the agent",
+    "filter": "Filter properties",
+    "fromClient": "Client",
+    "mode": {
+      "comment": "Pin a note",
+      "edit": "Select and edit",
+      "view": "Use the page"
+    },
+    "newCanvas": "New mockup canvas",
+    "newCanvasDescription": "Start a mockup in the project artifacts and open it on the canvas.",
+    "newFailed": "Couldn't create the canvas.",
+    "noteFailed": "The note could not be saved.",
+    "notePlaceholder": "What should change here?",
+    "notes": "Notes",
+    "notesCopied": "Notes copied for the agent.",
+    "notesEmpty": "Click any part of the page to pin a note to it.",
+    "notesSent": "Notes sent to the chat.",
+    "parent": "Parent element",
+    "pin": "Dock the panel",
+    "unpin": "Float the panel",
+    "reload": "Reload the page",
+    "reopen": "Reopen",
+    "resolve": "Mark as done",
+    "restoreVersion": "Go back to {{name}}",
+    "saveVersion": "Keep a copy of this version",
+    "textHint": "Double-click the text on the canvas to change it.",
+    "undo": "Undo",
+    "versionFailed": "The copy could not be kept.",
+    "versionSaved": "Copy kept as {{name}}.",
+    "versions": "Versions",
+    "viewMode": "Canvas",
+    "viewport": {
+      "fit": "Fit",
+      "desktop": "Desktop 1440×900",
+      "ipad": "iPad portrait 834×1210",
+      "ipadLandscape": "iPad landscape 1210×834",
+      "phone": "Phone 390×844"
+    },
+    "you": "You"
   }
 }

@@ -10,7 +10,8 @@ import EditorViewToggle, {
   CSV_VIEW_MODE_METADATA,
   CUSTOM_EDITOR_SOURCE_METADATA,
   NOTEBOOK_VIEW_MODE_METADATA,
-  SVG_VIEW_MODE_METADATA
+  SVG_VIEW_MODE_METADATA,
+  LIENZO_VIEW_MODE_METADATA
 } from '../../view-mode/EditorViewToggle'
 import type { CustomEditorToggleValue, EditorToggleValue } from '../../view-mode/EditorViewToggle'
 import { MarkdownDefaultViewContextMenu } from '../../view-mode/MarkdownDefaultViewContextMenu'
@@ -44,6 +45,7 @@ type EditorPanelHeaderProps = {
   isCsv: boolean
   isNotebook: boolean
   isSvg?: boolean
+  isLienzo?: boolean
   /** Titles of the file's plugin editors, by toggle value; empty when none apply. */
   customEditorTitles?: Readonly<Record<CustomEditorToggleValue, string>>
   hasEditorToggle: boolean
@@ -84,6 +86,7 @@ export function EditorPanelHeader({
   isCsv,
   isNotebook,
   isSvg = false,
+  isLienzo = false,
   customEditorTitles = NO_CUSTOM_EDITOR_TITLES,
   hasEditorToggle,
   availableEditorToggleModes,
@@ -149,9 +152,11 @@ export function EditorPanelHeader({
             ? NOTEBOOK_VIEW_MODE_METADATA
             : isSvg
               ? SVG_VIEW_MODE_METADATA
-              : Object.keys(customEditorTitles).length > 0
-                ? CUSTOM_EDITOR_SOURCE_METADATA
-                : undefined
+              : isLienzo
+                ? LIENZO_VIEW_MODE_METADATA
+                : Object.keys(customEditorTitles).length > 0
+                  ? CUSTOM_EDITOR_SOURCE_METADATA
+                  : undefined
       }
       customEditorTitles={customEditorTitles}
     />

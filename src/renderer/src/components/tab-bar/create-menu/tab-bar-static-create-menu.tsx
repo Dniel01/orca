@@ -1,3 +1,4 @@
+import { openNewLienzoMockup } from '@/components/editor/lienzo/lienzo-new-mockup'
 import React from 'react'
 import { FilePlus, FileText, Globe, PenLine, Smartphone, TerminalSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -122,11 +123,11 @@ export function TabBarStaticCreateMenu({
             run: onNewFileTab
           },
           {
-            id: 'edesign',
-            label: t('edesign.newCanvas', 'New canvas'),
+            id: 'lienzo',
+            label: t('lienzo.newCanvas', 'New mockup canvas'),
             icon: <PenLine className={ICON_CLASS} />,
             run: () => {
-              void useAppStore.getState().openBlankFileInActiveWorkspace('.figcraft')
+              void openNewLienzoMockup()
             }
           },
           // Plugin file types create files the same way, so they travel with New Markdown.

@@ -237,6 +237,7 @@ export function getEditorPanelRenderModel({
     isMarkdown: viewerLanguage === 'markdown',
     isMermaid: viewerLanguage === 'mermaid',
     isSvg: viewerLanguage === 'svg',
+    isLienzo: viewerLanguage === 'lienzo',
     isCsv: viewerLanguage === 'csv' || viewerLanguage === 'tsv',
     isNotebook: viewerLanguage === 'notebook',
     // Preview reads disk; exclude deleted modified sides and historical commit snapshots that may not match it.

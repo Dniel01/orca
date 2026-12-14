@@ -32029,5 +32029,48 @@
     "removal": {
       "replacementCheckoutKept": "Se conservó esta carpeta porque ahora la usa un nuevo checkout"
     }
+  },
+  "lienzo": {
+    "addNote": "Añadir nota",
+    "cancel": "Cancelar",
+    "copyForAgent": "Mandar las notas abiertas al agente",
+    "filter": "Filtrar propiedades",
+    "fromClient": "Cliente",
+    "mode": {
+      "comment": "Poner una nota",
+      "edit": "Elegir y editar",
+      "view": "Usar la página"
+    },
+    "newCanvas": "Lienzo de maqueta nuevo",
+    "newCanvasDescription": "Empieza una maqueta en los artefactos del proyecto y la abre en el lienzo.",
+    "newFailed": "No se pudo crear el lienzo.",
+    "noteFailed": "No se pudo guardar la nota.",
+    "notePlaceholder": "¿Qué hay que cambiar aquí?",
+    "notes": "Notas",
+    "notesCopied": "Notas copiadas para el agente.",
+    "notesEmpty": "Haz clic en cualquier parte de la página para dejarle una nota.",
+    "notesSent": "Notas enviadas al chat.",
+    "parent": "Elemento padre",
+    "pin": "Fijar el panel",
+    "unpin": "Soltar el panel",
+    "reload": "Recargar la página",
+    "reopen": "Reabrir",
+    "resolve": "Marcar como hecha",
+    "restoreVersion": "Volver a {{name}}",
+    "saveVersion": "Guardar una copia de esta versión",
+    "textHint": "Haz doble clic en el texto del lienzo para cambiarlo.",
+    "undo": "Deshacer",
+    "versionFailed": "No se pudo guardar la copia.",
+    "versionSaved": "Copia guardada como {{name}}.",
+    "versions": "Versiones",
+    "viewMode": "Lienzo",
+    "viewport": {
+      "fit": "Ajustar",
+      "desktop": "Ordenador 1440×900",
+      "ipad": "iPad vertical 834×1210",
+      "ipadLandscape": "iPad horizontal 1210×834",
+      "phone": "Móvil 390×844"
+    },
+    "you": "Tú"
   }
 }
