@@ -1,3 +1,9 @@
 #!/bin/sh
-cd "/Users/danny/Danny-002/Dev/nexus orca" || exit 1
+# Runs from the NeXus checkout this file lives in, also when started through a link to it.
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+cd "$(dirname "$SELF")/../.." || exit 1
 exec ./node_modules/.bin/tsx "./bridge/nexus-handoff/server.mts"
