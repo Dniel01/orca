@@ -47,19 +47,14 @@ export function FloatingTerminalIconContextMenu({
     if (currentLocation === 'floating-button') {
       return {
         icon: <PanelBottom className="size-3.5" />,
-        label: t(
-          'auto.components.floating.terminal.FloatingTerminalIconContextMenu.0ee79e0674',
-          'Move to Status Bar'
-        ),
+        // NeXus: plain Spanish so Dani knows exactly where it goes.
+        label: 'Pasar a la barra de abajo',
         location: 'status-bar' as const
       }
     }
     return {
       icon: <PanelTop className="size-3.5" />,
-      label: t(
-        'auto.components.floating.terminal.FloatingTerminalIconContextMenu.763f5fa2c1',
-        'Move to Floating Button'
-      ),
+      label: 'Pasar a la pastilla de la esquina',
       location: 'floating-button' as const
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate() reads the UI language implicitly.

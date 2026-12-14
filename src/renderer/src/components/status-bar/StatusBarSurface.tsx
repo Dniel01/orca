@@ -14,6 +14,7 @@ import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
 import { TerminalBarButton } from '@/components/floating-terminal/dock/TerminalBarButton'
+import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 
 const PetStatusSegment = lazyWithRetry(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -78,11 +79,13 @@ export function StatusBarSurface({
       }}
     >
       {showFloatingTerminalToggle ? (
-        <TerminalBarButton
-          open={floatingTerminalOpen}
-          shortcut={floatingTerminalShortcut}
-          hasNewActivity={showFloatingWorkspaceAttentionDot}
-        />
+        <FloatingTerminalIconContextMenu currentLocation="status-bar" className="relative flex">
+          <TerminalBarButton
+            open={floatingTerminalOpen}
+            shortcut={floatingTerminalShortcut}
+            hasNewActivity={showFloatingWorkspaceAttentionDot}
+          />
+        </FloatingTerminalIconContextMenu>
       ) : null}
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
       <StatusBarUsageArea controller={controller} />
