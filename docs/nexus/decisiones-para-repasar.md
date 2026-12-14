@@ -101,3 +101,18 @@ Pedido de Dani: que el agente le señale el botón real de NeXus cuando se pierd
 - **El botón de mostrar/ocultar el panel derecho no lleva nombre fijo** (su archivo ya estaba en el máximo de líneas); el agente lo encuentra por su texto.
 - **El globo se coloca con el tamaño real de la ventana** en cada momento (en la primera prueba salía lejos del botón porque usaba el tamaño de la ventana al arrancar). El anillo no se sale por los bordes.
 - **Pendiente de mirar:** la app compilada pesa cada vez más porque el empaquetado mete dentro las versiones anteriores que hay en la carpeta `dist/` del proyecto. Conviene excluir `dist/` del empaquetado; no lo toqué en este encargo.
+
+## Terminal de NeXus con IA (14 dic 2026, rama `nexus/terminal-ia`, sin integrar todavía)
+
+- **Se aprovecha la terminal que ya trae Orca** (la ventana flotante con pestañas). No es una terminal nueva desde cero: es la misma, con lo nuevo encima.
+- **Dónde va.** Por defecto sale **abajo**, a lo ancho, y empuja la app hacia arriba en vez de taparla. Con los tres iconos de su barra pasa a **al lado** (a toda la altura, a la derecha) o **flotando** (la ventana de siempre). Se cambia el tamaño arrastrando el borde; doble clic en el borde la deja como estaba.
+- **Atajo.** `Ctrl + \`` la saca y la esconde, además del atajo que ya tenía (Cmd+Opt+A). Si `Ctrl+\`` choca con algo tuyo, se cambia.
+- **Abre directa en terminal.** Si el panel está vacío al abrirlo, crea una terminal al momento, sin pantalla de elegir. Si cierras la última pestaña a propósito, no la vuelve a crear hasta que la abras otra vez.
+- **Sugerencias mientras escribes.** Salen al instante de tu historial, de los scripts del proyecto (`package.json`, `Makefile`) y de git. Si paras un momento (casi 1 segundo), la IA añade las suyas, marcadas con IA.
+- **Teclas.** `→` completa con la marcada; `↑ ↓` eligen otra y Enter la pone en la línea (otro Enter la ejecuta); `Esc` cierra la lista. El Tab sigue siendo el del shell.
+- **Pedir en español.** Si la línea empieza con `#`, Enter se lo pregunta a la IA y te enseña los pasos; otro Enter los pone en la línea unidos con `&&`. **Nada se ejecuta solo, nunca.**
+- **Qué IA usa.** La misma que ya tienes elegida en NeXus para los textos con IA, con su modelo rápido (con Claude: Haiku). Usa el hueco de «limpiar dictado» para elegir ese modelo rápido. **Grok todavía no**: NeXus no lo tiene como IA para textos; se puede añadir aparte.
+- **Qué se le manda a la IA:** la carpeta, la rama, cuántos archivos cambiados, los nombres de los scripts, los últimos comandos y las últimas ~40 líneas de la pantalla. Corre sin herramientas y en una carpeta vacía: no puede tocar nada.
+- **Solo en el panel de terminal.** Las sugerencias no salen en las pestañas de agentes ni cuando un programa ocupa toda la pantalla (un editor, un agente).
+- **Probado:** comprobación de tipos y pruebas automáticas, todo bien. **Sin probar todavía en la app de verdad**: no la abrí para no cerrar tu NeXus. Es lo primero mañana.
+- **Maquetas:** `docs/nexus/maquetas/terminal-interactiva.html` (la que se puede tocar).
