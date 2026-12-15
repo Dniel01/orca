@@ -16,6 +16,9 @@ import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 import { FloatingTerminalToggleButton } from '../components/floating-terminal/trigger/FloatingTerminalToggleButton'
+import { NexusTerminalBar } from '../components/floating-terminal/dock/NexusTerminalBar'
+import { TerminalDockSpacer } from '../components/floating-terminal/dock/TerminalDockSpacer'
+import { useFloatingWorkspaceShortcutLabel } from '@/lib/keyboard/with-shortcut-hint'
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
 import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
@@ -202,6 +205,7 @@ export function AppWorkspaceShell(props: {
   const { setOpenWithFocus } = floatingWorkspace
   // `orca plugin shot` captures the right sidebar, which the parked launcher floats over.
   const capturingPluginShot = usePluginViewCaptureStore((s) => s.capturing)
+  const floatingTerminalShortcut = useFloatingWorkspaceShortcutLabel('floatingTerminal.toggle')
   const toggleFloatingWorkspace = useCallback(
     () => setOpenWithFocus((open) => !open),
     [setOpenWithFocus]
@@ -345,6 +349,16 @@ export function AppWorkspaceShell(props: {
                     </RecoverableRenderErrorBoundary>
                   </Suspense>
                   <SharedBotPendingPage />
+                  {/* NeXus: the bottom terminal opens in this gap, right of the projects list, above its own bar. */}
+                  {floatingWorkspace.enabled ? (
+                    <TerminalDockSpacer open={floatingWorkspace.open} />
+                  ) : null}
+                  {floatingWorkspace.showTerminalBar && !capturingPluginShot ? (
+                    <NexusTerminalBar
+                      open={floatingWorkspace.open}
+                      shortcut={floatingTerminalShortcut}
+                    />
+                  ) : null}
                 </div>
               </div>
             </div>

@@ -13,8 +13,6 @@ import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
-import { TerminalBarButton } from '@/components/floating-terminal/dock/TerminalBarButton'
-import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 
 const PetStatusSegment = lazyWithRetry(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -49,12 +47,9 @@ export function StatusBarSurface({
     return null
   }
   const {
-    floatingTerminalShortcut,
     petEnabled,
     setMenuOpen,
     setMenuPoint,
-    showFloatingTerminalToggle,
-    showFloatingWorkspaceAttentionDot,
     showGitBlame,
     showPorts,
     showResourceUsage,
@@ -78,15 +73,7 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
-      {showFloatingTerminalToggle ? (
-        <FloatingTerminalIconContextMenu currentLocation="status-bar" className="relative flex">
-          <TerminalBarButton
-            open={floatingTerminalOpen}
-            shortcut={floatingTerminalShortcut}
-            hasNewActivity={showFloatingWorkspaceAttentionDot}
-          />
-        </FloatingTerminalIconContextMenu>
-      ) : null}
+      {/* NeXus: the «Terminal» bar now sits above this one, right of the projects list (NexusTerminalBar). */}
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
       <StatusBarUsageArea controller={controller} />
 

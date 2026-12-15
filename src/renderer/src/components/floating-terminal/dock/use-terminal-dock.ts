@@ -1,6 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import type { FloatingTerminalPanelBounds } from '../geometry/floating-terminal-panel-bounds'
-import { resolveDockedPanelBounds, type Viewport } from './terminal-dock-bounds'
+import {
+  clampDockBottomHeight,
+  resolveDockedPanelBounds,
+  type Viewport
+} from './terminal-dock-bounds'
+import { useTerminalDockSlot, type TerminalDockSlot } from './terminal-dock-slot'
 import { useTerminalDockState, type TerminalDock } from './terminal-dock-state'
 
 function readViewport(): Viewport {
@@ -27,13 +32,26 @@ export type TerminalDockView = {
   viewport: Viewport
 }
 
+/** The bottom panel fills the gap the page leaves for it: right of the projects list, above the terminal bar. */
+function boundsInSlot(slot: TerminalDockSlot, height: number): FloatingTerminalPanelBounds {
+  const barTop = slot.top + slot.height
+  return { left: slot.left, top: barTop - height, width: slot.width, height }
+}
+
 /** Docked rect for the panel, and room made for it in the app layout so the panel covers nothing. */
 export function useTerminalDock(open: boolean): TerminalDockView {
   const state = useTerminalDockState()
   const viewport = useViewport()
-  const dockedBounds = resolveDockedPanelBounds(state, viewport)
+  const slot = useTerminalDockSlot()
+  // NeXus: with the page's own gap in place, the bottom panel starts where the page starts, not at the window edge.
+  const dockedBounds =
+    state.dock === 'bottom' && slot
+      ? boundsInSlot(slot, clampDockBottomHeight(state.bottomHeight, viewport))
+      : resolveDockedPanelBounds(state, viewport)
 
-  const reserveBottom = open && state.dock === 'bottom' && dockedBounds ? dockedBounds.height : 0
+  // The page's gap already makes room below; only the old full-width layout needs the padding.
+  const reserveBottom =
+    open && state.dock === 'bottom' && !slot && dockedBounds ? dockedBounds.height : 0
   const reserveRight = open && state.dock === 'right' && dockedBounds ? dockedBounds.width : 0
   useLayoutEffect(() => {
     const root = document.documentElement.style

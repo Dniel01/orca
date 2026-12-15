@@ -38,7 +38,6 @@ export function useFloatingWorkspacePanel() {
   const triggerLocation = useAppStore(
     (s) => s.settings?.floatingTerminalTriggerLocation ?? 'floating-button'
   )
-  const statusBarVisible = useAppStore((s) => s.statusBarVisible)
   const visibleTabCount = useAppStore(selectFloatingVisibleTabCount)
 
   // Return focus to the prior surface when hotkey-minimizing the overlay.
@@ -129,9 +128,10 @@ export function useFloatingWorkspacePanel() {
   }, [settingsHydrated, enabled, setOpenWithFocus])
 
   const shouldMountPanel = enabled && (open || (enabledInSettings && visibleTabCount > 0))
-  // The status bar has no launcher when the saved setting is off.
-  const showToggleButton =
-    enabled && (!enabledInSettings || triggerLocation === 'floating-button' || !statusBarVisible)
+  // NeXus: the terminal bar lives in the page column now, so it no longer depends on the status bar being shown.
+  const showTerminalBar = enabled && enabledInSettings && triggerLocation === 'status-bar'
+  // The corner pill takes over whenever the bar is not the chosen launcher.
+  const showToggleButton = enabled && !showTerminalBar
   // Stable identity lets memoized root surfaces skip the App render each workspace switch causes.
   return useMemo(
     () => ({
@@ -142,6 +142,7 @@ export function useFloatingWorkspacePanel() {
       setOpenWithFocus,
       // Retain panes’ local state while closed once the floating workspace owns tabs.
       shouldMountPanel,
+      showTerminalBar,
       showToggleButton,
       tourInteractionSnapshotRef,
       visibleTabCount
@@ -153,6 +154,7 @@ export function useFloatingWorkspacePanel() {
       openMaximized,
       setOpenWithFocus,
       shouldMountPanel,
+      showTerminalBar,
       showToggleButton,
       visibleTabCount
     ]
