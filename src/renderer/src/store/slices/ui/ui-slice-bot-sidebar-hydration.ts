@@ -2,6 +2,7 @@ import type { PersistedUIState } from '../../../../../shared/orca-profiles/persi
 import { normalizeSidebarBotsHeight } from '../../../../../shared/sidebar-bots-height'
 import { normalizeBotSidebarView } from '../../../../../shared/bots/bot-sidebar-view'
 import { normalizeBotFolders } from '../../../../../shared/bots/bot-folder'
+import { normalizeBrowserBookmarks } from '../../../../../shared/browser/bookmarks/browser-bookmarks'
 import { normalizePinnedBotIds } from '../../../../../shared/bots/bot-pin'
 import { normalizeBotChatFolds } from '../../../../../shared/bots/bot-chat-tree'
 import type { BotItemActivityMark } from '../../../../../shared/bots/bot-item-activity-marks'
@@ -48,6 +49,7 @@ export function hydrateReadAndBotState(
   return {
     ...hydrateAgentReadState(ui),
     ...hydrateBotSidebarState(ui, localMarks),
+    browserBookmarks: normalizeBrowserBookmarks(ui.browserBookmarks),
     // Seeds only grow: a broadcast from before this window's last seed write must not take it back.
     activityMarkSeeds: withActivityMarkSeeds(localSeeds, ui.activityMarkSeeds)
   }

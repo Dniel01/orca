@@ -223,7 +223,8 @@ const BROWSER = {
   loadError: own('browserLive', 'loadError'),
   docLocation: own('browserLive', 'docLocation'),
   // NeXus: sidebar tabs are window-drawn only; a layout-owner build never docks a tab.
-  dock: 'unwritten'
+  dock: 'unwritten',
+  dockGroup: 'unwritten'
 } as const satisfies Record<keyof BrowserWorkspace, DiskFieldWritten>
 
 // Write records only for mounted tree panes; derive keys from tab and leaf IDs.

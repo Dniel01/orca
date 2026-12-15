@@ -39,8 +39,8 @@ export async function importBrowserDataFromBrowser(
     signal?: AbortSignal
   }
 ): Promise<BrowserDataImportResult> {
-  const { passwords, cookies, history, extensions } = request.categories
-  if (!passwords && !cookies && !history && !extensions) {
+  const { passwords, cookies, bookmarks, history, extensions } = request.categories
+  if (!passwords && !cookies && !bookmarks && !history && !extensions) {
     return { ok: false, reason: 'Select at least one data category to import.' }
   }
   if (request.browserProfile && !isSafeBrowserProfileDirectory(request.browserProfile)) {
@@ -137,6 +137,18 @@ export async function importBrowserDataFromBrowser(
         })
       : Promise.resolve()
 
+    const bookmarksTask = bookmarks
+      ? runIsolated(
+          async () => {
+            const { importBookmarksCategory } = await import('./browser-bookmarks-import')
+            return importBookmarksCategory(browser)
+          },
+          (error) => ({ status: 'error' as const, foundCount: 0, error })
+        ).then((result) => {
+          categories.bookmarks = result
+        })
+      : Promise.resolve()
+
     const extensionsTask = extensions
       ? runIsolated<BrowserExtensionsImportCategoryResult>(
           async () => {
@@ -161,7 +173,7 @@ export async function importBrowserDataFromBrowser(
         })
       : Promise.resolve()
 
-    await Promise.all([passwordsAndCookies, historyTask, extensionsTask])
+    await Promise.all([passwordsAndCookies, bookmarksTask, historyTask, extensionsTask])
 
     return {
       ok: true,

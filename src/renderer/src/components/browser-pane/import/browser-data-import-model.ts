@@ -42,6 +42,7 @@ const CHROMIUM_DATA_IMPORT_FAMILIES = new Set([
 export const BROWSER_IMPORT_CATEGORY_ORDER: readonly BrowserImportCategory[] = [
   'passwords',
   'cookies',
+  'bookmarks',
   'history',
   'extensions'
 ]
@@ -49,6 +50,7 @@ export const BROWSER_IMPORT_CATEGORY_ORDER: readonly BrowserImportCategory[] = [
 export const DEFAULT_BROWSER_IMPORT_SELECTION: BrowserDataImportSelection = {
   passwords: true,
   cookies: true,
+  bookmarks: true,
   history: true,
   extensions: false
 }
@@ -145,6 +147,7 @@ export function effectiveImportCategories(
     return {
       passwords: false,
       cookies: selection.cookies,
+      bookmarks: false,
       history: false,
       extensions: false
     }
@@ -153,6 +156,7 @@ export function effectiveImportCategories(
   return {
     passwords: supportsChromium && selection.passwords,
     cookies: selection.cookies,
+    bookmarks: supportsChromium && selection.bookmarks,
     history: selection.history,
     extensions: supportsChromium && selection.extensions
   }
@@ -164,11 +168,18 @@ export function failedCategoriesFromResults(
   return {
     passwords: results?.passwords?.status === 'error',
     cookies: results?.cookies?.status === 'error',
+    bookmarks: results?.bookmarks?.status === 'error',
     history: results?.history?.status === 'error',
     extensions: results?.extensions?.status === 'error'
   }
 }
 
 export function hasAnyCategorySelected(selection: BrowserDataImportSelection): boolean {
-  return selection.passwords || selection.cookies || selection.history || selection.extensions
+  return (
+    selection.passwords ||
+    selection.cookies ||
+    selection.bookmarks ||
+    selection.history ||
+    selection.extensions
+  )
 }

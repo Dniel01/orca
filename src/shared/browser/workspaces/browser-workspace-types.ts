@@ -138,6 +138,16 @@ export type BrowserWorkspace = {
   docLocation?: BrowserPageDocLocation | null
   /** NeXus: the tab lives in the right sidebar's Browser panel, not in a center tab group. */
   dock?: 'right-sidebar'
+  /** NeXus: the sidebar tab group this tab belongs to; every member carries the same copy. */
+  dockGroup?: DockedBrowserTabGroup
+}
+
+/** NeXus: a named, colored group of right-sidebar browser tabs, Chrome-style. */
+export type DockedBrowserTabGroup = {
+  id: string
+  name: string
+  color: string
+  collapsed?: boolean
 }
 
 export type BrowserSessionProfileScope = 'default' | 'isolated' | 'imported'

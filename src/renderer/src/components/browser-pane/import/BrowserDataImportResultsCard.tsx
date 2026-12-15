@@ -1,4 +1,13 @@
-import { AlertCircle, CheckCircle2, Cookie, History, KeyRound, Puzzle, XCircle } from 'lucide-react'
+import {
+  AlertCircle,
+  Bookmark,
+  CheckCircle2,
+  Cookie,
+  History,
+  KeyRound,
+  Puzzle,
+  XCircle
+} from 'lucide-react'
 import type {
   BrowserDataImportCategoryResults,
   BrowserImportCategory,
@@ -56,6 +65,8 @@ export function BrowserDataImportCategoryIcon({
       return <KeyRound className={className} />
     case 'cookies':
       return <Cookie className={className} />
+    case 'bookmarks':
+      return <Bookmark className={className} />
     case 'history':
       return <History className={className} />
     case 'extensions':
@@ -72,6 +83,8 @@ export function browserImportCategoryLabel(
       return t('browser.import.category.passwords', 'Saved passwords')
     case 'cookies':
       return t('browser.import.category.cookies', 'Cookies')
+    case 'bookmarks':
+      return t('browser.import.category.bookmarks', 'Bookmarks')
     case 'history':
       return t('browser.import.category.history', 'Browsing history')
     case 'extensions':
@@ -140,6 +153,29 @@ export function BrowserDataImportResultsCard({
               {r.warning ? <p className="text-xs text-status-warning-text">{r.warning}</p> : null}
               {summary && !r.error ? (
                 <p className="text-xs text-muted-foreground">{summary}</p>
+              ) : null}
+            </div>
+          )
+        }
+
+        if (category === 'bookmarks' && results.bookmarks) {
+          const r = results.bookmarks
+          return (
+            <div key={category} className="space-y-1.5 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+                  <BrowserDataImportCategoryIcon category={category} />
+                  <span>{labelFor(category)}</span>
+                </div>
+                <StatusIcon status={r.status} t={t} />
+              </div>
+              {r.error ? <p className="text-xs text-destructive wrap-anywhere">{r.error}</p> : null}
+              {!r.error ? (
+                <p className="text-xs text-muted-foreground">
+                  {t('browser.import.result.bookmarksCount', '{{count}} bookmarks added', {
+                    count: r.foundCount
+                  })}
+                </p>
               ) : null}
             </div>
           )

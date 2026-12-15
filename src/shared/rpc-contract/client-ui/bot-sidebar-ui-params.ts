@@ -33,3 +33,31 @@ export const BotFoldersField = lazyZodSchema(() =>
 
 /** Newest pin first. Each id is `hostId/botId`. */
 export const PinnedBotIdsField = lazyZodSchema(() => z.array(z.string()).max(200).optional())
+
+/** NeXus: the browser's bookmarks and their folders, flat, siblings in list order. */
+export const BrowserBookmarksField = lazyZodSchema(() =>
+  z
+    .array(
+      z.union([
+        z
+          .object({
+            id: z.string(),
+            kind: z.literal('folder'),
+            title: z.string(),
+            parentId: z.string().nullable()
+          })
+          .strict(),
+        z
+          .object({
+            id: z.string(),
+            kind: z.literal('bookmark'),
+            title: z.string(),
+            url: z.string(),
+            parentId: z.string().nullable()
+          })
+          .strict()
+      ])
+    )
+    .max(20_000)
+    .optional()
+)

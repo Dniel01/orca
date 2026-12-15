@@ -4,8 +4,9 @@ import type {
   BrowserHistoryEntry
 } from '../workspaces/browser-workspace-types'
 import type { GoogleCookieClearLocalReceipt } from '../cookies/browser-google-cookie-clear'
+import type { BrowserBookmarkImportNode } from '../bookmarks/browser-bookmarks'
 
-export type BrowserImportCategory = 'passwords' | 'cookies' | 'history' | 'extensions'
+export type BrowserImportCategory = 'passwords' | 'cookies' | 'bookmarks' | 'history' | 'extensions'
 
 export type BrowserDataImportSelection = Record<BrowserImportCategory, boolean>
 
@@ -44,6 +45,14 @@ export type BrowserHistoryImportCategoryResult = {
   error?: string
 }
 
+/** NeXus: the source browser's bookmark tree; the renderer merges it into its own bookmarks. */
+export type BrowserBookmarksImportCategoryResult = {
+  status: BrowserImportCategoryStatus
+  foundCount: number
+  nodes?: BrowserBookmarkImportNode[]
+  error?: string
+}
+
 export type BrowserExtensionImportSkippedItem = {
   id: string
   name: string
@@ -62,6 +71,7 @@ export type BrowserExtensionsImportCategoryResult = {
 export type BrowserDataImportCategoryResults = {
   passwords?: BrowserPasswordsImportCategoryResult
   cookies?: BrowserCookiesImportCategoryResult
+  bookmarks?: BrowserBookmarksImportCategoryResult
   history?: BrowserHistoryImportCategoryResult
   extensions?: BrowserExtensionsImportCategoryResult
 }
