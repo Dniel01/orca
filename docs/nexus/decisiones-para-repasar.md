@@ -185,3 +185,4 @@ Pedido de Dani: nombrar jefe a un bot, que los jefes tengan su propio grupo arri
 - **Grok Bot** puede nombrar jefes, poner el área, cambiar de equipo y ocultar (`update_bot`), con esta versión instalada.
 - **No nombré a nadie**: los cargos los pone Dani.
 - **Pendiente:** la app del iPhone no enseña todavía el grupo «Jefes».
+- **Adiós al desenfoque al abrir ventanas.** Orca desenfocaba toda la app detrás de cualquier ventana y dejaba los menús medio transparentes. Va contra la regla permanente de Dani, así que lo quité en toda la app: fondo oscurecido sin desenfocar y menús y ventanas sólidos.

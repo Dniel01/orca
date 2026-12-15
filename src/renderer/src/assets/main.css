@@ -281,12 +281,6 @@
   inherits: false;
 }
 
-/* Why: non-inherited and keyed on .app-layout, so a modal toggle restyles only its direct children, not the whole app. */
-@property --app-layout-modal-blur {
-  syntax: '*';
-  inherits: false;
-}
-
 :root {
   --workspace-tab-row-height: 32px;
   --card-gutter: 6px;
@@ -2187,41 +2181,15 @@ body[data-modal-overlay-open]
   --tab-dock-fill: var(--tab-active-base);
 }
 
-/* Blur source regions independently so status-bar animation cannot re-filter the workspace. */
-:root:not([data-reduce-effects])
-  body:is([data-modal-overlay-open], [data-onboarding-overlay-open])
-  .app-layout {
-  --app-layout-modal-blur: blur(2px);
-}
-
-/* Always applies, so it overrides any filter utility on a direct child of .app-layout. */
-.app-layout > :not(.window-controls) {
-  --app-layout-modal-blur: inherit;
-  filter: var(--app-layout-modal-blur);
-}
-
-:root:not([data-reduce-effects])
-  body
-  > :is(
-    [data-slot='dialog-content'],
-    [data-slot='command-dialog-content'],
-    [data-slot='sheet-content'],
-    [data-onboarding-overlay]
-  ):has(
-    ~ :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']):not([data-state='closed'])
-  ) {
-  filter: blur(2px);
-}
-
-/* Reduce visual effects (#20936): no blur passes over the workspace, and solid floating surfaces. */
-:root[data-reduce-effects] {
+/* Corner: never blur, in any setting; floating surfaces and dialogs are solid. */
+:root:root {
   --floating-surface: var(--popover);
   --dialog-surface: var(--background);
 }
 
-:root[data-reduce-effects] *,
-:root[data-reduce-effects] *::before,
-:root[data-reduce-effects] *::after {
+:root *,
+:root *::before,
+:root *::after {
   backdrop-filter: none !important;
 }
 
