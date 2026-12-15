@@ -168,14 +168,16 @@ export function registerBotTools(server: McpServer): void {
           .string()
           .nullable()
           .optional()
-          .describe('Null clears the model and the effort. Left out, both stay as they are.'),
+          .describe(
+            'Null clears the model and the effort. A new model keeps the saved effort, and is refused if it does not take it: pass effort too.'
+          ),
         effort: z
           .string()
           .min(1)
           .nullable()
           .optional()
           .describe(
-            'Reasoning effort for new chats; open chats keep theirs. Claude: low, medium, high, xhigh, max (Haiku takes none). Grok 4.7: low, medium, high, xhigh. Other agents depend on the model; an unsupported value is refused with the valid ones. Null goes back to the agent’s default.'
+            'Reasoning effort for new chats; open chats keep theirs. Claude: low, medium, high, xhigh, max, ultracode (Haiku takes none). Grok 4.7: low, medium, high, xhigh. Other agents depend on the model; an unsupported value is refused with the valid ones. Null goes back to the agent’s default.'
           ),
         paused: z.boolean().optional()
       }

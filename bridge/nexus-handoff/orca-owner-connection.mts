@@ -4,6 +4,7 @@ import path from 'node:path'
 import { parsePairingCode } from '../../src/shared/remote-runtime/pairing/pairing.ts'
 import { pairedRuntimeConnectionFromOffer } from '../../src/shared/remote-runtime/pairing/paired-runtime-connection.ts'
 import { sendRemoteRuntimeRequestOnSocket } from '../../src/shared/remote-runtime/requests/remote-runtime-request-socket.ts'
+import type { RuntimeCapability } from '../../src/shared/remote-runtime/protocol/protocol-version.ts'
 import type { RuntimeRpcResponse } from '../../src/shared/remote-runtime/rpc/runtime-rpc-envelope.ts'
 import type { Bot } from '../../src/shared/bot-types.ts'
 import type {
@@ -57,18 +58,29 @@ async function ownerConnection() {
 export async function ownerRpc<TResult>(
   method: string,
   params: unknown,
-  timeoutMs = 20_000
+  timeoutMs = 20_000,
+  clientCapabilities: readonly RuntimeCapability[] = []
 ): Promise<RuntimeRpcResponse<TResult>> {
   const connection = await ownerConnection()
-  return sendRemoteRuntimeRequestOnSocket<TResult>(connection, method, params, timeoutMs)
+  return sendRemoteRuntimeRequestOnSocket<TResult>(
+    connection,
+    method,
+    params,
+    timeoutMs,
+    undefined,
+    undefined,
+    undefined,
+    clientCapabilities
+  )
 }
 
 export async function ownerRpcResult<TResult>(
   method: string,
   params: unknown,
-  timeoutMs = 20_000
+  timeoutMs = 20_000,
+  clientCapabilities: readonly RuntimeCapability[] = []
 ): Promise<TResult> {
-  const response = await ownerRpc<TResult>(method, params, timeoutMs)
+  const response = await ownerRpc<TResult>(method, params, timeoutMs, clientCapabilities)
   if (!response.ok) {
     throw new Error(response.error.message || response.error.code)
   }

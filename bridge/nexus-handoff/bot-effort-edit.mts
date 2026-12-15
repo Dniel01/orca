@@ -1,4 +1,13 @@
 import type { AgentSessionModelCatalogResult } from '../../src/shared/agent-session/agent-session-wire.ts'
+import {
+  CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+  STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY
+} from '../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities.ts'
+import {
+  AGENT_SESSION_COHERENT_MODEL_CATALOG_CAPABILITY,
+  PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY,
+  STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY
+} from '../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities.ts'
 import { AGENT_MODEL_CATALOG_REQUEST_TIMEOUT_MS } from '../../src/shared/agent-session/options/model-catalog/agent-model-catalog-request-timeout.ts'
 import { BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY } from '../../src/shared/bot-runtime-capabilities.ts'
 import type { Bot } from '../../src/shared/bot-types.ts'
@@ -9,6 +18,15 @@ import {
 } from '../../src/shared/bots/bot-effort.ts'
 import type { BotLaunch } from '../../src/shared/bots/bot-launch.ts'
 import { ownerRpcResult } from './orca-owner-connection.mts'
+
+/** The host lists models only to a client that says it reads structured chats, as the CLI does. */
+const MODEL_CATALOG_CLIENT_CAPABILITIES = [
+  STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+  CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+  STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY,
+  PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY,
+  AGENT_SESSION_COHERENT_MODEL_CATALOG_CAPABILITY
+] as const
 
 /** Absent keeps what is saved; null goes back to the default. */
 export type BotLaunchEdit = { agent?: string; model?: string | null; effort?: string | null }
@@ -50,7 +68,8 @@ export async function assertBotEffortSupported(
   const catalog = await ownerRpcResult<AgentSessionModelCatalogResult>(
     'agentSession.modelCatalog',
     { agent, waitForListing: true },
-    AGENT_MODEL_CATALOG_REQUEST_TIMEOUT_MS
+    AGENT_MODEL_CATALOG_REQUEST_TIMEOUT_MS,
+    MODEL_CATALOG_CLIENT_CAPABILITIES
   )
   const refusal = botEffortRefusal(agent, launch?.model, effort, catalog)
   if (refusal) {

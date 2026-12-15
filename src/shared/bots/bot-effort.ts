@@ -1,6 +1,5 @@
 // Which reasoning efforts a bot's agent and model take, for edits made outside the app (CLI and MCP).
 import type { AgentSessionModelCatalogResult } from '../agent-session/agent-session-wire'
-import { finishedListingIds } from '../agent-session/options/model-catalog/structured-agent-session-listing-verified-ids'
 import { structuredModelEfforts } from '../agent-session/options/model-catalog/structured-agent-session-discovered-model'
 import type { Bot } from '../bot-types'
 import { botLaunchFromChoices, type BotLaunch } from './bot-launch'
@@ -13,7 +12,8 @@ export function botEffortRefusal(
   effort: string,
   catalog: AgentSessionModelCatalogResult
 ): string | null {
-  if (catalog.origin === 'unknown' || !finishedListingIds(catalog)) {
+  // Rows read before a sign-out still say what each model takes; only an unread or partial list does not.
+  if (catalog.origin === 'unknown' || catalog.listingInProgress || catalog.models.length === 0) {
     return `Could not read which efforts ${agent} takes, so nothing was changed. Check that it is installed and signed in, then try again.`
   }
   const rows = model
