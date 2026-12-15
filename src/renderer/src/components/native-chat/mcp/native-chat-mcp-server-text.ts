@@ -1,3 +1,4 @@
+import { brandText } from '../../../../../shared/i18n/app-brand-copy'
 import type {
   AgentSessionMcpServer,
   AgentSessionMcpSignIn
@@ -19,7 +20,7 @@ export const isTrayAtRest = (state: AgentSessionMcpPanelState): boolean =>
 export function mcpSourceLabel(source: string, t: Translate): string {
   switch (source) {
     case 'orca':
-      return 'Orca'
+      return brandText('Orca')
     case 'claudeai':
       return 'claude.ai'
     case 'project':

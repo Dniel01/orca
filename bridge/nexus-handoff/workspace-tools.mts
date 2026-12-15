@@ -16,7 +16,7 @@ export function registerWorkspaceTools(server: McpServer): void {
     'list_workspaces',
     {
       description:
-        'List NeXus Orca workspaces (git worktrees and folder projects) and the agent threads open in each. Use selector with start_work.',
+        'List Corner workspaces (git worktrees and folder projects) and the agent threads open in each. Use selector with start_work.',
       inputSchema: {}
     },
     async () =>

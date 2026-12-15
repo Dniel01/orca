@@ -52,7 +52,7 @@ export function GuideBalloon({
     <div
       ref={balloonRef}
       role="dialog"
-      aria-label="Guía de NeXus"
+      aria-label="Guía de Corner"
       style={{
         position: 'fixed',
         left: position.left,

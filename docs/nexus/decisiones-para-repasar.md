@@ -143,3 +143,17 @@ Pedido de Dani: que el agente le señale el botón real de NeXus cuando se pierd
 - **Botón «Terminal»: barra de abajo o pastilla, a elegir (pedido por Dani, 14 dic 2026).** Hay dos sitios y Dani escoge: un botón con la palabra «Terminal» a la izquierda de la barra de abajo, o una pastilla «Terminal» en la esquina de abajo a la derecha (se puede arrastrar). Para cambiar: clic derecho sobre el botón → «Pasar a la barra de abajo» o «Pasar a la pastilla de la esquina»; también está en Ajustes. Se aprovecha el ajuste que Orca ya tenía para esto; solo se cambió el aspecto (palabra visible, colores sólidos, sin sombra ni desenfoque). Si la barra de abajo está escondida, sale la pastilla. La pastilla desaparece mientras la terminal está abierta (pedido de Dani) y vuelve al cerrarla; se cierra con Ctrl+` o con el botón del propio panel.
 
 - **La terminal entra sola en la carpeta del proyecto (pedido por Dani, 15 dic 2026).** Cuando cambias de proyecto en NeXus, cada pestaña de la terminal que esté libre escribe por ti `cd` a la carpeta de ese proyecto; al abrir una pestaña nueva también. Solo lo hace si la pestaña está esperando en un prompt vacío: si tiene algo corriendo (por ejemplo `pnpm dev`), un programa a pantalla completa o una línea a medio escribir, no la toca. Se ve el `cd` escrito, para que sepas qué pasó. Si el proyecto ya es la carpeta actual, no escribe nada. Pendiente de probar en la app real.
+
+## La app pasa a llamarse Corner (15 dic 2026)
+
+Pedido de Dani. Decisiones que tomé yo para no pararme; si alguna no te gusta, se cambia.
+
+- **Qué dice Corner ahora:** la app en Aplicaciones, el Dock, el menú de arriba, el título de la ventana, los avisos del Mac, los textos de la interfaz (también donde antes ponía «Orca»), las instrucciones de los agentes, la ayuda de los comandos y el nombre de la app del iPhone la próxima vez que se compile.
+- **El bot NeXus sigue llamándose NeXus.** Es un bot del equipo, no la app, y muchos otros bots le rinden cuentas por ese nombre. No toqué sus archivos. A los agentes se les aclara que Corner es la app.
+- **Sigue diciendo Orca** lo que es de la empresa Orca o depende de su nombre: la cuenta de Orca, Orca Cloud, Orca Relay y los programas auxiliares que el Mac enseña en Privacidad («Orca Agents», «Orca Computer Use»).
+- **Por dentro no cambia nada que guarde datos:** el identificador de la app, la carpeta de datos (`orca`), la llave del llavero («orca Safe Storage»), el comando `orca`, los enlaces `orca://`, la carpeta `~/.orca`, la guía `nexus-guia` y los nombres de carpetas y ramas del proyecto.
+- **Cómo está hecho:** los textos originales siguen diciendo Orca y el nombre se cambia al mostrarlos (`src/shared/i18n/app-brand-copy.ts`). Así las actualizaciones de Orca se siguen juntando sin miles de choques.
+- **Conectores:** el puente busca primero `Corner.app` y, si no está, `NeXus-Orca.app`. El conector de Grok Bot sigue llamándose «nexus-mac», con la misma dirección y la misma llave.
+- **El icono no cambia**, porque no se pidió.
+- **Arreglo de paso:** el empaquetado ya no mete dentro de la app las versiones anteriores de la carpeta `dist/`.
+- **Esta versión junta** el navegador con marcadores, que ya estaba instalado, y la terminal con IA.

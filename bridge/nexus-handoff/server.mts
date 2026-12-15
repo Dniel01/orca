@@ -11,13 +11,13 @@ import { registerStatusTool } from './status-tool.mts'
 import { registerWorkspaceTools } from './workspace-tools.mts'
 
 const INSTRUCTIONS = [
-  'NeXus Orca MCP bridges Grok to the NeXus Orca desktop on this Mac.',
+  'Corner MCP bridges Grok to the Corner desktop on this Mac.',
   'Workspace group: status, list_projects, create_project, add_project, create_workspace, open_workspace, list_workspaces — set up repos and open worktrees before coding.',
   'Agent group: list_installed_agents, list_agents, start_work, read_thread, message_agent, search_sessions — human agent threads in worktrees.',
   'Bot group: list_bots, list_bot_chats, message_bot, read_bot_chat, rename_chat; create_bot, update_bot, delete_bot are owner-only (paired without caller.orca-cli.v1).',
   'App view: open_browser_tab, browser_snapshot, browser_screenshot, open_file — inspect UI and files without stealing focus unless focus is true.',
   'Automations and artifacts: list/create/run/remove automations; share_artifact and list_artifacts for published docs.',
-  'NeXus way of working (the owner’s rule): document, plan and mock up first; build last. Every new screen, button or feature is shown to the owner as a mockup on the canvas (`.artefactos/<name>/index.html`, opened with open_file) and only built after the owner approves it and the decision is written in `.artefactos/decisiones/`. When briefing an agent or bot, say so.',
+  'Corner way of working (the owner’s rule): document, plan and mock up first; build last. Every new screen, button or feature is shown to the owner as a mockup on the canvas (`.artefactos/<name>/index.html`, opened with open_file) and only built after the owner approves it and the decision is written in `.artefactos/decisiones/`. When briefing an agent or bot, say so.',
   'Project artifacts: project_artifacts (the tree: spec, decision, ticket with status, group, review, mockup, file; tags; open notes), create_artifact, mockup_notes (owner and client notes pinned on a mockup).',
   'Clients: share_mockup_with_client emails personal links where clients only comment; bring_client_notes brings their notes back. Only when the owner asks; plan the changes with the owner before applying them.',
   'Pieces in chat: agents show one piece of a mockup for approval in their reply with a line `::orca-mockup{file=".artefactos/<name>/index.html" select="<css selector>" title="…"}`; it renders the real mockup, never a copy.',

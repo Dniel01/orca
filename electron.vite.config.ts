@@ -58,7 +58,11 @@ const ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL =
     ? JSON.stringify(orcaDiagnosticsTokenUrl)
     : 'null'
 
-const DARK_BUILD_DEFINES = darkBuildDefinesWithFold()
+const DARK_BUILD_DEFINES = {
+  ...darkBuildDefinesWithFold(),
+  // The name the interface shows; upstream copy still says Orca (src/shared/i18n/app-brand-copy.ts).
+  CORNER_APP_NAME: JSON.stringify('Corner')
+}
 const LAYOUT_OWNER_FOLD_PLUGINS = layoutOwnerSwitchFoldPlugins()
 
 // Pin official skill installs to the bundled commit on every channel; main installs, renderer prints the command.

@@ -2,7 +2,7 @@
 
 This discovery stub loads the version-matched guide from the Orca executable used for this session.
 
-When the owner is lost in NeXus's interface («¿dónde está…?», «¿cómo hago…?», «no encuentro…», «enséñame…»), point at the real control with `ORCA guide` instead of describing where it is. Never click for the owner.
+When the owner is lost in Corner's interface («¿dónde está…?», «¿cómo hago…?», «no encuentro…», «enséñame…»), point at the real control with `ORCA guide` instead of describing where it is. Never click for the owner.
 
 <!-- shared: resolver -->
 

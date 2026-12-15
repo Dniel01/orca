@@ -1,10 +1,10 @@
 ---
 name: nexus-guia
 description: >-
-  Guide mode for NeXus's own interface: point the owner at the real button,
+  Guide mode for Corner's own interface: point the owner at the real button,
   tab or field they need, with a pulsing ring, a «Pulsa aquí» balloon and a
   ghost cursor that walks through the steps. Use when the owner asks where
-  something is or how to do something in NeXus/Orca itself: «¿dónde está…?»,
+  something is or how to do something in Corner (this app, formerly NeXus, built on Orca): «¿dónde está…?»,
   «¿cómo hago…?», «no encuentro…», «enséñame…», «muéstrame el botón…»,
   «me perdí», «qué botón…». It only shows: never click for the owner.
 license: Apache-2.0
@@ -14,7 +14,7 @@ license: Apache-2.0
 
 This discovery stub loads the version-matched guide from the Orca executable used for this session.
 
-When the owner is lost in NeXus's interface («¿dónde está…?», «¿cómo hago…?», «no encuentro…», «enséñame…»), point at the real control with `ORCA guide` instead of describing where it is. Never click for the owner.
+When the owner is lost in Corner's interface («¿dónde está…?», «¿cómo hago…?», «no encuentro…», «enséñame…»), point at the real control with `ORCA guide` instead of describing where it is. Never click for the owner.
 
 ## Resolve the CLI for this session
 

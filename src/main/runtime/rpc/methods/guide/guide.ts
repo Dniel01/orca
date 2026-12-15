@@ -13,7 +13,7 @@ import {
 } from '../../../../../shared/guide/guide-contract'
 
 const NO_WINDOW_MESSAGE =
-  'NeXus has no open window to show the guide in. Ask the owner to open NeXus, then try again.'
+  'Corner has no open window to show the guide in. Ask the owner to open Corner, then try again.'
 
 /** Guide mode only draws over the owner's window: the request carries no action, so nothing is clicked. */
 async function requestGuide(ctx: RpcContext, request: GuideRequest): Promise<GuideResult> {

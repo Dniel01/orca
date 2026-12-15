@@ -1,10 +1,10 @@
-# Cómo construir NeXus en el Mac (sin que pida la contraseña al abrir)
+# Cómo construir Corner (antes NeXus) en el Mac (sin que pida la contraseña al abrir)
 
 Se construye siempre con:
 
     config/scripts/nexus/build-local-mac.sh dist/<nombre-de-la-version>
 
-El .app queda en `dist/<nombre-de-la-version>/mac-arm64/NeXus-Orca.app`.
+El .app queda en `dist/<nombre-de-la-version>/mac-arm64/Corner.app`.
 
 ## Por qué este script
 

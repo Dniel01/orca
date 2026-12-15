@@ -16,7 +16,7 @@ export function registerBotTools(server: McpServer): void {
   server.registerTool(
     'list_bots',
     {
-      description: 'List the bots that live in NeXus Orca.',
+      description: 'List the bots that live in Corner.',
       inputSchema: {}
     },
     async () => runTool(async () => orcaCliResult(['bot', 'list']))

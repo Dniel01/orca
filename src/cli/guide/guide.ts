@@ -20,7 +20,7 @@ export function formatGuideResult(result: GuideResult): string {
           result.suggestions.length > 0
             ? `Visible now that look close: ${result.suggestions.map((label) => `"${label}"`).join(', ')}.`
             : 'Nothing close is visible; tell the owner what to open first, then try again.'
-        return `not-found: "${result.target}" is not visible in NeXus right now. ${hint}`
+        return `not-found: "${result.target}" is not visible in Corner right now. ${hint}`
       }
       const later = result.steps.filter((step) => step.status === 'not-visible-yet')
       const lines = [

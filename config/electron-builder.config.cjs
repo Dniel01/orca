@@ -311,29 +311,29 @@ const windowsRuntimeResources = existsSync(
 // Shared with the terminal host helper so its purpose strings cannot drift from the app's.
 const macUsageDescriptions = {
   NSAppleEventsUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to automate local apps when you request it.',
+    'Corner allows terminal-launched developer tools to automate local apps when you request it.',
   NSBluetoothAlwaysUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to access Bluetooth devices when you request it.',
+    'Corner allows terminal-launched developer tools to access Bluetooth devices when you request it.',
   NSBluetoothPeripheralUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to access Bluetooth devices when you request it.',
+    'Corner allows terminal-launched developer tools to access Bluetooth devices when you request it.',
   NSCalendarsUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to access your calendars when you request it.',
+    'Corner allows terminal-launched developer tools to access your calendars when you request it.',
   NSCalendarsFullAccessUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to access your calendars when you request it.',
+    'Corner allows terminal-launched developer tools to access your calendars when you request it.',
   NSCameraUsageDescription: "Application requests access to the device's camera.",
   NSContactsUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to access your contacts when you request it.',
+    'Corner allows terminal-launched developer tools to access your contacts when you request it.',
   NSLocationUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to access location when you request it.',
+    'Corner allows terminal-launched developer tools to access location when you request it.',
   NSLocalNetworkUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to discover and connect to local development servers when you request it.',
+    'Corner allows terminal-launched developer tools to discover and connect to local development servers when you request it.',
   NSMicrophoneUsageDescription: "Application requests access to the device's microphone.",
   NSRemindersUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to access your reminders when you request it.',
+    'Corner allows terminal-launched developer tools to access your reminders when you request it.',
   NSRemindersFullAccessUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to access your reminders when you request it.',
+    'Corner allows terminal-launched developer tools to access your reminders when you request it.',
   NSAudioCaptureUsageDescription:
-    'NeXus-Orca allows terminal-launched developer tools to capture desktop audio when you request it.',
+    'Corner allows terminal-launched developer tools to capture desktop audio when you request it.',
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
@@ -343,8 +343,8 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  productName: 'NeXus-Orca',
-  protocols: [{ name: 'NeXus-Orca', schemes: ['orca'] }],
+  productName: 'Corner',
+  protocols: [{ name: 'Corner', schemes: ['orca'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
   // Temporary while on SignPath quota: omit the INTEGRITY/ELECTRONASAR resource from Orca.exe
@@ -376,6 +376,8 @@ module.exports = {
     '!.cache{,/**/*}',
     '!.tmp{,/**/*}',
     '!.mcp.json',
+    // Earlier local builds live in dist/; packing them made each build carry all the previous ones.
+    '!dist{,/**/*}',
     '!docs{,/**/*}',
     '!mobile{,/**/*}',
     '!native{,/**/*}',

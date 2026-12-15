@@ -52,16 +52,16 @@
     {
       "name": "nexus-guia",
       "sourcePath": "skills/nexus-guia",
-      "packageDigest": "1971f18e096d4541171af2eb3fad73613677a68103a778c6902a353475856308",
+      "packageDigest": "815dbe18e0cb28d650e58e3f2cf4ed0b477f3c298334c88457c6e64b2e9eef2e",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3657,
+          "size": 3690,
           "executable": false,
           "classification": "text",
-          "exactSha256": "74e7582bdc58b2de2bf6f3fbdb7d023ef326bdf23980048485293e8d302e725a",
-          "textNormalizedSha256": "74e7582bdc58b2de2bf6f3fbdb7d023ef326bdf23980048485293e8d302e725a",
-          "identitySha256": "74e7582bdc58b2de2bf6f3fbdb7d023ef326bdf23980048485293e8d302e725a"
+          "exactSha256": "bb41ab0afb54db49ae6d148a05d8b459f26b1bb8882311341cc60e4b04caab51",
+          "textNormalizedSha256": "bb41ab0afb54db49ae6d148a05d8b459f26b1bb8882311341cc60e4b04caab51",
+          "identitySha256": "bb41ab0afb54db49ae6d148a05d8b459f26b1bb8882311341cc60e4b04caab51"
         }
       ]
     },

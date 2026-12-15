@@ -8,7 +8,7 @@ export function registerStatusTool(server: McpServer): void {
     'status',
     {
       description:
-        'NeXus Orca runtime and app health via `orca status`. Starts the app in the background if needed and waits up to 60s for runtime.state ready.',
+        'Corner runtime and app health via `orca status`. Starts the app in the background if needed and waits up to 60s for runtime.state ready.',
       inputSchema: {}
     },
     async () => runTool(async () => compactStatus(await ensureOrcaRuntimeReady()))

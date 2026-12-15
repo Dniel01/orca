@@ -8,7 +8,7 @@ export function registerAgentTools(server: McpServer): void {
     'list_agents',
     {
       description:
-        'List agent threads NeXus Orca knows about. Pass a workspace selector from list_workspaces to limit the list.',
+        'List agent threads Corner knows about. Pass a workspace selector from list_workspaces to limit the list.',
       inputSchema: {
         worktree: z.string().optional().describe('Workspace selector from list_workspaces.')
       }
@@ -36,7 +36,7 @@ export function registerAgentTools(server: McpServer): void {
     'start_work',
     {
       description:
-        'Hand a ready idea to NeXus Orca: open a new agent thread in a workspace and give it the prompt. Returns the new thread’s orca_session_id. Read it later with read_thread.',
+        'Hand a ready idea to Corner: open a new agent thread in a workspace and give it the prompt. Returns the new thread’s orca_session_id. Read it later with read_thread.',
       inputSchema: {
         worktree: z.string().describe('Workspace selector from list_workspaces.'),
         prompt: z
@@ -75,7 +75,7 @@ export function registerAgentTools(server: McpServer): void {
     'read_thread',
     {
       description:
-        'Read what an agent thread in NeXus Orca has said. sessionId is orca_session_id:… from start_work or list_agents.',
+        'Read what an agent thread in Corner has said. sessionId is orca_session_id:… from start_work or list_agents.',
       inputSchema: {
         sessionId: z.string().describe('orca_session_id:… of the thread.'),
         limit: z

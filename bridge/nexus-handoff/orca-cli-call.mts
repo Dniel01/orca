@@ -1,12 +1,19 @@
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import os from 'node:os'
 import { promisify } from 'node:util'
 import { cliResultOf } from './tool-response.mts'
 
 const execFileAsync = promisify(execFile)
 
+// Corner is the app's name; NeXus-Orca is the same app before the rename.
+const INSTALLED_CLIS = ['Corner', 'NeXus-Orca'].map(
+  (name) => `/Applications/${name}.app/Contents/Resources/bin/orca`
+)
+
 export const ORCA_CLI =
-  process.env.ORCA_CLI_COMMAND || '/Applications/NeXus-Orca.app/Contents/Resources/bin/orca'
+  process.env.ORCA_CLI_COMMAND ||
+  (INSTALLED_CLIS.find((cli) => existsSync(cli)) ?? INSTALLED_CLIS[0])
 
 export function orcaAppBundlePath(cliPath = ORCA_CLI): string {
   const marker = '.app/Contents/Resources/bin/orca'

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# NeXus: local macOS build signed with the Mac's Apple Development certificate.
+# Corner (formerly NeXus): local macOS build signed with the Mac's Apple Development certificate.
 # Why: macOS remembers keychain access ("orca Safe Storage") and folder permissions by Team ID.
 # A self-signed or ad-hoc build changes identity on every build, so macOS asks for the password again.
 # Usage: config/scripts/nexus/build-local-mac.sh [output-dir]   (default: dist/nexus-local)
@@ -21,6 +21,6 @@ pnpm run ensure:electron-runtime
 pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dir --arm64 \
   --config.directories.output="$OUT_DIR"
 
-APP="$OUT_DIR/mac-arm64/NeXus-Orca.app"
+APP="$OUT_DIR/mac-arm64/Corner.app"
 codesign --verify --deep --strict "$APP"
 codesign -dv "$APP" 2>&1 | grep -E '^(Authority|TeamIdentifier)=' | head -2

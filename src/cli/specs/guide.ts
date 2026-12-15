@@ -7,7 +7,7 @@ const GUIDE_NOTE =
 export const GUIDE_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['guide', 'show'],
-    summary: "Point the owner at one visible control of NeXus's interface",
+    summary: "Point the owner at one visible control of Corner's interface",
     usage:
       'orca guide show --target <id|label|text> [--title <text>] [--text <text>] [--step <n> --of <m>] [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'target', 'title', 'text', 'step', 'of'],
@@ -33,7 +33,7 @@ export const GUIDE_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['guide', 'list'],
-    summary: 'List the controls of NeXus that can be pointed at right now',
+    summary: 'List the controls of Corner that can be pointed at right now',
     usage: 'orca guide list [--filter <text>] [--limit <n>] [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'filter', 'limit']
   },

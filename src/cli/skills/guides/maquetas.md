@@ -55,7 +55,7 @@ One folder per mockup under the active workspace:
 
 ## The project's logo
 
-Save a project's logo, once the owner approves it, as `.artefactos/logo/logo.svg` (or `logo.png`), with its card (`kind: file`, `tags: [logo]`). NeXus turns it into the project's icon by itself, unless the owner picked an icon by hand.
+Save a project's logo, once the owner approves it, as `.artefactos/logo/logo.svg` (or `logo.png`), with its card (`kind: file`, `tags: [logo]`). Corner turns it into the project's icon by itself, unless the owner picked an icon by hand.
 
 ## Show it
 

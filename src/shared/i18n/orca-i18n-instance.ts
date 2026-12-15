@@ -6,6 +6,7 @@ import i18next, {
   type ReadCallback,
   type TOptions
 } from 'i18next'
+import { brandCatalog, brandText } from './app-brand-copy'
 import { withEnglishPluralDefault } from './i18n-plural-family'
 import { isPseudoLocalizationLocale, pseudoLocalizeString } from './pseudo-localization'
 import { DEFAULT_UI_LOCALE } from './ui-locale'
@@ -43,7 +44,7 @@ export function createOrcaI18n(options: {
         return
       }
       load.then(
-        (catalog) => callback(null, catalog),
+        (catalog) => callback(null, brandCatalog(catalog)),
         (error) => callback(error instanceof Error ? error : new Error(String(error)), false)
       )
     }
@@ -61,7 +62,7 @@ export function createOrcaI18n(options: {
     load: 'currentOnly',
     // Serve eager English from resources while the backend lazily supplies other languages.
     partialBundledLanguages: true,
-    resources: { [DEFAULT_UI_LOCALE]: { translation: options.englishResources } },
+    resources: { [DEFAULT_UI_LOCALE]: { translation: brandCatalog(options.englishResources) } },
     // An empty catalog value falls back to English instead of rendering blank.
     returnEmptyString: false,
     interpolation: { escapeValue: false },
@@ -71,7 +72,10 @@ export function createOrcaI18n(options: {
   return {
     i18n,
     translate: (key, fallback, translateOptions) => {
-      const value = i18n.t(key, withEnglishPluralDefault(fallback, translateOptions))
+      const defaults = withEnglishPluralDefault(fallback, translateOptions)
+      // Branded before interpolation, so a person's own text that says "Orca" stays as written.
+      const defaultValue = brandText(String(defaults.defaultValue))
+      const value = i18n.t(key, { ...defaults, defaultValue })
       return isPseudoLocalizationLocale(i18n.language) ? pseudoLocalizeString(value) : value
     },
     setPluginLanguagePacks: (packs) => {

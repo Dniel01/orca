@@ -39,7 +39,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Artifacts:',
   '  artifacts                 Publish, list, update, and manage shared Orca artifacts',
-  '  guide                     Point the owner at a control of NeXus (never clicks for them)',
+  '  guide                     Point the owner at a control of Corner (never clicks for them)',
   '',
   'Hosts:',
   '  host list                 List targetable machines and how to name each one',
