@@ -31847,6 +31847,7 @@
       "moreMatches_other": "還有 {{count}} 個符合項目。請輸入更完整的名稱來縮小搜尋範圍。",
       "searchFailed": "無法搜尋此機器人的聊天。",
       "hideOlder": "隱藏較早的",
+      "closedCount": "已關閉的聊天 · {{total}}",
       "personHome": "{{name}} 的 Home",
       "noMessages": "尚無訊息",
       "searchPerson": "搜尋 {{name}} 的聊天",

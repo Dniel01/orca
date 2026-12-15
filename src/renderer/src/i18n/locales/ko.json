@@ -32039,6 +32039,7 @@
       "moreMatches_other": "{{count}}개 더 일치합니다. 범위를 좁히려면 이름을 더 입력해 검색하세요.",
       "searchFailed": "이 봇의 채팅을 검색하지 못했습니다.",
       "hideOlder": "이전 항목 숨기기",
+      "closedCount": "닫힌 채팅 · {{total}}",
       "personHome": "{{name}}의 Home",
       "noMessages": "아직 메시지가 없습니다",
       "searchPerson": "{{name}}님의 채팅 검색",

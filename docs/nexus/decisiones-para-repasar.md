@@ -214,3 +214,13 @@ Dani rechazó la primera web 3D y aclaró el objetivo: «que el agente lo pueda 
 - **Si la idea es mala, se tira.** Tras tres vueltas sin pasar se empieza con otra imagen, no se retoca.
 - **Cada opinión de Dani entra en el juez** (`~/.agents/skills/sello-propio/gusto/`), con sus palabras.
 - **Coste:** cada juicio gasta cuota de Claude. Por eso solo se le pregunta cuando lo medible ya está bien.
+
+## Chats cerrados a la vista (15 dic 2026)
+
+Dani cerró el chat de un bot y no encontró cómo recuperarlo. El chat se guardaba, pero la única entrada era un icono sin nombre del panel derecho. Decisiones que tomé yo:
+
+- **Dónde está.** Debajo de los chats de cada bot, en la lista de la izquierda, sale la línea «Chats cerrados · N», escrita con letras. Si el bot no tiene ninguno, no sale nada.
+- **Qué enseña.** Todos los chats de ese bot que no tienen pestaña abierta, del más reciente al más antiguo, de ocho en ocho. Las revisiones automáticas de los bots no aparecen, para que no tapen lo demás.
+- **Un clic y se abre.** Antes, al pulsar un chat cerrado en el panel «Chats» salía una ventana de historial donde había que buscarlo otra vez. Ahora se abre ese chat, en los dos sitios.
+- **Borrar sigue aparte:** solo con clic derecho → «Eliminar chat».
+- **Pendiente:** la app del iPhone no tiene todavía esta línea.

@@ -33127,6 +33127,7 @@
       "needsYouCount": "{{count}} needs you",
       "personHome": "{{name}}’s Home",
       "hideOlder": "Hide older",
+      "closedCount": "Closed chats · {{total}}",
       "rename": "Rename",
       "noMessages": "No messages yet",
       "searchPerson": "Search {{name}}'s chats",

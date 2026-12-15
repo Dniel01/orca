@@ -32377,6 +32377,7 @@
       "moreMatches_many": "{{count}} autres résultats. Saisissez davantage de caractères du nom pour affiner la recherche.",
       "searchFailed": "Impossible de rechercher dans les chats de ce bot.",
       "hideOlder": "Masquer les plus anciens",
+      "closedCount": "Chats fermés · {{total}}",
       "delete": "Supprimer le chat",
       "open": "Ouvrir",
       "actions": "Actions du chat",

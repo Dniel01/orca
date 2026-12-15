@@ -32514,6 +32514,7 @@
       "actions": "Действия с чатом",
       "needsYouCount": "Требуется ваше внимание: {{count}}",
       "hideOlder": "Скрыть старые",
+      "closedCount": "Закрытые чаты · {{total}}",
       "personHome": "Home ({{name}})",
       "noMessages": "Сообщений пока нет",
       "searchPerson": "Поиск в чатах {{name}}",

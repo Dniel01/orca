@@ -21,10 +21,8 @@ import { selectWorkspaceShown } from '@/lib/workspace/creation/worktree-creation
 import { revealWorkerPane } from '@/lib/open-orchestration-worker'
 import { useAppStore } from '@/store'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
-import { structuredAgentSessionTabId } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
-import { openAgentSessionHistoryModal } from '../right-sidebar/ai-vault/panel/agent-session-history-modal'
 import { openBotAutomation } from './bot-automation-open'
 import { openWorkspaceHomeChatRow, resolveWorkspaceAction } from './workspace-agent-target'
 import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
@@ -231,12 +229,9 @@ export function openWorkspaceChatRow(bot: Bot, chat: BotChatTreeChat, workspaceI
   }
   const resolved = resolveWorkspaceAction(bot, workspaceId)
   if (chat.closed) {
-    openAgentSessionHistoryModal({
-      workspace: { worktreeId: resolved.workspaceId },
-      chatTabId: structuredAgentSessionTabId(chat.chatId),
-      initialQuery: '',
-      alongside: true
-    })
+    // Pressed by name, so that chat itself opens: never a history to find it in again. After a /clear
+    // its newest session is the one to go on with.
+    openBotSession(resolved.agent, chat.liveSessionId ?? chat.chatId, resolved.workspaceId)
   } else if (chat.origin === 'home') {
     void openWorkspaceHomeChatRow(resolved.agent, chat.chatId, resolved.workspaceId)
   } else {

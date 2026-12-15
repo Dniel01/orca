@@ -136,3 +136,59 @@ export const olderOnlyOne = fixtureFor(backlogDay(1))
 
 /** Nothing but old chats: Home Chat, then the toggle. */
 export const olderAll = fixtureFor(backlogDay(12, false))
+
+const CLOSED = [
+  chat(
+    'closed-1',
+    'Landing de Malena: portada nueva',
+    'side',
+    {},
+    { closed: true, lastActiveAt: NOW - 2 * HOUR }
+  ),
+  chat(
+    'closed-2',
+    'Vídeo corto para Instagram',
+    'side',
+    {},
+    { closed: true, lastActiveAt: NOW - 26 * HOUR }
+  ),
+  chat(
+    'closed-home',
+    'Home Chat',
+    'home',
+    {},
+    { closed: true, preview: 'Listo, ya quedó guardado', lastActiveAt: NOW - 50 * HOUR }
+  ),
+  ...Array.from({ length: 12 }, (_, index) =>
+    chat(
+      `closed-old-${index}`,
+      `Encargo anterior ${index + 1}`,
+      'side',
+      {},
+      {
+        tab: false,
+        lastActiveAt: NOW - (80 + index) * HOUR
+      }
+    )
+  )
+]
+
+/** Chats whose tab was closed wait behind one line at the end of the bot's list. */
+export const closedFolded = fixtureFor([...backlogDay(0), ...CLOSED])
+
+/** The same list opened: newest first, eight at a time, each reopened with one press. */
+export const closedShown = defineFixture({
+  ...closedFolded,
+  interact: async (frame) => {
+    // By its mark, not its words, which follow the page's language.
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const toggle = frame.querySelector<HTMLElement>('[data-bot-sidebar-closed-toggle]')
+      if (toggle) {
+        toggle.click()
+        return
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    throw new Error('No closed chats line')
+  }
+})

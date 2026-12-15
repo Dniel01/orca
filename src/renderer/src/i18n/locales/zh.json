@@ -31321,6 +31321,7 @@
       "open": "打开",
       "actions": "聊天操作",
       "hideOlder": "隐藏更早的",
+      "closedCount": "已关闭的聊天 · {{total}}",
       "needsYouCount": "{{count}} 项需要你",
       "personHome": "{{name}} 的 Home",
       "noMessages": "暂无消息",

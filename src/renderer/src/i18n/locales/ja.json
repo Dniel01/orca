@@ -32097,6 +32097,7 @@
       "moreMatches_other": "ほかに {{count}} 件が一致しています。名前をもう少し長く入力すると絞り込めます。",
       "searchFailed": "このボットのチャットを検索できませんでした。",
       "hideOlder": "古い項目を隠す",
+      "closedCount": "閉じたチャット · {{total}}",
       "personHome": "{{name}} の Home",
       "noMessages": "まだメッセージはありません",
       "searchPerson": "{{name}} のチャットを検索",

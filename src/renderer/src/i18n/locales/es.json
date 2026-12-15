@@ -32655,6 +32655,7 @@
       "moreMatches_many": "{{count}} coincidencias más. Escribe más letras del nombre para acotar la búsqueda.",
       "searchFailed": "No se pudieron buscar los chats de este bot.",
       "hideOlder": "Ocultar anteriores",
+      "closedCount": "Chats cerrados · {{total}}",
       "rename": "Cambiar nombre",
       "personHome": "Home de {{name}}",
       "noMessages": "Aún no hay mensajes",

@@ -31302,6 +31302,7 @@
       "actions": "Sohbet işlemleri",
       "needsYouCount": "{{count}} sizi bekliyor",
       "hideOlder": "Eski kayıtları gizle",
+      "closedCount": "Kapatılan sohbetler · {{total}}",
       "noMessages": "Henüz mesaj yok",
       "searchPerson": "{{name}} adlı kişinin sohbetlerinde ara",
       "searchOwn": "Sohbetlerinde ara",

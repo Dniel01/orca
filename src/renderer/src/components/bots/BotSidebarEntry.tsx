@@ -22,6 +22,7 @@ import {
 import { ROOT_PROJECT_GROUP_HEADER_BUCKET } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
 import { BotRow } from './BotRow'
 import { BotSidebarChats } from './BotSidebarChats'
+import { BotSidebarClosedChats } from './BotSidebarClosedChats'
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
 import type { BotLineLive } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
@@ -280,14 +281,7 @@ function BotSidebarList({
       setBotSidebarChildren(entryKey, { chats: chatTree.chats.length > 0 })
     }
   }, [entryKey, chatTree.state, chatTree.chats.length])
-  const {
-    showAllWorkspaces,
-    toggleWorkspaces,
-    chatSteps,
-    setChatSteps,
-    showOlderChats,
-    toggleOlderChats
-  } = useBotSidebarPaging(entryKey)
+  const paging = useBotSidebarPaging(entryKey)
   // Once the host answers (or can't), the rows a reveal waits for are as listed as they will get.
   useBotsRevealSettle(entryKey, chatTree.state !== 'loading')
   if (chatTree.state === 'loading') {
@@ -295,27 +289,35 @@ function BotSidebarList({
   }
   if (chatTree.chats.length > 0) {
     return (
-      <BotSidebarChats
-        bot={bot}
-        tree={chatTree}
-        workspaces={workspaces}
-        allWorkspaces={allWorkspaces}
-        lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-        activeLine={activeLine}
-        lineLive={lineLive}
-        steps={chatSteps}
-        onStep={setChatSteps}
-        showOlder={showOlderChats}
-        onToggleOlder={toggleOlderChats}
-        onOpen={onOpen}
-      />
+      <>
+        <BotSidebarChats
+          bot={bot}
+          tree={chatTree}
+          workspaces={workspaces}
+          allWorkspaces={allWorkspaces}
+          lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+          activeLine={activeLine}
+          lineLive={lineLive}
+          steps={paging.chatSteps}
+          onStep={paging.setChatSteps}
+          showOlder={paging.showOlderChats}
+          onToggleOlder={paging.toggleOlderChats}
+          onOpen={onOpen}
+        />
+        <BotSidebarClosedChats
+          bot={bot}
+          chats={chatTree.chats}
+          open={paging.showClosedChats}
+          onToggle={paging.toggleClosedChats}
+        />
+      </>
     )
   }
   if (workspaces.length === 0) {
     return null
   }
   const capped = capBotWorkspaceLines(workspaces, activeLine)
-  const shown = showAllWorkspaces ? workspaces : capped.visible
+  const shown = paging.showAllWorkspaces ? workspaces : capped.visible
   return (
     <>
       {/* Names the lines as workspaces, so they don't read as the bot's chat threads; clicking folds them. */}
@@ -346,10 +348,10 @@ function BotSidebarList({
           variant="ghost"
           size="xs"
           className="ml-1 self-start"
-          onClick={toggleWorkspaces}
+          onClick={paging.toggleWorkspaces}
         >
           <span className="text-muted-foreground">
-            {showAllWorkspaces
+            {paging.showAllWorkspaces
               ? t('bots.workspaces.showFewer', 'Show fewer')
               : t('bots.workspaces.showMore', 'Show {{count}} more', {
                   count: capped.hiddenCount

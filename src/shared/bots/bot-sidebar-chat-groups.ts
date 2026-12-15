@@ -23,6 +23,15 @@ export function botSidebarListedChats(chats: readonly BotChatTreeChat[]): BotCha
   return chats.filter((chat) => !chat.closed && (chat.origin === 'home' || chat.tab !== false))
 }
 
+/** The chats the sidebar leaves out because their tab is closed, newest first: each can be opened again.
+ *  A terminal-only automation run was never a chat, so it stays in the Chats tab. */
+export function botSidebarClosedChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
+  const listed = new Set(botSidebarListedChats(chats))
+  return chats
+    .filter((chat) => !chat.run && !listed.has(chat))
+    .sort((a, b) => b.lastActiveAt - a.lastActiveAt)
+}
+
 /** The viewer's own live lines: 0 while one waits on the owner, 1 while one works. */
 export type BotLineLive = ReadonlyMap<string, 0 | 1>
 
