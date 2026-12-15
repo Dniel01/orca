@@ -35,6 +35,7 @@ import {
   arrangeBotSidebarEntries,
   withoutSharedBots
 } from '../../../../shared/bots/bot-sidebar-view'
+import { isListedLead, splitListedLeads } from '../../../../shared/bots/bot-leads'
 import { liftPinnedBots } from '../../../../shared/bots/bot-pin'
 import { filterBotSidebarEntriesByHost } from '../../../../shared/bots/bot-sidebar-host-filter'
 import {
@@ -112,6 +113,11 @@ export function useBotHomeWorkers(
 }
 
 const NO_PINS: string[] = []
+
+/** A row of the Leads group: a lead on one of this account's own computers. */
+export function isOwnListedLead(entry: BotSidebarEntry<Bot, BotGroup, FolderWorkspace>): boolean {
+  return entry.kind === 'bot' && isListedLead(entry.bot) && !isSharedBotHost(entry.bot.hostId)
+}
 
 type Entry = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
 type GroupEntry = Extract<Entry, { kind: 'group' }>
@@ -216,9 +222,11 @@ export function useBotSidebarArrangement(
   const pinnedIds = useAppStore((s) => s.pinnedBotIds ?? NO_PINS)
   return useMemo(() => {
     const byId = new Map(entries.map((entry) => [entry.id, entry]))
-    return liftPinnedBots(
+    // Leads come first, as the list draws them; a shared agent leads only its owner's bots.
+    const { leads, others } = splitListedLeads(
       shownIds.flatMap((id) => byId.get(id) ?? []),
-      pinnedIds
+      isOwnListedLead
     )
+    return [...leads, ...liftPinnedBots(others, pinnedIds)]
   }, [entries, shownIds, pinnedIds])
 }

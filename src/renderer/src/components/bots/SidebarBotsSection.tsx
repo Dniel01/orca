@@ -21,19 +21,28 @@ import {
   getActiveSidebarWorkspaceId
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { botSidebarListBy, splitPinnedSidebarEntries } from '../../../../shared/bots/bot-folder'
+import { splitListedLeads } from '../../../../shared/bots/bot-leads'
 import type { BotFolder } from '../../../../shared/bots/bot-folder'
 import { botSidebarEntryKey, getHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
 import { readBotHostState } from '@/lib/bot-catalog-snapshot'
 import { SharedBotRequestRows } from './sharing/SharedBotRequestRows'
-import { useSharedBotRequests } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import {
+  isSharedBotHost,
+  useSharedBotRequests
+} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotGroupDelete } from './use-bot-group-delete'
 import { findBotGroupRoom, type BotGroup } from '../../../../shared/bots/bot-group'
 import { BotFolderDialog } from './BotFolderDialog'
-import { BotSidebarListed } from './BotSidebarListed'
+import { BotLeadDialogHost } from './BotLeadDialog'
+import { BOT_LEADS_DRAG_BUCKET, BOT_LEADS_DRAG_ID, BotSidebarListed } from './BotSidebarListed'
 import { BotSidebarNewMenu } from './BotSidebarNewMenu'
 import { BotSidebarHeaderTools } from './BotSidebarHeaderTools'
 import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
-import { useBotHomeWorkers, useBotSidebarArrangement } from './use-bot-sidebar-arrangement'
+import {
+  isOwnListedLead,
+  useBotHomeWorkers,
+  useBotSidebarArrangement
+} from './use-bot-sidebar-arrangement'
 import { botErrorMessage } from './bot-presentation'
 
 import {
@@ -154,9 +163,25 @@ export function SidebarBotsSection({
   const listBy = botSidebarListBy(sidebarView)
   const pinnedIds = useAppStore((s) => s.pinnedBotIds ?? NO_IDS)
   const botFolders = useAppStore((s) => s.botFolders ?? NO_FOLDERS)
-  const { pinned, rest } = useMemo(
-    () => splitPinnedSidebarEntries(entries, pinnedIds, listBy),
-    [entries, pinnedIds, listBy]
+  const { leads, pinned, rest } = useMemo(() => {
+    const split = splitListedLeads(entries, isOwnListedLead)
+    return {
+      leads: split.leads.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
+      ...splitPinnedSidebarEntries(split.others, pinnedIds, listBy)
+    }
+  }, [entries, pinnedIds, listBy])
+  const showHiddenBots = sidebarView.showHiddenBots === true
+  const allLeads = useMemo(
+    () =>
+      savedEntries.flatMap((entry) =>
+        entry.kind === 'bot' &&
+        entry.bot.teamLead &&
+        (showHiddenBots || !entry.bot.hiddenInList) &&
+        !isSharedBotHost(entry.bot.hostId)
+          ? [entry.bot]
+          : []
+      ),
+    [savedEntries, showHiddenBots]
   )
   const pinnedBots = useMemo(
     () => pinned.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
@@ -168,7 +193,8 @@ export function SidebarBotsSection({
   const search = useBotSidebarSearch({ listRef, savedEntries, onOpenBot })
   const searchOpen = search.open
   // Only the saved order can be dragged, as for workspaces.
-  const draggable = sidebarView.sortBy === 'manual' && !searchOpen && listBy === 'bots'
+  const leadsDraggable = sidebarView.sortBy === 'manual' && !searchOpen
+  const draggable = leadsDraggable && listBy === 'bots'
   const hasEntries = savedEntries.length > 0
   // The first-bot card (whose Skip turns bots off) waits until every host has answered this session
   // with no bot: a list loading or kept from before, a failed read or a homeless bot never offers it.
@@ -190,22 +216,24 @@ export function SidebarBotsSection({
   const botIdsByBucket = useMemo(
     () =>
       new Map([
+        [BOT_LEADS_DRAG_BUCKET, leads.map(({ id }) => id)],
         [ROOT_PROJECT_GROUP_HEADER_BUCKET, (listBy === 'bots' ? rest : entries).map(({ id }) => id)]
       ]),
-    [entries, listBy, rest]
+    [entries, leads, listBy, rest]
   )
   const dragItemById = useMemo(
     () =>
-      new Map<string, ProjectGroupHeaderDragItem>(
+      new Map<string, ProjectGroupHeaderDragItem>([
+        [BOT_LEADS_DRAG_ID, { parentGroupId: null, tabOrder: 0 }],
         // An entry never placed takes no order, so the first drop writes one for every entry.
-        entries.map((entry) => [
+        ...entries.map((entry): [string, ProjectGroupHeaderDragItem] => [
           entry.id,
           {
-            parentGroupId: null,
+            parentGroupId: isOwnListedLead(entry) ? BOT_LEADS_DRAG_ID : null,
             tabOrder: (entry.kind === 'bot' ? entry.bot : entry.group).sidebarOrder ?? -1
           }
         ])
-      ),
+      ]),
     [entries]
   )
   const commitOrder = useCallback(
@@ -373,6 +401,9 @@ export function SidebarBotsSection({
             ) : collapsed ? null : (
               <BotSidebarListed
                 listBy={listBy}
+                leads={leads}
+                allLeads={allLeads}
+                leadsDraggable={leadsDraggable}
                 pinnedBots={pinnedBots}
                 rest={rest}
                 savedEntries={savedEntries}
@@ -409,6 +440,7 @@ export function SidebarBotsSection({
       {importOpen ? (
         <LazyImportBotDialog open={importOpen} onOpenChange={setImportOpen} onCreated={onOpenBot} />
       ) : null}
+      <BotLeadDialogHost bots={bots} />
       {editingFolder ? (
         <BotFolderDialog
           folder={editingFolder === 'new' ? undefined : editingFolder}

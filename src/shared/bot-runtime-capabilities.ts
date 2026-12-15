@@ -169,6 +169,10 @@ export const BOTS_TIDY_UP_TIME_RUNTIME_CAPABILITY = 'bots.tidy-up-time.v1' as co
 export const BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY =
   'bots.launch-new-chats-only.v1' as const
 
+// NeXus: host saves a lead's area and its place in the Leads group (`bots.update` `teamArea`, `hiddenInLeads`);
+// an older host drops both fields without a word.
+export const BOTS_TEAM_AREAS_RUNTIME_CAPABILITY = 'bots.team-areas.v1' as const
+
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
@@ -213,5 +217,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_ITEM_CLEAR_CURSOR_RUNTIME_CAPABILITY,
   BOTS_PROJECT_BINDING_RUNTIME_CAPABILITY,
   BOTS_TIDY_UP_TIME_RUNTIME_CAPABILITY,
-  BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY
+  BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY,
+  BOTS_TEAM_AREAS_RUNTIME_CAPABILITY
 ] as const

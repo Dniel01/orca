@@ -62,6 +62,8 @@ type BotRowProps = {
   dragHandle?: boolean
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
+  /** In the Leads group: the area shows over the name and the group's header has the crown. */
+  asLead?: boolean
 }
 
 export function BotRow({
@@ -72,7 +74,8 @@ export function BotRow({
   fold = null,
   dragHandle = false,
   beginRename = false,
-  onBeginRenameConsumed
+  onBeginRenameConsumed,
+  asLead = false
 }: BotRowProps): React.JSX.Element {
   const t = useTranslate()
   const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(botSidebarEntryKey(bot)))
@@ -107,10 +110,11 @@ export function BotRow({
       <BotSidebarRow
         avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
         name={bot.name}
+        eyebrow={asLead ? (bot.teamArea ?? null) : null}
         nameMark={
-          shareLine || bot.teamLead ? (
+          shareLine || (bot.teamLead && !asLead) ? (
             <>
-              {bot.teamLead ? (
+              {bot.teamLead && !asLead ? (
                 <Crown
                   aria-label={t('bots.row.teamLeadMark', 'Team lead')}
                   className="size-3 shrink-0 text-amber-500"

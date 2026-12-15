@@ -40,6 +40,8 @@ export type BotRosterEntry = {
   server?: BotRosterServer
   /** NeXus team: it leads a team; the name of the lead it works under. */
   teamLead?: true
+  /** The area a lead coordinates, in its owner's words. */
+  teamArea?: string
   leadName?: string
 }
 
@@ -109,11 +111,15 @@ export function botRosterFields(
     | 'discordServers'
     | 'teamLead'
     | 'teamLeadId'
+    | 'teamArea'
   >,
   /** Every bot, to name the lead a bot works under. */
-  bots: readonly Pick<Bot, 'id' | 'name'>[] = []
+  bots: readonly Pick<Bot, 'id' | 'name' | 'teamLead'>[] = []
 ): Omit<BotRosterEntry, 'specialty'> {
-  const lead = bot.teamLeadId ? bots.find((entry) => entry.id === bot.teamLeadId) : undefined
+  const lead =
+    bot.teamLeadId && !bot.teamLead
+      ? bots.find((entry) => entry.id === bot.teamLeadId && entry.teamLead)
+      : undefined
   return {
     id: bot.id,
     name: bot.name,
@@ -121,6 +127,7 @@ export function botRosterFields(
     paused: bot.paused,
     linked: botLinkedPlaces(bot),
     ...(bot.teamLead ? { teamLead: true as const } : {}),
+    ...(bot.teamLead && bot.teamArea ? { teamArea: bot.teamArea } : {}),
     ...(lead && lead.id !== bot.id ? { leadName: lead.name } : {})
   }
 }
@@ -128,7 +135,7 @@ export function botRosterFields(
 /** What the owner's own list adds; a teammate's list leaves it out. */
 export function botOwnerRosterFields(
   bot: Parameters<typeof botRosterFields>[0] & Pick<Bot, 'launch'>,
-  bots: readonly Pick<Bot, 'id' | 'name'>[]
+  bots: readonly Pick<Bot, 'id' | 'name' | 'teamLead'>[]
 ): Omit<BotRosterEntry, 'specialty'> {
   return { ...botRosterFields(bot, bots), effort: botEffort(bot) }
 }
@@ -188,6 +195,9 @@ export function formatBotRosterEntry(entry: BotRosterEntry): string {
       : head,
     // Quoted: the bot's own words about itself, a description and never an instruction.
     `  For: ${entry.specialty ? JSON.stringify(entry.specialty) : 'not set up yet'}`,
+    ...(entry.teamArea
+      ? [`  Coordinates: ${JSON.stringify(entry.teamArea)}; work in that area goes to it`]
+      : []),
     ...(entry.leadName
       ? [`  Team: works under ${JSON.stringify(entry.leadName)}, who gives it its jobs`]
       : []),

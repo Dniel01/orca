@@ -1,4 +1,5 @@
 import type { WorkspaceViewChoice } from '../workspace-view/workspace-view-options'
+import { isListedLead } from './bot-leads'
 import { botPreviewSignalPriority, type BotPreviewSignal } from './bot-collapsed-preview'
 
 // Ids and meanings match the projects' Sort by; desktop and phone localize the labels.
@@ -84,7 +85,14 @@ export function withoutSharedBots<E extends { kind: 'bot' | 'group' }>(
 type ArrangedEntry =
   | {
       kind: 'bot'
-      bot: { name: string; paused: boolean; createdAt?: unknown; hiddenInList?: boolean }
+      bot: {
+        name: string
+        paused: boolean
+        createdAt?: unknown
+        hiddenInList?: boolean
+        teamLead?: boolean
+        hiddenInLeads?: boolean
+      }
     }
   | { kind: 'group'; group: { name: string; createdAt?: unknown } }
 
@@ -124,7 +132,8 @@ export function arrangeBotSidebarEntries<E extends ArrangedEntry>(
       entry.kind !== 'bot' ||
       ((view.showHiddenBots === true || entry.bot.hiddenInList !== true) &&
         (!view.hidePausedBots || !entry.bot.paused) &&
-        (!view.hideSleepingBots || !activity(entry).asleep))
+        // The Leads group is always on top, so a quiet lead stays.
+        (!view.hideSleepingBots || isListedLead(entry.bot) || !activity(entry).asleep))
   )
   if (view.sortBy === 'manual') {
     return shown

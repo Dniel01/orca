@@ -5,7 +5,6 @@ import {
   BellOff,
   BellRing,
   Copy,
-  Crown,
   EyeOff,
   Pause,
   Pencil,
@@ -14,20 +13,16 @@ import {
   Play,
   Settings,
   Trash2,
-  UserPlus,
-  Users
+  UserPlus
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger
+  ContextMenuSeparator
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import { updateBot, useHostBots } from '@/lib/bot-catalog'
+import { updateBot } from '@/lib/bot-catalog'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
@@ -36,6 +31,7 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folde
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { botErrorMessage } from './bot-presentation'
 import { openBotSettings } from './bot-settings-open'
+import { BotTeamMenuItems } from './BotTeamMenuItems'
 import { useDeleteBot } from './use-delete-bot'
 import { appStoreActions } from '@/store/actions'
 
@@ -120,7 +116,7 @@ export function BotRowMenuItems({
         {bot.paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
         {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
       </ContextMenuItem>
-      <BotTeamMenuItems bot={bot} offline={offline} run={run} />
+      <BotTeamMenuItems bot={bot} offline={offline} />
       <ContextMenuItem
         disabled={offline}
         onSelect={() => run(updateBot(bot, { hiddenInList: !bot.hiddenInList }))}
@@ -135,71 +131,6 @@ export function BotRowMenuItems({
         <Copy className="size-3.5" />
         {t('bots.row.copyPath', 'Copy Path')}
       </ContextMenuItem>
-    </>
-  )
-}
-
-/** NeXus teams: make the bot a team lead, or put it in a lead's team. */
-function BotTeamMenuItems({
-  bot,
-  offline,
-  run
-}: {
-  bot: Bot
-  offline: boolean
-  run: (work: Promise<unknown>) => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const leads = useHostBots(bot.hostId).filter((entry) => entry.teamLead && entry.id !== bot.id)
-  return (
-    <>
-      <ContextMenuItem
-        disabled={offline}
-        onSelect={() =>
-          run(
-            updateBot(
-              bot,
-              bot.teamLead ? { teamLead: false } : { teamLead: true, teamLeadId: null }
-            )
-          )
-        }
-      >
-        <Crown className="size-3.5" />
-        {bot.teamLead
-          ? t('bots.row.unmakeLead', 'Stop leading a team')
-          : t('bots.row.makeLead', 'Make team lead')}
-      </ContextMenuItem>
-      {!bot.teamLead && leads.length > 0 ? (
-        <ContextMenuSub>
-          <ContextMenuSubTrigger disabled={offline}>
-            <Users className="size-3.5" />
-            {t('bots.row.team', 'Team')}
-          </ContextMenuSubTrigger>
-          <ContextMenuSubContent className="w-48">
-            {leads.map((lead) => (
-              <ContextMenuItem
-                key={lead.id}
-                onSelect={() => run(updateBot(bot, { teamLeadId: lead.id }))}
-              >
-                <span className="min-w-0 flex-1 truncate">{lead.name}</span>
-                {bot.teamLeadId === lead.id ? (
-                  <span className="text-2xs text-muted-foreground">
-                    {t('bots.row.teamCurrent', 'current')}
-                  </span>
-                ) : null}
-              </ContextMenuItem>
-            ))}
-            {bot.teamLeadId ? (
-              <>
-                <ContextMenuSeparator />
-                <ContextMenuItem onSelect={() => run(updateBot(bot, { teamLeadId: null }))}>
-                  {t('bots.row.teamNone', 'No team')}
-                </ContextMenuItem>
-              </>
-            ) : null}
-          </ContextMenuSubContent>
-        </ContextMenuSub>
-      ) : null}
     </>
   )
 }

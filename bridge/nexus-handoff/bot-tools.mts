@@ -10,6 +10,8 @@ import {
   editedBotLaunch,
   requireNewChatsOnlyHost
 } from './bot-effort-edit.mts'
+import { BOT_TEAM_AREA_MAX_LENGTH } from '../../src/shared/bots/bot-leads.ts'
+import { botTeamUpdates } from './bot-team-edit.mts'
 import { orcaCliResult } from './orca-cli-call.mts'
 import {
   ownerCreateBot,
@@ -26,7 +28,7 @@ export function registerBotTools(server: McpServer): void {
     'list_bots',
     {
       description:
-        'List the bots that live in Corner, with the agent, model and reasoning effort each one’s new chats start on. Null is the agent’s default.',
+        'List the bots that live in Corner, with the agent, model and reasoning effort each one’s new chats start on (null is the agent’s default). teamLead marks a lead, teamArea what it coordinates, and leadName whom a bot works under.',
       inputSchema: {}
     },
     async () =>
@@ -42,7 +44,12 @@ export function registerBotTools(server: McpServer): void {
             // A paired server's bot is not in this Mac's list, so its settings stay unstated.
             const bot = entry.server ? undefined : byId.get(entry.id)
             return bot
-              ? { ...entry, model: bot.launch?.model ?? null, effort: botEffort(bot) }
+              ? {
+                  ...entry,
+                  model: bot.launch?.model ?? null,
+                  effort: botEffort(bot),
+                  ...(bot.teamLead ? { showInLeads: bot.hiddenInLeads !== true } : {})
+                }
               : entry
           })
         }
@@ -179,10 +186,32 @@ export function registerBotTools(server: McpServer): void {
           .describe(
             'Reasoning effort for new chats; open chats keep theirs. Claude: low, medium, high, xhigh, max, ultracode (Haiku takes none). Grok 4.7: low, medium, high, xhigh. Other agents depend on the model; an unsupported value is refused with the valid ones. Null goes back to the agent’s default.'
           ),
-        paused: z.boolean().optional()
+        paused: z.boolean().optional(),
+        lead: z
+          .boolean()
+          .optional()
+          .describe(
+            'True names the bot a team lead: it joins the Leads group at the top of Corner’s list and coordinates the bots of its area. False ends it.'
+          ),
+        area: z
+          .string()
+          .max(BOT_TEAM_AREA_MAX_LENGTH)
+          .nullable()
+          .optional()
+          .describe('The area a lead coordinates, in a word or two, such as “Coding”.'),
+        worksUnder: z
+          .string()
+          .min(1)
+          .nullable()
+          .optional()
+          .describe('Name or id of the lead this bot works under. Null takes it out of the team.'),
+        showInLeads: z
+          .boolean()
+          .optional()
+          .describe('False hides a lead from the Leads group; it is still a lead.')
       }
     },
-    async ({ bot, name, agent, model, effort, paused }) =>
+    async ({ bot, name, agent, model, effort, paused, ...team }) =>
       runTool(async () => {
         const saved = await resolveBot(bot)
         const updates: Record<string, unknown> = {}
@@ -204,6 +233,7 @@ export function registerBotTools(server: McpServer): void {
         if (paused !== undefined) {
           updates.paused = paused
         }
+        Object.assign(updates, await botTeamUpdates(saved, team))
         return ownerUpdateBot({
           botId: saved.id,
           ...(newChatsOnly ? { openChats: 'keep' as const } : {}),

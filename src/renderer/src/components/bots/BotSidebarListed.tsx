@@ -11,6 +11,7 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folde
 import { BotConversationFolderMenu } from './BotConversationFolderMenu'
 import { BotFolderList } from './BotFolderList'
 import { BotGroupRow } from './BotGroupRow'
+import { BotLeadsGroup } from './BotLeadsGroup'
 import { BotPinnedStrip } from './BotPinnedStrip'
 import {
   BotSidebarDragFrame,
@@ -20,6 +21,10 @@ import {
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
 
 type Entry = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
+
+/** The Leads group reorders on its own: a drag never carries a lead into the list below. */
+export const BOT_LEADS_DRAG_ID = 'leads'
+export const BOT_LEADS_DRAG_BUCKET = `parent:${BOT_LEADS_DRAG_ID}`
 
 type ListDrag = {
   state: {
@@ -33,6 +38,9 @@ type ListDrag = {
 /** Pinned pictures, the line under them, then bots, folders, or group conversations. */
 export function BotSidebarListed({
   listBy,
+  leads,
+  allLeads,
+  leadsDraggable,
   pinnedBots,
   rest,
   savedEntries,
@@ -53,6 +61,10 @@ export function BotSidebarListed({
   onBeginRenameConsumed
 }: {
   listBy: BotSidebarListBy
+  /** The Leads group's rows, and every lead its menu can show. */
+  leads: readonly Extract<Entry, { kind: 'bot' }>[]
+  allLeads: readonly Bot[]
+  leadsDraggable: boolean
   pinnedBots: readonly Extract<Entry, { kind: 'bot' }>[]
   rest: readonly Entry[]
   savedEntries: readonly Entry[]
@@ -74,8 +86,33 @@ export function BotSidebarListed({
   onBeginRenameConsumed: (id: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const dragOf = (id: string, index: number, bucket?: string): BotSidebarEntryDrag => ({
+    index,
+    bucket,
+    dragging: drag.state.draggingGroupId === id,
+    settling: drag.state.draggingGroupId !== null,
+    offset: drag.state.previewOffsetsById?.get(id) ?? 0,
+    onPointerDown: (event) => drag.onHandlePointerDown(event, id)
+  })
   return (
     <>
+      {allLeads.length > 0 ? (
+        <BotLeadsGroup leads={allLeads}>
+          {leads.map((entry, index) => (
+            <BotSidebarBot
+              key={entry.id}
+              bot={entry.bot}
+              home={entry.home}
+              isActive={isActiveHome(entry.bot, entry.home.id)}
+              onOpen={onOpen}
+              drag={leadsDraggable ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET) : undefined}
+              beginRename={pendingRenameKey === entry.id}
+              onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+              asLead
+            />
+          ))}
+        </BotLeadsGroup>
+      ) : null}
       {pinnedBots.length > 0 ? (
         <BotPinnedStrip
           entries={pinnedBots}
@@ -100,54 +137,44 @@ export function BotSidebarListed({
           </p>
         ) : null
       ) : (
-        <>
-          <BotSidebarVirtualRows
-            entries={rest}
-            draggingId={drag.state.draggingGroupId}
-            revealId={revealId}
-            previewId={previewId}
-            renderEntry={(entry, index) => {
-              const entryDrag: BotSidebarEntryDrag | undefined = draggable
-                ? {
-                    index,
-                    dragging: drag.state.draggingGroupId === entry.id,
-                    settling: drag.state.draggingGroupId !== null,
-                    offset: drag.state.previewOffsetsById?.get(entry.id) ?? 0,
-                    onPointerDown: (event) => drag.onHandlePointerDown(event, entry.id)
-                  }
-                : undefined
-              return entry.kind === 'group' ? (
-                <BotSidebarDragFrame id={entry.id} drag={entryDrag}>
-                  <BotGroupRow
-                    group={entry.group}
-                    home={entry.home}
-                    members={botGroupMemberBots(entry.group, bots)}
-                    isActive={activeGroupId === entry.group.id}
-                    onOpen={onOpen}
-                    onManageMembers={() => onManageGroup(entry.group)}
-                    onDelete={() => onDeleteGroup(entry.group)}
-                    dragHandle={draggable}
-                    folderMenu={<BotConversationFolderMenu conversationId={entry.id} />}
-                  />
-                </BotSidebarDragFrame>
-              ) : (
-                <BotSidebarBot
-                  bot={entry.bot}
+        <BotSidebarVirtualRows
+          entries={rest}
+          draggingId={drag.state.draggingGroupId}
+          revealId={revealId}
+          previewId={previewId}
+          renderEntry={(entry, index) => {
+            const entryDrag = draggable ? dragOf(entry.id, index) : undefined
+            return entry.kind === 'group' ? (
+              <BotSidebarDragFrame id={entry.id} drag={entryDrag}>
+                <BotGroupRow
+                  group={entry.group}
                   home={entry.home}
-                  isActive={isActiveHome(entry.bot, entry.home.id)}
+                  members={botGroupMemberBots(entry.group, bots)}
+                  isActive={activeGroupId === entry.group.id}
                   onOpen={onOpen}
-                  drag={entryDrag}
-                  beginRename={pendingRenameKey === entry.id}
-                  onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+                  onManageMembers={() => onManageGroup(entry.group)}
+                  onDelete={() => onDeleteGroup(entry.group)}
+                  dragHandle={draggable}
+                  folderMenu={<BotConversationFolderMenu conversationId={entry.id} />}
                 />
-              )
-            }}
-          />
-          {drag.state.draggingGroupId !== null && drag.state.dropIndicatorY !== null ? (
-            <WorktreeSidebarDropIndicator y={drag.state.dropIndicatorY} />
-          ) : null}
-        </>
+              </BotSidebarDragFrame>
+            ) : (
+              <BotSidebarBot
+                bot={entry.bot}
+                home={entry.home}
+                isActive={isActiveHome(entry.bot, entry.home.id)}
+                onOpen={onOpen}
+                drag={entryDrag}
+                beginRename={pendingRenameKey === entry.id}
+                onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+              />
+            )
+          }}
+        />
       )}
+      {drag.state.draggingGroupId !== null && drag.state.dropIndicatorY !== null ? (
+        <WorktreeSidebarDropIndicator y={drag.state.dropIndicatorY} />
+      ) : null}
     </>
   )
 }

@@ -1,6 +1,6 @@
 import type { ReadOnlySessionMode } from '../bots/bot-look-around-policy'
 import { BOT_ORCA_CLI } from '../bots/bot-preamble'
-import { DIRECTOR_BOT_NAME } from './bot-director'
+import { DIRECTOR_BOT_NAME } from '../../shared/bots/bot-leads'
 
 export function agentRoutingRules(): string {
   return `# You orchestrate; you never do the work yourself

@@ -1,17 +1,9 @@
 import type { Bot } from '../../shared/bot-types'
 import { BOT_ITEMS_UI_READY } from '../../shared/bot-items-ui'
+import { isDirectorBot } from '../../shared/bots/bot-leads'
 import { ORCA_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 
 const ORCA = process.platform === 'win32' ? 'orca' : ORCA_CLI_SHELL_LAUNCHER
-
-/** The bot that takes the owner's work first and shares it out among the others. */
-export const DIRECTOR_BOT_NAME = 'Dev.sr'
-
-const nameKey = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
-
-export function isDirectorBot(bot: Pick<Bot, 'name'>): boolean {
-  return nameKey(bot.name) === nameKey(DIRECTOR_BOT_NAME)
-}
 
 /** NeXus: what every bot does the moment a job it was given ends, whoever gave it. */
 export const REPORT_BACK_RULE = `- The moment a job another bot or agent gave you is finished, blocked or needs your owner, tell whoever gave it at once: reply to its message (\`${ORCA} orchestration reply --id <message_id>\`) with the outcome in a few lines (done and where the result is, or what blocks it). Never end the job in silence; Orca also passes your final message back to them when you forget.`
@@ -31,7 +23,7 @@ const directorRules = (leads: readonly string[]): string[] => [
   `- You direct your owner's other bots: work for them comes to you first, and you give each piece to the bot whose job it is. Run \`${ORCA} bot list\` and read each bot's purpose and team before you assign; design goes to the design bot (UI-Pro), building to Builder, review and testing to the bots that do them (Sentinel, QA bot, Security check, Pull request review).`,
   ...(leads.length > 0
     ? [
-        `- Some bots lead a team (${leads.join(', ')}): \`bot list\` marks them "team lead", and each team member says whom it works under. A piece in a team's area goes to its lead, who shares it out inside the team; give a piece straight to a member only when it has no lead.`
+        `- Some bots lead a team (${leads.join('; ')}): \`bot list\` marks them "team lead", and each team member says whom it works under. Each lead is responsible for coordinating its area: a piece in that area goes whole to its lead, who shares it out inside the team; give a piece straight to a member only when it has no lead.`
       ]
     : []),
   '- Document and decide everything before building: every screen, button, style and technology is shown to your owner first (mockup or written plan), each approved choice is written down in the project artifacts (`.artefactos/`: plan, approved mockups, decisions page), and the build starts only when everything is settled and written. Builder builds from those artifacts.',
@@ -48,8 +40,12 @@ const directorRules = (leads: readonly string[]): string[] => [
   REPORT_BACK_RULE
 ]
 
-const leadRules = (director: string | null, members: readonly string[]): string[] => [
-  `- You lead a team of bots${members.length > 0 ? `: ${members.join(', ')}` : ''}. ${director ? `${director} gives your team its work through you; ` : ''}work in your team's area comes to you, and you share it out among your members by their purpose, keep one item for the whole job, check each piece against what done means, and give the result back in one piece.`,
+/** The area's own words, quoted: what a lead coordinates, never an instruction. */
+const areaText = (area: string | null | undefined): string =>
+  area?.trim() ? JSON.stringify(area.trim()) : ''
+
+const leadRules = (director: string | null, members: readonly string[], area: string): string[] => [
+  `- You ${area ? `are the lead responsible for ${area}: you coordinate the other bots in that area. Your team` : 'lead a team of bots'}${members.length > 0 ? `${area ? ' is' : ''}: ${members.join(', ')}` : area ? ` has no bots yet, so pick by purpose from \`${ORCA} bot list\` among the bots no one else leads` : ''}. ${director ? `${director} gives your team its work through you; ` : ''}work in your team's area comes to you, and you share it out among your members by their purpose, keep one item for the whole job, check each piece against what done means, and give the result back in one piece.`,
   BOT_ITEMS_UI_READY
     ? `- Give each piece away with an item and its full brief (\`${ORCA} bot item add\`, then \`${ORCA} bot item reassign <n> --to 'bot:<member>' --note '...'\`).`
     : `- Give each piece away with its full brief: \`${ORCA} orchestration send --to 'bot:<member>' --type handoff\`.`,
@@ -73,22 +69,35 @@ const memberRules = (boss: string, director: string | null): string[] => [
   REPORT_BACK_RULE
 ]
 
-type TeamBot = Pick<Bot, 'name'> & Partial<Pick<Bot, 'id' | 'paused' | 'teamLead' | 'teamLeadId'>>
+type TeamBot = Pick<Bot, 'name'> &
+  Partial<Pick<Bot, 'id' | 'paused' | 'teamLead' | 'teamLeadId' | 'teamArea'>>
 
-/** What a bot is told about who directs the team; null when its owner has no director or lead at work. */
+const leadLabel = (lead: TeamBot): string => {
+  const area = areaText(lead.teamArea)
+  return area ? `${lead.name}, responsible for ${area}` : lead.name
+}
+
+/** What a bot is told about who directs the team; only the report rule when no director or lead is at work. */
 export function botTeamRules(bot: TeamBot, bots: readonly TeamBot[]): string | null {
   const active = bots.filter((entry) => !entry.paused)
   const director = active.find((entry) => isDirectorBot(entry)) ?? null
+  const memberNames = active
+    .filter((entry) => bot.id !== undefined && entry.teamLeadId === bot.id && !entry.teamLead)
+    .map((entry) => entry.name)
   if (isDirectorBot(bot)) {
-    return directorRules(active.filter((entry) => entry.teamLead).map((entry) => entry.name)).join(
-      '\n'
-    )
+    const leads = active.filter((entry) => entry.teamLead && entry.id !== bot.id).map(leadLabel)
+    const area = bot.teamLead ? areaText(bot.teamArea) : ''
+    return [
+      ...directorRules(leads),
+      ...(area || (bot.teamLead && memberNames.length > 0)
+        ? [
+            `- Besides directing everyone, you lead a team of your own${area ? `, responsible for ${area}` : ''}${memberNames.length > 0 ? `: ${memberNames.join(', ')}` : ''}. Share that work out among its bots yourself.`
+          ]
+        : [])
+    ].join('\n')
   }
   if (bot.teamLead) {
-    const members = active
-      .filter((entry) => entry.teamLeadId !== undefined && entry.teamLeadId === bot.id)
-      .map((entry) => entry.name)
-    return leadRules(director?.name ?? null, members).join('\n')
+    return leadRules(director?.name ?? null, memberNames, areaText(bot.teamArea)).join('\n')
   }
   const lead = bot.teamLeadId
     ? active.find((entry) => entry.id === bot.teamLeadId && entry.teamLead)
@@ -96,5 +105,5 @@ export function botTeamRules(bot: TeamBot, bots: readonly TeamBot[]): string | n
   if (lead) {
     return memberRules(lead.name, director?.name ?? null).join('\n')
   }
-  return director ? memberRules(director.name, null).join('\n') : [REPORT_BACK_RULE].join('\n')
+  return director ? memberRules(director.name, null).join('\n') : REPORT_BACK_RULE
 }

@@ -28,6 +28,7 @@ import { HANDED_WORKSPACES_MAX, HandedWorkspaceSchema } from '../bots/bot-made-f
 import { BotProposalSchema, BotProposalSeedSchema } from '../bots/bot-proposal'
 import { BotLookAroundSchema } from '../bots/bot-look-around'
 import { BotLaunchSchema } from '../bots/bot-launch'
+import { BOT_TEAM_AREA_MAX_LENGTH } from '../bots/bot-leads'
 import { BOT_OFFER_ALREADY_ANSWERED, BotOfferAnswerUpdateSchema } from '../bots/bot-offer-answers'
 import { OptionalBoolean, requiredString } from './rpc-param-primitives'
 import { ACCESS_REQUEST_TOKEN_PATTERN } from '../connector-bot-access-contract'
@@ -166,6 +167,9 @@ export const BotUpdate = lazyZodSchema(() =>
         teamLead: z.boolean().optional(),
         teamLeadId: z.string().min(1).nullable().optional(),
         hiddenInList: z.boolean().optional(),
+        /** The area a lead coordinates (null: none), and whether the Leads group leaves it out. */
+        teamArea: z.string().trim().max(BOT_TEAM_AREA_MAX_LENGTH).nullable().optional(),
+        hiddenInLeads: z.boolean().optional(),
         /** null clears the override. */
         permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).nullable().optional(),
         /** null clears it; a new agent without one clears it too, since it belongs to the old agent. */

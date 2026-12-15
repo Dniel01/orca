@@ -168,3 +168,20 @@ Pedido de Dani. Decisiones que tomé yo para no pararme; si alguna no te gusta, 
 - Excepción: con la pastilla en vez de la barra sí sale minimizar, porque sin barra no habría dónde pulsar para recogerla.
 - Terminal limpia (Dani, 15 dic 2026): la línea es solo «carpeta rama ❯» con color, y la flecha sale roja si el último comando falló. Solo en el panel de Corner; el `.zshrc` de Dani no se toca, y si algún día elige su propio estilo, manda el suyo.
 - El cambio de carpeta al cambiar de proyecto ya no se escribe en pantalla ni en el historial.
+
+## Jefes de grupo (15 dic 2026)
+
+Pedido de Dani: nombrar jefe a un bot, que los jefes tengan su propio grupo arriba del todo, poder ocultar al que quiera y que cada uno coordine un área. Decisiones que tomé yo:
+
+- **Cómo se nombra.** Clic derecho en un bot → «Nombrar jefe…». Sale una ventana con el área que coordina y los bots de su equipo. También con clic derecho en un grupo → «Nombrar jefe», y se elige uno de sus bots.
+- **Viene relleno.** El área empieza con el nombre de su grupo (Coding, Gerencia…) y el equipo con los bots de ese grupo que no tengan otro jefe. Todo se puede cambiar antes de aceptar.
+- **El grupo «Jefes»** sale solo al nombrar el primero, arriba del todo, en cualquier forma de ver la lista. Cada jefe lleva su área encima del nombre. Se ordenan arrastrando cuando la lista está en orden manual.
+- **Sin repetidos.** En la lista de bots, un jefe que se ve arriba no sale otra vez abajo. Dentro de su grupo sí sigue, el primero, y la fila del grupo enseña quién lo dirige.
+- **Ocultar.** El icono de ajustes del grupo «Jefes» deja marcar quién se ve; también clic derecho → «Ocultar de Jefes». Ocultarlo no le quita el cargo: vuelve a la lista normal con su corona.
+- **Ocultar los dormidos** no esconde a los jefes que se ven arriba.
+- **Un bot tiene un solo jefe**, y un jefe no trabaja bajo otro jefe.
+- **Si cambias los bots de un grupo** que tiene un solo jefe, su equipo cambia igual.
+- **Qué sabe cada bot.** El jefe recibe en sus reglas el área de la que responde y su equipo; sus bots, quién es su jefe; y Dev.sr, qué área lleva cada jefe para mandarle el trabajo entero. Dev.sr sigue dirigiendo a todos, y también puede ser jefe.
+- **Grok Bot** puede nombrar jefes, poner el área, cambiar de equipo y ocultar (`update_bot`), con esta versión instalada.
+- **No nombré a nadie**: los cargos los pone Dani.
+- **Pendiente:** la app del iPhone no enseña todavía el grupo «Jefes».

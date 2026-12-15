@@ -1,8 +1,12 @@
 import React, { useState } from 'react'
+import { Crown, Settings } from 'lucide-react'
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
@@ -16,6 +20,11 @@ import { openBotGroup } from '@/lib/bot-group-catalog'
 import { toast } from 'sonner'
 import { BotAvatar } from './BotAvatar'
 import { openBotFromSidebar } from './BotRow'
+import { BotTeamMenuItems } from './BotTeamMenuItems'
+import { openBotLeadDialog } from './bot-lead-dialog-open'
+import { openBotSettings } from './bot-settings-open'
+import { useBotHostOffline } from '@/lib/bot-host-views'
+import { splitListedLeads } from '../../../../shared/bots/bot-leads'
 
 type BotEntry = { kind: 'bot'; id: string; bot: Bot; home: FolderWorkspace }
 type GroupEntry = { kind: 'group'; id: string; group: BotGroup; home: FolderWorkspace }
@@ -51,7 +60,10 @@ export function BotFolderList({
   return (
     <div className="flex flex-col">
       {folders.map((folder) => {
-        const members = folder.botIds.flatMap((id) => bots.get(id) ?? [])
+        const listed = folder.botIds.flatMap((id) => bots.get(id) ?? [])
+        // Its lead goes first.
+        const { leads, others } = splitListedLeads(listed, (entry) => entry.bot.teamLead === true)
+        const members = [...leads, ...others]
         const conversations = folder.conversationIds.flatMap((id) => rooms.get(id) ?? [])
         const open = openId === folder.id
         return (
@@ -65,12 +77,38 @@ export function BotFolderList({
                   onClick={() => setOpenId(open ? null : folder.id)}
                 >
                   <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+                  {leads.length > 0 ? (
+                    <span className="flex max-w-1/2 min-w-0 items-center gap-1 text-2xs text-muted-foreground">
+                      <Crown
+                        className="size-3 shrink-0 text-amber-500"
+                        aria-label={t('bots.row.teamLeadMark', 'Team lead')}
+                      />
+                      <span className="truncate">
+                        {leads.map(({ bot }) => bot.name).join(', ')}
+                      </span>
+                    </span>
+                  ) : null}
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                     {members.length + conversations.length}
                   </span>
                 </button>
               </ContextMenuTrigger>
               <ContextMenuContent className="w-44">
+                {others.length > 0 ? (
+                  <ContextMenuSub>
+                    <ContextMenuSubTrigger>
+                      {t('bots.leads.nameInFolder', 'Name a lead')}
+                    </ContextMenuSubTrigger>
+                    <ContextMenuSubContent className="max-h-80 w-48 overflow-y-auto scrollbar-sleek">
+                      {others.map(({ id, bot }) => (
+                        <ContextMenuItem key={id} onSelect={() => openBotLeadDialog(bot)}>
+                          <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
+                          <span className="min-w-0 truncate">{bot.name}</span>
+                        </ContextMenuItem>
+                      ))}
+                    </ContextMenuSubContent>
+                  </ContextMenuSub>
+                ) : null}
                 <ContextMenuItem onSelect={() => onEdit(folder)}>
                   {t('bots.folders.edit', 'Edit group')}
                 </ContextMenuItem>
@@ -82,15 +120,7 @@ export function BotFolderList({
             {open ? (
               <div className="flex flex-col pb-1 pl-3">
                 {members.map((entry) => (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className="flex items-center gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-accent/60"
-                    onClick={() => openBotFromSidebar(entry.bot, onOpen)}
-                  >
-                    <BotAvatar bot={entry.bot} className="size-5 rounded text-2xs" />
-                    <span className="min-w-0 truncate">{entry.bot.name}</span>
-                  </button>
+                  <BotFolderMember key={entry.id} entry={entry} onOpen={onOpen} />
                 ))}
                 {conversations.map((entry) => (
                   <button
@@ -114,5 +144,43 @@ export function BotFolderList({
         )
       })}
     </div>
+  )
+}
+
+function BotFolderMember({
+  entry: { bot },
+  onOpen
+}: {
+  entry: BotEntry
+  onOpen: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const offline = useBotHostOffline(bot.hostId)
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-accent/60"
+          onClick={() => openBotFromSidebar(bot, onOpen)}
+        >
+          <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
+          <span className="min-w-0 truncate">{bot.name}</span>
+          {bot.teamLead ? (
+            <Crown
+              className="size-3 shrink-0 text-amber-500"
+              aria-label={t('bots.row.teamLeadMark', 'Team lead')}
+            />
+          ) : null}
+        </button>
+      </ContextMenuTrigger>
+      <ContextMenuContent className="w-52">
+        <BotTeamMenuItems bot={bot} offline={offline} />
+        <ContextMenuItem onSelect={() => openBotSettings(bot.id)}>
+          <Settings className="size-3.5" />
+          {t('bots.row.settings', 'Bot settings…')}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

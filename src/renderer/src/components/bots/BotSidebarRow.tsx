@@ -24,6 +24,8 @@ export type BotSidebarRowProps = {
   /** The row's picture: a bot's avatar, or a group's member faces. */
   avatar: React.ReactNode
   name: string
+  /** A small label over the name, such as the area a lead coordinates. */
+  eyebrow?: string | null
   /** A mark right after the name, such as a shared agent's people icon. */
   nameMark?: React.ReactNode
   /** Its home's key: the status and unread mark are the home's. */
@@ -94,6 +96,7 @@ export function BotSidebarRowPicture({
 export function BotSidebarRow({
   avatar,
   name,
+  eyebrow = null,
   nameMark = null,
   workspaceId,
   hostId,
@@ -186,6 +189,14 @@ export function BotSidebarRow({
                 onBlur={() => setKeyboardFocus(false)}
               >
                 <div className="flex min-w-0 flex-1 flex-col justify-center">
+                  {eyebrow ? (
+                    <span
+                      data-bot-area=""
+                      className="truncate text-3xs leading-3.5 font-medium tracking-wide text-muted-foreground uppercase"
+                    >
+                      {eyebrow}
+                    </span>
+                  ) : null}
                   <div className="flex min-w-0 items-center gap-1.5">
                     <WorktreeTitleInlineRename
                       displayName={name}

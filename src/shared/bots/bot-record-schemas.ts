@@ -6,6 +6,7 @@ import { optionalConnectorAvatarUrl } from '../connector-message-asker'
 import { LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
 import { BotLookAroundSchema } from './bot-look-around'
 import { BotLaunchSchema } from './bot-launch'
+import { BOT_TEAM_AREA_MAX_LENGTH } from './bot-leads'
 import { BotTidyUpSchema } from './bot-tidy-up'
 import { BotOfferAnswerSchema } from './bot-offer-answers'
 import { BotCancelledWaitSchema } from './bot-cancelled-waits'
@@ -242,6 +243,10 @@ export const BotSchema = lazyZodSchema(() =>
     teamLead: z.boolean().optional().catch(undefined),
     /** NeXus: the id of the team lead this bot works under; absent or null, none. */
     teamLeadId: z.string().min(1).nullable().optional().catch(undefined),
+    /** NeXus: the area a team lead coordinates, in its owner's words ("Coding"). */
+    teamArea: z.string().max(BOT_TEAM_AREA_MAX_LENGTH).nullable().optional().catch(undefined),
+    /** NeXus: a lead its owner took out of the Leads group; it lists with the other bots. */
+    hiddenInLeads: z.boolean().optional().catch(undefined),
     /** NeXus: kept out of the sidebar's Bots list until its owner shows hidden bots. */
     hiddenInList: z.boolean().optional().catch(undefined),
     /** The bot's Chat, its one ongoing conversation; null until first opened. */

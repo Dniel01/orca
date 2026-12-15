@@ -30304,7 +30304,6 @@
       "showInList": "Show in the list",
       "hideFromList": "Hide from the list",
       "unmakeLead": "Stop leading a team",
-      "makeLead": "Make team lead",
       "team": "Team",
       "teamCurrent": "current",
       "teamNone": "No team",
@@ -34224,6 +34223,22 @@
       "ownerPlaceholder": "+1 415 555 0123 or maya@example.com",
       "invalidOwner": "Enter an email or a phone number with + and the country code.",
       "sameOwner": "Use a different address from the accounts on this Mac."
+    },
+    "leads": {
+      "title": "Leads",
+      "choose": "Choose who shows",
+      "name": "Name as lead…",
+      "edit": "Area and team…",
+      "show": "Show in Leads",
+      "hide": "Hide from Leads",
+      "nameInFolder": "Name a lead",
+      "nameTitle": "Name {{name}} lead",
+      "editTitle": "{{name}}, lead",
+      "area": "Area it coordinates",
+      "areaPlaceholder": "For example, Coding",
+      "team": "Its team",
+      "withOther": "Now with {{name}}",
+      "confirm": "Name lead"
     }
   },
   "plugins": {

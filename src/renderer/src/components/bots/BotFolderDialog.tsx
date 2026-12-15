@@ -18,6 +18,10 @@ import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { BotAvatar } from './BotAvatar'
+import { botErrorMessage } from './bot-presentation'
+import { toast } from 'sonner'
+import { updateBot } from '@/lib/bot-catalog'
+import { botFolderTeamChanges } from '../../../../shared/bots/bot-leads'
 
 /** Names a classifying group and chooses which bots and group conversations sit in it. */
 export function BotFolderDialog({
@@ -121,6 +125,18 @@ export function BotFolderDialog({
                 botIds,
                 conversationIds
               })
+              if (folder) {
+                const inFolder = (ids: readonly string[]): Bot[] =>
+                  bots.filter((bot) => ids.includes(botSidebarEntryKey(bot)))
+                for (const { bot, teamLeadId } of botFolderTeamChanges(
+                  inFolder(folder.botIds),
+                  inFolder(botIds)
+                )) {
+                  updateBot(bot, { teamLeadId }).catch((error: unknown) =>
+                    toast.error(botErrorMessage(error))
+                  )
+                }
+              }
               onClose()
             }}
           >

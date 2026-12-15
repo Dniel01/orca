@@ -32269,8 +32269,7 @@
       "permissionNeeded": "Se necesita permiso",
       "showInList": "Mostrar en la lista",
       "hideFromList": "Ocultar de la lista",
-      "unmakeLead": "Dejar de ser jefe de equipo",
-      "makeLead": "Nombrar jefe de equipo",
+      "unmakeLead": "Dejar de ser jefe",
       "team": "Equipo",
       "teamCurrent": "actual",
       "teamNone": "Sin equipo",
@@ -34863,6 +34862,22 @@
       "prefix": "Las respuestas comienzan con <code>[{{name}}]</code>.",
       "loginActive": "Mantén {{host}} activo y la sesión de Mac de {{name}} iniciada.",
       "listens": "Escucha mientras {{host}} esté activo."
+    },
+    "leads": {
+      "title": "Jefes",
+      "choose": "Elegir quién se ve",
+      "name": "Nombrar jefe…",
+      "edit": "Área y equipo…",
+      "show": "Mostrar en Jefes",
+      "hide": "Ocultar de Jefes",
+      "nameInFolder": "Nombrar jefe",
+      "nameTitle": "Nombrar jefe a {{name}}",
+      "editTitle": "{{name}}, jefe",
+      "area": "Área que coordina",
+      "areaPlaceholder": "Por ejemplo, Programación",
+      "team": "Su equipo",
+      "withOther": "Ahora con {{name}}",
+      "confirm": "Nombrar jefe"
     }
   },
   "plugins": {
