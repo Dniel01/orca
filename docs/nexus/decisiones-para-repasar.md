@@ -187,3 +187,18 @@ Pedido de Dani: nombrar jefe a un bot, que los jefes tengan su propio grupo arri
 - **Pendiente:** la app del iPhone no enseña todavía el grupo «Jefes».
 - **Adiós al desenfoque al abrir ventanas.** Orca desenfocaba toda la app detrás de cualquier ventana y dejaba los menús medio transparentes. Va contra la regla permanente de Dani, así que lo quité en toda la app: fondo oscurecido sin desenfocar y menús y ventanas sólidos.
 - **Grupos desde Grok Bot.** El conector ve tus grupos (`list_bot_groups`) y mueve uno o varios bots a un grupo, los saca, o crea el grupo si se lo pides (`move_bots_to_group`). El equipo del jefe cambia igual que al editar el grupo a mano. No borra ni renombra grupos: eso sigue siendo tuyo, en la app.
+
+## Carácter propio, vídeo y 3D para el bot de diseño (15 dic 2026)
+
+Pedido de Dani: que Pixel diseñe con sazón y no parezca IA, y que pueda hacer vídeos, 3D con Blender y webs 3D. Decisiones que tomé yo:
+
+- **Cuatro guías nuevas que se abren solo cuando tocan**, en vez de alargar las reglas fijas del bot, porque eso le quita gusto: `sello-propio` (para todos los agentes), `blender-3d`, `web-3d` y `video-con-sello` (en Pixel).
+- **Los tópicos salen de nuestras páginas, no de una lista de internet.** Medí ocho de B00ST, Bradley y JMR: 7 mezclan dos estilos en el título y 5 abren con texto a la izquierda y foto a la derecha.
+- **Un revisor mira cada página antes de enseñarla** y guarda un historial para no repetir la misma con otro cliente (`~/.orca/diseno/huellas.json`). Avisa; no decide si algo es bonito.
+- **Pixel sí hace con sus manos el vídeo y el 3D.** Las pantallas finales las sigue construyendo Claude Code.
+- **Qué entró de fuera:** solo textos con licencia libre, con sus créditos (motionmaxxing, EL4CTEO/blender-skills, CloudAI-X/threejs-skills y MengTo/Skills). **Ningún programa de esos repositorios se instaló ni se ejecutó**; los nuestros están escritos desde cero.
+- **Qué quedó fuera y por qué:** los paquetes enormes (94 y 31 guías de Blender, repetidas), los de videojuegos, los que dependen de servicios de pago, los que no dicen su licencia y todo lo que pide desenfoque o cristal.
+- **No están en el Mac** `librerias-ui-claude-code` ni `skill-authoring`, de la segunda lista de Dani.
+- **Blender se queda en la 5.1.1.** Con eso basta; subirlo de versión lo decide Dani.
+- **Copia de antes:** `~/Danny-002/copias-seguridad/manuales-diseno-2026-12-15/`.
+- **Pendiente:** la guía de maquetas de la app ya menciona `sello-propio`, pero llegará a la app instalada con la próxima versión. Mientras, los manuales de diseño ya avisan.
