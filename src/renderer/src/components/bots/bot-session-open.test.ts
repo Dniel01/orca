@@ -90,7 +90,6 @@ vi.mock('@/runtime/rpc/targets/runtime-client-target', () => ({
     target.kind === 'environment' ? target.environmentId : null
 }))
 vi.mock('@/lib/bot-hosts', () => ({
-  botHostTarget: () => ({ kind: 'local' }),
   botTarget: (bot: { hostId: string }) =>
     bot.hostId === 'local'
       ? { kind: 'local' }
@@ -104,14 +103,7 @@ import {
 } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import { withBotThreadOpenNavigation } from '@/lib/agent-session/open/bot-thread-open-navigation'
 import { watchChatOpenIntent } from '@/lib/agent-session/open/chat-open-intent'
-import type { Bot } from '../../../../shared/bot-types'
-import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
-import {
-  openBotChatTab,
-  openBotSession,
-  openWorkspaceChatRow,
-  startAndOpenBotChat
-} from './bot-session-open'
+import { openBotChatTab, openBotSession, startAndOpenBotChat } from './bot-session-open'
 
 const opened = { opened: {} }
 const missing = { refused: { reason: 'workspace-missing', failureNotified: false } }
@@ -385,23 +377,6 @@ describe('openBotChatTab', () => {
     await expect(open).resolves.toBe(true)
     expect(mocks.admit).toHaveBeenCalledTimes(2)
     expect(mocks.activate).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('openWorkspaceChatRow', () => {
-  beforeEach(reset)
-
-  it.each([
-    ['the chat itself', {}, 'chat-1'],
-    ['its newest session after a /clear', { liveSessionId: 'chat-2' }, 'chat-2']
-  ])('opens %s when a closed chat is pressed', async (_what, over, sessionId) => {
-    const bot = { id: 'bot-1', name: 'Pixel', folderWorkspaceId: 'home-1', hostId: 'local' }
-    const chat = { chatId: 'chat-1', origin: 'side', closed: true, ...over }
-    openWorkspaceChatRow(bot as unknown as Bot, chat as unknown as BotChatTreeChat)
-    await vi.waitFor(() => expect(mocks.activate).toHaveBeenCalledTimes(1))
-    expect(mocks.activate.mock.calls[0]?.[0]).toEqual({
-      structuredSession: { sessionId, workspaceId: 'folder:home-1' }
-    })
   })
 })
 
