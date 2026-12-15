@@ -12,8 +12,9 @@ import { TerminalDockResizeEdge } from './dock/TerminalDockResizeEdge'
 import type { TerminalDockView } from './dock/use-terminal-dock'
 
 const NO_ACTIVITY_TERMINAL_PORTALS: [] = []
-// The w-16 grab area, NeXus's dock switch, and the maximize and minimize buttons.
-const WINDOW_CONTROLS_WIDTH = 176
+// NeXus's dock switch and at most one window button; a floating panel adds its w-16 grab area.
+const WINDOW_CONTROLS_WIDTH = 64
+const FLOATING_WINDOW_CONTROLS_WIDTH = WINDOW_CONTROLS_WIDTH + 64
 
 export function renderFloatingTerminalPanelSurface(
   {
@@ -46,6 +47,7 @@ export function renderFloatingTerminalPanelSurface(
   const shellClassName = docked
     ? `fixed z-[45] flex bg-transparent text-card-foreground outline-none transition-transform duration-200 ease-out ${docked === 'bottom' ? 'border-t' : 'border-l'} border-[#2A313C]`
     : 'fixed z-[45] flex min-h-[280px] min-w-[420px] rounded-lg bg-transparent text-card-foreground shadow-[0_4px_12px_rgba(0,0,0,0.16),0_24px_64px_rgba(0,0,0,0.32)] outline-none dark:shadow-[0_8px_20px_rgba(0,0,0,0.35),0_28px_72px_rgba(0,0,0,0.58)]'
+  const controlsWidth = docked ? WINDOW_CONTROLS_WIDTH : FLOATING_WINDOW_CONTROLS_WIDTH
   const slideTransform =
     docked && !open ? (docked === 'bottom' ? 'translateY(100%)' : 'translateX(100%)') : undefined
   return (
@@ -102,7 +104,7 @@ export function renderFloatingTerminalPanelSurface(
             {surface.kind === 'empty' && (
               <div
                 className="flex h-(--app-header-height) shrink-0 cursor-grab items-stretch bg-app-canvas active:cursor-grabbing"
-                style={{ paddingRight: WINDOW_CONTROLS_WIDTH }}
+                style={{ paddingRight: controlsWidth }}
                 data-floating-terminal-drag-handle
               >
                 {/* Like the group strips, mount the strip only while the panel shows. */}
@@ -113,12 +115,14 @@ export function renderFloatingTerminalPanelSurface(
               className={`absolute top-0 z-10 flex h-(--app-header-height) items-center ${maximized ? 'right-0' : 'right-1'}`}
               data-floating-terminal-shortcut-surface
             >
-              <div
-                className="h-full w-16 shrink-0 cursor-grab select-none active:cursor-grabbing"
-                data-floating-terminal-drag-handle
-                aria-hidden
-              />
-              <TerminalDockControls />
+              {docked ? null : (
+                <div
+                  className="h-full w-16 shrink-0 cursor-grab select-none active:cursor-grabbing"
+                  data-floating-terminal-drag-handle
+                  aria-hidden
+                />
+              )}
+              {maximized ? null : <TerminalDockControls />}
               <FloatingTerminalWindowControls
                 maximized={maximized}
                 onToggleMaximized={toggleMaximized}
@@ -146,7 +150,7 @@ export function renderFloatingTerminalPanelSurface(
                     isWorktreeActive={open}
                     isTabDragActive={isTabDragActive}
                     hoveredTabInsertion={hoveredTabInsertion}
-                    reservedTopRightWidth={WINDOW_CONTROLS_WIDTH}
+                    reservedTopRightWidth={controlsWidth}
                     // Floating scratch Markdown is local context rather than a repository review surface.
                     markdownAnnotationsEnabled={false}
                   />

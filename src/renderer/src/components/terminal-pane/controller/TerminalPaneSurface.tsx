@@ -7,6 +7,7 @@ import { DaemonActionDialog } from '@/components/shared/useDaemonActions'
 import { hasWorkspaceFileDragType } from '@/lib/files/drop/workspace-file-drag'
 import CloseTerminalDialog from '../layout/close/CloseTerminalDialog'
 import TerminalPaneHeaderOverlay from '../titles/TerminalPaneHeaderOverlay'
+import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import { showsPaneHeaders } from '../titles/split-pane-header-mode'
 import { AgentLaunchPaneNoticePortal } from '../launch-outcome/AgentLaunchPaneNotice'
 import { SessionRestoredBannerPortals } from '../session-restore/SessionRestoredBannerPortals'
@@ -98,7 +99,7 @@ export function TerminalPaneSurface({
     sessionRestoredBannerPaneIds,
     setContainerRef,
     setRenameValue,
-    showSplitButton,
+    showSplitButton: splitButtonRequested,
     splitTerminalPaneFromHeader,
     tabId,
     terminalMountPhase,
@@ -118,6 +119,8 @@ export function TerminalPaneSurface({
     worktreeId,
     activePaneRuntimeEnvironmentId
   )
+  // NeXus: the terminal panel keeps one row of controls, its tabs, so its panes get no header of their own.
+  const showSplitButton = splitButtonRequested !== false && !isFloatingWorkspaceId(worktreeId)
   const hasPaneHeader = showsPaneHeaders({ showSplitButton })
   const chatMatchesTerminal = useAppStore(
     (state) => state.settings?.nativeChatAppearance?.matchTerminalInterface === true
