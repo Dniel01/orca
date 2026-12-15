@@ -9,6 +9,7 @@ import {
   type BotAgent
 } from './bot-types'
 import { soulDescription } from './bot-soul'
+import { botEffort } from './bots/bot-effort'
 import {
   quotePosixDoubleQuotedUnlessPlain,
   quotePosixShellUnlessPlainNoAt
@@ -24,6 +25,9 @@ export type BotRosterEntry = {
   name: string
   agent: BotAgent
   paused: boolean
+  /** The effort its new chats start on; null is the agent's default. Absent from an older host
+   *  and for a teammate. */
+  effort?: string | null
   /** SOUL.md's first paragraph, cut to about 120 characters; null until the bot is set up. */
   specialty: string | null
   /** The places its connectors are linked to; linked is not proof the app is installed there. */
@@ -121,6 +125,14 @@ export function botRosterFields(
   }
 }
 
+/** What the owner's own list adds; a teammate's list leaves it out. */
+export function botOwnerRosterFields(
+  bot: Parameters<typeof botRosterFields>[0] & Pick<Bot, 'launch'>,
+  bots: readonly Pick<Bot, 'id' | 'name'>[]
+): Omit<BotRosterEntry, 'specialty'> {
+  return { ...botRosterFields(bot, bots), effort: botEffort(bot) }
+}
+
 /** Where a bot's connectors are linked, by the names Orca keeps for them. */
 export function botLinkedPlaces(
   bot: Pick<
@@ -164,6 +176,7 @@ function chatsLine(entry: BotRosterEntry): string | null {
 export function formatBotRosterEntry(entry: BotRosterEntry): string {
   const state = [
     entry.agent,
+    ...(entry.effort ? [`effort ${entry.effort}`] : []),
     ...(entry.teamLead ? ['team lead'] : []),
     ...(entry.paused ? ['paused'] : []),
     ...(entry.self ? ['you'] : [])

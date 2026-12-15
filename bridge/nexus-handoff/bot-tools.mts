@@ -3,11 +3,20 @@ import { z } from 'zod'
 import type { BotAgent } from '../../src/shared/bot-types.ts'
 import type { BotLaunch } from '../../src/shared/bots/bot-launch.ts'
 import { BOT_CHAT_ID_PREFIX } from '../../src/shared/bots/bot-chat-row.ts'
+import type { BotRosterEntry } from '../../src/shared/bot-roster.ts'
+import { botEffort } from '../../src/shared/bots/bot-effort.ts'
+import {
+  assertBotEffortSupported,
+  editedBotLaunch,
+  requireNewChatsOnlyHost
+} from './bot-effort-edit.mts'
 import { orcaCliResult } from './orca-cli-call.mts'
 import {
   ownerCreateBot,
   ownerDeleteBot,
+  ownerListBots,
   ownerUpdateBot,
+  resolveBot,
   resolveBotId
 } from './orca-owner-connection.mts'
 import { defaultSubject, runTool } from './tool-response.mts'
@@ -16,10 +25,28 @@ export function registerBotTools(server: McpServer): void {
   server.registerTool(
     'list_bots',
     {
-      description: 'List the bots that live in Corner.',
+      description:
+        'List the bots that live in Corner, with the agent, model and reasoning effort each one’s new chats start on. Null is the agent’s default.',
       inputSchema: {}
     },
-    async () => runTool(async () => orcaCliResult(['bot', 'list']))
+    async () =>
+      runTool(async () => {
+        const [listing, saved] = await Promise.all([
+          orcaCliResult(['bot', 'list']) as Promise<{ bots: BotRosterEntry[] }>,
+          ownerListBots()
+        ])
+        const byId = new Map(saved.map((bot) => [bot.id, bot]))
+        return {
+          ...listing,
+          bots: listing.bots.map((entry) => {
+            // A paired server's bot is not in this Mac's list, so its settings stay unstated.
+            const bot = entry.server ? undefined : byId.get(entry.id)
+            return bot
+              ? { ...entry, model: bot.launch?.model ?? null, effort: botEffort(bot) }
+              : entry
+          })
+        }
+      })
   )
 
   server.registerTool(
@@ -137,13 +164,25 @@ export function registerBotTools(server: McpServer): void {
         bot: z.string().min(1).describe('Bot name or id.'),
         name: z.string().optional(),
         agent: z.string().optional(),
-        model: z.string().nullable().optional().describe('Null clears launch override.'),
+        model: z
+          .string()
+          .nullable()
+          .optional()
+          .describe('Null clears the model and the effort. Left out, both stay as they are.'),
+        effort: z
+          .string()
+          .min(1)
+          .nullable()
+          .optional()
+          .describe(
+            'Reasoning effort for new chats; open chats keep theirs. Claude: low, medium, high, xhigh, max (Haiku takes none). Grok 4.7: low, medium, high, xhigh. Other agents depend on the model; an unsupported value is refused with the valid ones. Null goes back to the agent’s default.'
+          ),
         paused: z.boolean().optional()
       }
     },
-    async ({ bot, name, agent, model, paused }) =>
+    async ({ bot, name, agent, model, effort, paused }) =>
       runTool(async () => {
-        const botId = await resolveBotId(bot)
+        const saved = await resolveBot(bot)
         const updates: Record<string, unknown> = {}
         if (name) {
           updates.name = name
@@ -151,13 +190,23 @@ export function registerBotTools(server: McpServer): void {
         if (agent) {
           updates.agent = agent
         }
-        if (model !== undefined) {
-          updates.launch = model ? { model } : null
+        const newChatsOnly = effort !== undefined
+        if (newChatsOnly) {
+          await requireNewChatsOnlyHost()
+        }
+        if (model !== undefined || effort !== undefined) {
+          const launch = editedBotLaunch(saved, { agent, model, effort })
+          await assertBotEffortSupported(agent ?? saved.agent, launch)
+          updates.launch = launch ?? null
         }
         if (paused !== undefined) {
           updates.paused = paused
         }
-        return ownerUpdateBot({ botId, updates: updates as never })
+        return ownerUpdateBot({
+          botId: saved.id,
+          ...(newChatsOnly ? { openChats: 'keep' as const } : {}),
+          updates: updates as never
+        })
       })
   )
 

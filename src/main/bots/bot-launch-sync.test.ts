@@ -9,7 +9,7 @@ import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { updateBot } from '../runtime/rpc/methods/bots-update'
 import type { RpcContext } from '../runtime/rpc/core'
 import { makeTestBot } from './bot.test-fixture'
-import { botLaunchOptionsMatch } from './bot-start-options'
+import { botLaunchOptionsMatch, botStartOptions } from './bot-start-options'
 import {
   createQueuedMessageTestRig,
   QUEUED_RIG_CALLER
@@ -99,6 +99,19 @@ describe('bot launch settings apply on the next turn', () => {
       const rec = (id: string) => cur.store.getRecord(id)?.options
       await send('t1', 't-1')
       const opens = cur.starts.mock.calls.length
+      const opened = rec('home-chat')
+      const beforeKeep = saved.launch
+      await updateBot(
+        {
+          botId: saved.id,
+          openChats: 'keep',
+          updates: { launch: { model: m, options: { effort: 'max' } } }
+        },
+        ctx
+      )
+      expect(botStartOptions(() => ({}), saved, false)).toEqual({ model: m, effort: 'max' })
+      expect(rec('home-chat')).toEqual(opened)
+      saved = { ...saved, launch: beforeKeep }
       await save({ model: m, options: { effort: 'high' } })
       expect(listAuto).not.toHaveBeenCalled()
       expect(rec('home-chat')).toEqual({ model: m, effort: 'high', interactionMode: 'plan' })

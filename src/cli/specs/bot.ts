@@ -59,7 +59,8 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'bot', 'model', 'effort'],
     notes: [
       'Pass --model, --effort or both. A choice you leave out keeps its current value.',
-      'On hosts that sync bot settings to open chats, chats using the bot’s defaults pick up the change on their next turn.'
+      '--effort takes the levels the bot’s model lists (`orca agent models --agent <agent> --json`); any other is refused. `--effort default` goes back to the agent’s own.',
+      'A change with --effort applies to new chats only; open chats stay as they are. With --model alone, chats using the bot’s defaults pick it up on their next turn.'
     ]
   },
   {

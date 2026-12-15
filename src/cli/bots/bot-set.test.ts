@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import type { BotUpdateParams } from '../../shared/rpc-contract/bots-params'
 import { getRuntimeMetadataPath } from '../../shared/remote-runtime/bootstrap/runtime-bootstrap'
+import { BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY } from '../../shared/bot-runtime-capabilities'
 import { runCliMain } from '../cli-main'
 
 it('changes only the requested launch choices and preserves them when an edit is refused', async () => {
@@ -23,20 +24,40 @@ it('changes only the requested launch choices and preserves them when an edit is
     launch: { model: 'fixture/old-model', options: { effort: 'low' } }
   }
   let updateRefused = false
+  let openChats: BotUpdateParams['openChats']
+  let capabilities: string[] = [BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY]
   const server = createServer((socket) => {
     socket.setEncoding('utf8')
     let input = ''
-    socket.on('data', (chunk: string) => {
-      input += chunk
-      if (!input.endsWith('\n')) {
-        return
-      }
-      const request: { id: string; method: string; params?: BotUpdateParams } = JSON.parse(input)
+    const answer = (line: string) => {
+      const request: { id: string; method: string; params?: BotUpdateParams } = JSON.parse(line)
       const meta = { id: request.id, _meta: { runtimeId } }
       if (request.method === 'bots.list') {
-        socket.end(`${JSON.stringify({ ...meta, ok: true, result: { bots: [bot] } })}\n`)
+        socket.write(`${JSON.stringify({ ...meta, ok: true, result: { bots: [bot] } })}\n`)
         return
       }
+      if (request.method === 'status.get') {
+        const result = { runtimeId, capabilities }
+        socket.write(`${JSON.stringify({ ...meta, ok: true, result })}\n`)
+        return
+      }
+      if (request.method === 'agentSession.modelCatalog') {
+        const row = (id: string, levels: string[]) => ({
+          id,
+          label: id,
+          isDefault: false,
+          efforts: levels.map((value) => ({ value, label: value }))
+        })
+        const models = [
+          row('fixture/old-model', ['low', 'high']),
+          row('fixture/new-model', ['low', 'high']),
+          row('fixture/no-effort', [])
+        ]
+        const result = { origin: 'probe', models }
+        socket.write(`${JSON.stringify({ ...meta, ok: true, result })}\n`)
+        return
+      }
+      openChats = request.params?.openChats
       const launch = request.params?.updates.launch
       if (
         request.method === 'bots.update' &&
@@ -45,11 +66,18 @@ it('changes only the requested launch choices and preserves them when an edit is
         !updateRefused
       ) {
         Object.assign(bot, { launch })
-        socket.end(`${JSON.stringify({ ...meta, ok: true, result: { bot } })}\n`)
+        socket.write(`${JSON.stringify({ ...meta, ok: true, result: { bot } })}\n`)
         return
       }
       const error = { code: 'internal_error', message: 'Fixture host refused the update' }
-      socket.end(`${JSON.stringify({ ...meta, ok: false, error })}\n`)
+      socket.write(`${JSON.stringify({ ...meta, ok: false, error })}\n`)
+    }
+    // A host check and the call it guards share one connection.
+    socket.on('data', (chunk: string) => {
+      input += chunk
+      const lines = input.split('\n')
+      input = lines.pop() ?? ''
+      lines.forEach(answer)
     })
   })
   const originalExitCode = process.exitCode
@@ -86,6 +114,21 @@ it('changes only the requested launch choices and preserves them when an edit is
     await set('--effort', 'high')
     expect(bot.launch).toEqual({ model: 'fixture/new-model', options: { effort: 'high' } })
 
+    expect(openChats).toBe('keep')
+    const refused = (message: string) => ({
+      ok: false,
+      error: { message: expect.stringContaining(message) }
+    })
+    expect(await set('--effort', 'max')).toMatchObject(refused('Use one of: low, high'))
+    expect(await set('--model', 'fixture/no-effort')).toMatchObject(refused('does not support'))
+    capabilities = []
+    expect(await set('--effort', 'low')).toMatchObject(refused('open chats'))
+    capabilities = [BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY]
+    expect(bot.launch).toEqual({ model: 'fixture/new-model', options: { effort: 'high' } })
+    await set('--effort', 'default')
+    expect(bot.launch).toEqual({ model: 'fixture/new-model' })
+    await set('--effort', 'high')
+
     expect(await set()).toMatchObject({ ok: false, error: { code: 'invalid_argument' } })
     expect(await set('--model', 'bare-model')).toMatchObject({
       ok: false,
@@ -99,7 +142,7 @@ it('changes only the requested launch choices and preserves them when an edit is
       )
     }
     updateRefused = true
-    expect(await set('--effort', 'medium')).toMatchObject({
+    expect(await set('--effort', 'low')).toMatchObject({
       ok: false,
       error: { message: 'Fixture host refused the update' }
     })

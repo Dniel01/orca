@@ -146,6 +146,8 @@ const BotMemberKeySchema = lazyZodSchema(() =>
 export const BotUpdate = lazyZodSchema(() =>
   z.object({
     botId: requiredString('Missing bot id'),
+    /** 'keep' leaves open chats on the model and effort they have; absent, a new launch reaches them too. */
+    openChats: z.literal('keep').optional(),
     updates: z
       .object({
         name: BotNameSchema.optional(),

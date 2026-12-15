@@ -92,7 +92,7 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
           ...(bot.launch ? { launch: bot.launch } : {})
         })
       : bot.launch !== undefined)
-  if (launchChanged && prior.setup) {
+  if (launchChanged && prior.setup && params.openChats !== 'keep') {
     await syncBotLaunchOptions(context.runtime, bot.id, bot.agent, prior.setup)
   }
   if (params.updates.permissionMode !== undefined) {

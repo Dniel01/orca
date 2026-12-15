@@ -19,7 +19,7 @@ import type { Bot, BotAgent } from '../../shared/bot-types'
 import { botFolderName } from '../../shared/bots/bot-folder-name'
 import { assertBotNameFree, freeBotName } from './bot-free-name'
 import { areHostBotsEnabled, assertHostBotsEnabled } from './bot-team-policy'
-import { type BotRosterEntry, botRosterFields, soulSpecialty } from '../../shared/bot-roster'
+import { type BotRosterEntry, botOwnerRosterFields, soulSpecialty } from '../../shared/bot-roster'
 import {
   applyBotUpdates,
   type BotCreateParams,
@@ -146,7 +146,7 @@ export class BotController {
     const bots = this.list()
     return Promise.all(
       bots.map(async (bot) => ({
-        ...botRosterFields(bot, bots),
+        ...botOwnerRosterFields(bot, bots),
         specialty: soulSpecialty(await soul(bot))
       }))
     )

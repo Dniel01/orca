@@ -75,16 +75,24 @@ export async function ownerRpcResult<TResult>(
   return response.result
 }
 
+export async function ownerListBots(): Promise<Bot[]> {
+  return (await ownerRpcResult<{ bots: Bot[] }>('bots.list', {})).bots
+}
+
 export async function resolveBotId(selector: string): Promise<string> {
-  const { bots } = await ownerRpcResult<{ bots: Bot[] }>('bots.list', {})
+  return (await resolveBot(selector)).id
+}
+
+export async function resolveBot(selector: string): Promise<Bot> {
+  const bots = await ownerListBots()
   const normalized = selector.trim()
   const byId = bots.find((bot) => bot.id === normalized)
   if (byId) {
-    return byId.id
+    return byId
   }
   const byName = bots.find((bot) => bot.name.toLowerCase() === normalized.toLowerCase())
   if (byName) {
-    return byName.id
+    return byName
   }
   throw new Error(`Bot not found: ${selector}`)
 }
