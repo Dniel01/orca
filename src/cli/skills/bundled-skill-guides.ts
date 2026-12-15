@@ -258,7 +258,7 @@ const MAQUETAS_MARKDOWN = [
   "",
   "## Design skills",
   "",
-  "For a new landing, website, cover or mockup, load `sello-propio` first when it is installed: it picks a direction that belongs to this client and lists the clichés measured in our own pages. Run its checker (`sello.mjs revisar <index.html>`) before showing the page, fix every `PROHIBIDO`, and fix or justify every `TÓPICO` and `REPETIDA`.",
+  "For a new landing, website, cover or public mockup, when `sello-propio` is installed follow it from start to finish: three still covers judged blind by someone else (`sello.mjs comparar`), then the build of the winner, then the mandatory review (`sello.mjs revisar`). Never show the page without its `PASA`, never approve your own work, and on `REHACER` start from a new image instead of retouching. In that case skip the next paragraph.",
   "",
   "Before the first line of markup, load and follow the design skills installed for you: `frontend-design` (direction, typography, plan-then-critique), `ui-design` and `impeccable` (craft and anti-patterns). Work in their two passes: a short token plan (palette, type, layout, principles) reviewed against the brief, then the build, then a screenshot critique. Where those skills disagree with the owner rules below, the owner rules win: uppercase micro-labels above big numbers and one corner-radius scale are the owner's deliberate choices, and the legibility bans are absolute.",
   "",

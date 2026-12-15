@@ -203,3 +203,14 @@ Pedido de Dani: que Pixel diseñe con sazón y no parezca IA, y que pueda hacer 
 - **Blender se queda en la 5.1.1.** Con eso basta; subirlo de versión lo decide Dani.
 - **Copia de antes:** `~/Danny-002/copias-seguridad/manuales-diseno-2026-12-15/`.
 - **Pendiente:** la guía de maquetas de la app ya menciona `sello-propio`, pero llegará a la app instalada con la próxima versión. Mientras, los manuales de diseño ya avisan.
+
+### El bot no se aprueba a sí mismo (15 dic 2026, tarde)
+
+Dani rechazó la primera web 3D y aclaró el objetivo: «que el agente lo pueda hacer siempre, que aprenda a diseñar siempre correctamente, no que ahora me lo arregle». Cambios:
+
+- **Primero la imagen.** Tres portadas distintas antes de construir. Las compara otro Claude a ciegas, sin saber quién las hizo, con los rechazos reales de Dani delante.
+- **El revisor recorre la página entera** en cuatro tamaños, pulsa el botón principal y mide en la foto si cada texto se lee. Con la web rechazada encontró solo los mismos textos que vio Dani.
+- **Nada se enseña sin aprobar.** El aprobado vale para esa versión exacta; si cambia, hay que repetir.
+- **Si la idea es mala, se tira.** Tras tres vueltas sin pasar se empieza con otra imagen, no se retoca.
+- **Cada opinión de Dani entra en el juez** (`~/.agents/skills/sello-propio/gusto/`), con sus palabras.
+- **Coste:** cada juicio gasta cuota de Claude. Por eso solo se le pregunta cuando lo medible ya está bien.
