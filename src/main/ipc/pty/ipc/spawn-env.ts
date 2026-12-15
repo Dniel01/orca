@@ -11,6 +11,8 @@ import { routesFreshSpawnsToLocalProvider } from '../host-env/fresh-spawn-routin
 import { parseValidPaneKey } from '../pane/key-state'
 import { shouldRefreshNativeClaudeAgentTeamsEnv } from '../pane/launch-authority'
 import { selectWindowJcodeRuntimeDir, stampPtySpawnPaneEnv } from '../host-env/spawn-pane-env'
+import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
+import { applyCornerTerminalShellEnv } from '../../../pty/corner-terminal-shell/corner-terminal-shell-env'
 import type { PtyIpcSpawnState } from './spawn-state'
 import { assemblePtyIpcSpawnCodexEnv } from './spawn-env-codex'
 
@@ -116,6 +118,11 @@ export async function assemblePtyIpcSpawnEnv(ctx: PtyIpcSpawnState): Promise<voi
       ctx.baseEnv && ctx.stablePaneKey
         ? await selectWindowJcodeRuntimeDir(ctx.stablePaneKey, ctx.isDaemonHostSpawn)
         : undefined
+  })
+  applyCornerTerminalShellEnv(ctx.baseEnv, {
+    worktreeId: args.worktreeId,
+    shell: args.shellOverride,
+    userDataPath: getAppEnvironment().getPath('userData')
   })
   ctx.validatedPaneKey = ctx.stablePaneKey
   // Tab/leaf metadata still identifies the pane when its supplied ORCA_PANE_KEY was unproved.

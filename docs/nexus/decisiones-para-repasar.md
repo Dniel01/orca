@@ -166,3 +166,5 @@ Pedido de Dani. Decisiones que tomé yo para no pararme; si alguna no te gusta, 
 - Un solo botón la cambia entre abajo y al lado. El modo flotante ya no tiene botón.
 - Botones mínimos (Dani, 15 dic 2026): en la cabecera solo queda el interruptor abajo/al lado, más las pestañas y el «+». Fuera minimizar, maximizar y la segunda fila con dividir y cerrar.
 - Excepción: con la pastilla en vez de la barra sí sale minimizar, porque sin barra no habría dónde pulsar para recogerla.
+- Terminal limpia (Dani, 15 dic 2026): la línea es solo «carpeta rama ❯» con color, y la flecha sale roja si el último comando falló. Solo en el panel de Corner; el `.zshrc` de Dani no se toca, y si algún día elige su propio estilo, manda el suyo.
+- El cambio de carpeta al cambiar de proyecto ya no se escribe en pantalla ni en el historial.

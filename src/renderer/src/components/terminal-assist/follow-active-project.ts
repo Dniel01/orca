@@ -1,11 +1,18 @@
 import type { Terminal } from '@xterm/xterm'
 import { useAppStore } from '@/store/index'
 import { isShellProcess } from '../../../../shared/agent-status/process/shell-process-detection'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
+import {
+  buildSilentGo,
+  CORNER_SHELL_BUSY,
+  CORNER_SHELL_READY,
+  CORNER_SHELL_STATE_OSC,
+  CORNER_START_DIR_ENV
+} from '../../../../shared/terminal-assist/corner-shell-protocol'
 
 type FollowInput = {
   terminal: Terminal
   getPtyId: () => string | null
-  getCwd: () => Promise<string>
 }
 
 type ProjectPathState = {
@@ -22,108 +29,132 @@ export function selectActiveProjectPath(state: ProjectPathState): string | null 
   return typeof path === 'string' && path.length > 0 ? path : null
 }
 
-/** POSIX single-quote so any folder name reaches `cd` intact. */
-export function shellQuote(path: string): string {
-  return `'${path.replace(/'/g, `'\\''`)}'`
+/** A panel terminal starts in the project you are in, so there is nothing to type once it opens. */
+export function cornerStartDirEnv(
+  worktreeId: string,
+  state: ProjectPathState
+): Record<string, string> {
+  const path = worktreeId === FLOATING_TERMINAL_WORKTREE_ID ? selectActiveProjectPath(state) : null
+  return path ? { [CORNER_START_DIR_ENV]: path } : {}
 }
 
-/** The line NeXus types for the user; the leading space keeps it out of shell history where the shell allows it. */
-export function buildCdLine(path: string): string {
-  return ` cd -- ${shellQuote(path)}\r`
-}
+const STORAGE_KEY = 'corner-terminal-shells'
+const MAX_REMEMBERED = 40
 
-const READY_DELAY_MS = 350
-const PTY_RETRY_MS = 250
-const PTY_RETRIES = 12
+type KnownShell = {
+  id: string
+  /** Last seen waiting at Corner's own prompt. */
+  ready: boolean
+  /** The project it was last put in; it moves again only when the project is another one. */
+  project: string | null
+}
 
 /**
- * NeXus: the terminal follows the project you are in. When the active project changes (and once when
- * the tab opens) it types `cd <project>` for you — but only when the shell is idle at an empty prompt,
- * so it never interrupts a running command or a half-typed line.
+ * Kept across restarts because a terminal outlives the window, and a shell without Corner's prompt
+ * (an older tab, bash) would print the folder message as text.
+ */
+function readShells(): KnownShell[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '[]')
+    return Array.isArray(parsed)
+      ? parsed.filter((shell): shell is KnownShell => typeof shell?.id === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+
+function rememberShell(shell: KnownShell): void {
+  const rest = readShells().filter((known) => known.id !== shell.id)
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([...rest, shell].slice(-MAX_REMEMBERED))
+    )
+  } catch {
+    // Without storage the terminal just stays where it is.
+  }
+}
+
+const MOUNT_RETRY_MS = 250
+const MOUNT_RETRIES = 12
+
+/**
+ * NeXus: the terminal follows the project you are in. When the project changes, the shell moves there
+ * by itself: no `cd` on screen, none in the history. If a command is running it moves once it ends,
+ * and if the panel was closed it moves when it opens.
  */
 export function followActiveProject(input: FollowInput): () => void {
-  const { terminal } = input
   let disposed = false
-  let typing = false
-  let lastPath = selectActiveProjectPath(useAppStore.getState())
-  const timers = new Set<ReturnType<typeof setTimeout>>()
+  const startProject = selectActiveProjectPath(useAppStore.getState())
+  let project = startProject
+  let retry: ReturnType<typeof setTimeout> | null = null
 
-  const later = (fn: () => void, ms: number): void => {
-    const timer = setTimeout(() => {
-      timers.delete(timer)
-      fn()
-    }, ms)
-    timers.add(timer)
-  }
-
-  // Track whether the user has something typed on the prompt; Enter, Ctrl-C and Ctrl-U clear it.
-  const dataDisposable = terminal.onData((data) => {
-    if (data.startsWith('\x1b[') && data.endsWith('R') && /^\d+;\d+$/.test(data.slice(2, -1))) {
-      return // cursor position reply, not typing
-    }
-    if (data.includes('\r') || data.includes('\x03') || data.includes('\x15')) {
-      typing = false
-      return
-    }
-    if (data === '\x7f' || data === '\b') {
-      return // backspace keeps whatever state we had; an empty line stays empty
-    }
-    typing = true
-  })
-
-  const shellIsIdle = async (ptyId: string): Promise<boolean> => {
-    try {
-      const foreground = await window.api.pty.getForegroundProcess(ptyId)
-      if (foreground) {
-        return isShellProcess(foreground)
-      }
-      return !(await window.api.pty.hasChildProcesses(ptyId))
-    } catch {
-      return false
-    }
-  }
-
-  const tryCd = async (path: string | null, attempt = 0): Promise<void> => {
-    if (disposed || !path || path !== lastPath) {
-      return
-    }
+  const go = async (): Promise<void> => {
     const ptyId = input.getPtyId()
-    if (!ptyId) {
-      if (attempt < PTY_RETRIES) {
-        later(() => void tryCd(path, attempt + 1), PTY_RETRY_MS)
-      }
+    const path = project
+    const shell = readShells().find((known) => known.id === ptyId)
+    if (disposed || !path || !ptyId || !shell?.ready || shell.project === path) {
       return
     }
-    if (typing || terminal.buffer.active.type === 'alternate') {
+    const foreground = await window.api.pty.getForegroundProcess(ptyId).catch(() => null)
+    if (disposed || project !== path || !foreground || !isShellProcess(foreground)) {
       return
     }
-    if (!(await shellIsIdle(ptyId))) {
+    const current = readShells().find((known) => known.id === ptyId)
+    if (!current?.ready || current.project === path) {
       return
     }
-    const cwd = await input.getCwd().catch(() => '')
-    if (disposed || typing || path !== lastPath || cwd === path) {
-      return
+    rememberShell({ ...current, project: path })
+    const message = buildSilentGo(path)
+    if (message) {
+      // Straight to the shell: going through the terminal would count as the user typing.
+      window.api.pty.write(ptyId, message, 'launch')
     }
-    terminal.input(buildCdLine(path))
   }
+
+  const stateDisposable = input.terminal.parser.registerOscHandler(
+    CORNER_SHELL_STATE_OSC,
+    (data) => {
+      const ptyId = input.getPtyId()
+      if (ptyId && (data === CORNER_SHELL_READY || data === CORNER_SHELL_BUSY)) {
+        const known = readShells().find((shell) => shell.id === ptyId)
+        const ready = data === CORNER_SHELL_READY
+        // A shell seen for the first time was just started in the project of that moment.
+        rememberShell({ id: ptyId, ready, project: known ? known.project : startProject })
+        if (ready) {
+          void go()
+        }
+      }
+      return true
+    }
+  )
 
   const unsubscribe = useAppStore.subscribe((state) => {
     const next = selectActiveProjectPath(state)
-    if (next !== lastPath) {
-      lastPath = next
-      void tryCd(next)
+    if (next !== project) {
+      project = next
+      void go()
     }
   })
 
-  later(() => void tryCd(lastPath), READY_DELAY_MS)
+  // A reopened panel gets its terminal back a moment after it mounts.
+  const goWhenAttached = (attempt: number): void => {
+    retry = null
+    if (input.getPtyId()) {
+      void go()
+    } else if (attempt < MOUNT_RETRIES) {
+      retry = setTimeout(() => goWhenAttached(attempt + 1), MOUNT_RETRY_MS)
+    }
+  }
+  goWhenAttached(0)
 
   return () => {
     disposed = true
-    unsubscribe()
-    dataDisposable.dispose()
-    for (const timer of timers) {
-      clearTimeout(timer)
+    if (retry) {
+      clearTimeout(retry)
     }
-    timers.clear()
+    unsubscribe()
+    stateDisposable.dispose()
   }
 }

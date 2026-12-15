@@ -43,8 +43,7 @@ export function attachTerminalAssistToPane(
         cleanups.push(
           followActiveProject({
             terminal: pane.terminal,
-            getPtyId: () => options.getPtyId(pane.id),
-            getCwd
+            getPtyId: () => options.getPtyId(pane.id)
           })
         )
       } catch (error) {
