@@ -1,17 +1,11 @@
-import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
-import { PanelsTopLeft } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useTranslate } from '@/i18n/use-translate'
 import { shouldOpenStatusBarContextMenu } from './composition/status-bar-context-menu-policy'
 import { CaffeinateStatusSegment } from './CaffeinateStatusSegment'
 import { PluginStatusBarItems } from './plugins/PluginStatusBarItems'
 import { StatusBarAttentionPill } from './attention/StatusBarAttentionPill'
 import { WorkspaceCleanupStatusChip } from '../workspace-cleanup/removal/run/WorkspaceCleanupStatusChip'
-import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
-import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { useStatusBarController } from './composition/use-status-bar-controller'
 import { StatusBarUsageArea } from './StatusBarUsageArea'
@@ -46,7 +40,6 @@ export type StatusBarProps = {
 export function StatusBarSurface({
   floatingTerminalOpen
 }: StatusBarProps): React.JSX.Element | null {
-  const t = useTranslate()
   // Memoized labels still need to follow language changes.
   useTranslation()
   const controller = useStatusBarController(floatingTerminalOpen)
@@ -54,13 +47,9 @@ export function StatusBarSurface({
     return null
   }
   const {
-    floatingTerminalActionLabel,
-    floatingTerminalShortcut,
     petEnabled,
     setMenuOpen,
     setMenuPoint,
-    showFloatingTerminalToggle,
-    showFloatingWorkspaceAttentionDot,
     showGitBlame,
     showPorts,
     showResourceUsage,
@@ -84,6 +73,7 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
+      {/* NeXus: the «Terminal» bar now sits above this one, right of the projects list (NexusTerminalBar). */}
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
       <StatusBarUsageArea controller={controller} />
 
@@ -107,43 +97,6 @@ export function StatusBarSurface({
             {showPorts ? <PortsStatusSegment /> : null}
             {showSsh ? <SshStatusSegment /> : null}
           </React.Suspense>
-          {showFloatingTerminalToggle && (
-            <FloatingTerminalIconContextMenu currentLocation="status-bar" className="relative">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="relative inline-flex size-5 cursor-pointer items-center justify-center rounded border border-border bg-secondary text-secondary-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
-                    aria-label={
-                      showFloatingWorkspaceAttentionDot
-                        ? t(
-                            'auto.components.status.bar.StatusBar.floatingTerminalNewActivity',
-                            '{{label}}, new activity',
-                            { label: floatingTerminalActionLabel }
-                          )
-                        : floatingTerminalActionLabel
-                    }
-                    onClick={() => {
-                      window.dispatchEvent(new CustomEvent(TOGGLE_FLOATING_TERMINAL_EVENT))
-                    }}
-                  >
-                    <PanelsTopLeft className="size-3.5" />
-                    {showFloatingWorkspaceAttentionDot ? (
-                      // Why: amber = Orca's "needs attention" convention; ring matches the fill so the dot reads on the icon.
-                      <span
-                        aria-hidden
-                        data-floating-terminal-attention
-                        className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-amber-500 ring-1 ring-secondary"
-                      />
-                    ) : null}
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={6}>
-                  {withShortcutHint(floatingTerminalActionLabel, floatingTerminalShortcut)}
-                </TooltipContent>
-              </Tooltip>
-            </FloatingTerminalIconContextMenu>
-          )}
         </div>
       </div>
 

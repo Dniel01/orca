@@ -122,3 +122,24 @@ Pedido de Dani: que el agente le señale el botón real de NeXus cuando se pierd
 - **El permiso del Mac**: para contraseñas y cookies, macOS pide una vez acceso a «Chrome Safe Storage» (la llave con la que Chrome cifra esos datos). Es tu clic; NeXus lo pide una sola vez por importación. Los marcadores no lo necesitan.
 - **Dónde se guardan**: en los ajustes de este Mac, junto al resto de preferencias de NeXus. Nada sale del Mac.
 - **Pendiente de mirar**: las ventanitas emergentes de NeXus que vienen de Orca usan un fondo desenfocado. La de la estrella la hice con fondo sólido; el resto de la app sigue igual y conviene limpiarlo aparte.
+
+## Terminal de NeXus con IA (14 dic 2026, rama `nexus/terminal-ia`, sin integrar todavía)
+
+- **Se aprovecha la terminal que ya trae Orca** (la ventana flotante con pestañas). No es una terminal nueva desde cero: es la misma, con lo nuevo encima.
+- **Dónde va.** Por defecto sale **abajo**, a lo ancho, y empuja la app hacia arriba en vez de taparla. Con los tres iconos de su barra pasa a **al lado** (a toda la altura, a la derecha) o **flotando** (la ventana de siempre). Se cambia el tamaño arrastrando el borde; doble clic en el borde la deja como estaba.
+- **Atajo.** `Ctrl + \`` la saca y la esconde, además del atajo que ya tenía (Cmd+Opt+A). Si `Ctrl+\`` choca con algo tuyo, se cambia.
+- **Abre directa en terminal.** Si el panel está vacío al abrirlo, crea una terminal al momento, sin pantalla de elegir. Si cierras la última pestaña a propósito, no la vuelve a crear hasta que la abras otra vez.
+- **Sugerencias mientras escribes.** Salen al instante de tu historial, de los scripts del proyecto (`package.json`, `Makefile`) y de git. Si paras un momento (casi 1 segundo), la IA añade las suyas, marcadas con IA.
+- **Teclas.** `→` completa con la marcada; `↑ ↓` eligen otra y Enter la pone en la línea (otro Enter la ejecuta); `Esc` cierra la lista. El Tab sigue siendo el del shell.
+- **Pedir en español.** Si la línea empieza con `#`, Enter se lo pregunta a la IA y te enseña los pasos; otro Enter los pone en la línea unidos con `&&`. **Nada se ejecuta solo, nunca.**
+- **Qué IA usa.** La misma que ya tienes elegida en NeXus para los textos con IA, con su modelo rápido (con Claude: Haiku). Usa el hueco de «limpiar dictado» para elegir ese modelo rápido. **Grok todavía no**: NeXus no lo tiene como IA para textos; se puede añadir aparte.
+- **Qué se le manda a la IA:** la carpeta, la rama, cuántos archivos cambiados, los nombres de los scripts, los últimos comandos y las últimas ~40 líneas de la pantalla. Corre sin herramientas y en una carpeta vacía: no puede tocar nada.
+- **Solo en el panel de terminal.** Las sugerencias no salen en las pestañas de agentes ni cuando un programa ocupa toda la pantalla (un editor, un agente).
+- **Probado:** comprobación de tipos y pruebas automáticas, todo bien. **Sin probar todavía en la app de verdad**: no la abrí para no cerrar tu NeXus. Es lo primero mañana.
+- **Maquetas:** `docs/nexus/maquetas/terminal-interactiva.html` (la que se puede tocar).
+
+- **El panel de terminal tiene que estar encendido (pendiente de comprobar mañana).** Orca lo trae encendido en perfiles que ya existían (el de Dani lo es) y apagado en perfiles nuevos; el atajo Ctrl+` solo funciona con él encendido. No cambié esa regla de Orca porque toca su migración de ajustes. Mañana, al integrar, lo primero es abrir el panel con Ctrl+`; si no sale, se enciende en Ajustes y, si hace falta, se cambia para que NeXus lo traiga siempre encendido.
+
+- **Botón «Terminal»: barra de abajo o pastilla, a elegir (pedido por Dani, 14 dic 2026).** Hay dos sitios y Dani escoge: un botón con la palabra «Terminal» a la izquierda de la barra de abajo, o una pastilla «Terminal» en la esquina de abajo a la derecha (se puede arrastrar). Para cambiar: clic derecho sobre el botón → «Pasar a la barra de abajo» o «Pasar a la pastilla de la esquina»; también está en Ajustes. Se aprovecha el ajuste que Orca ya tenía para esto; solo se cambió el aspecto (palabra visible, colores sólidos, sin sombra ni desenfoque). Si la barra de abajo está escondida, sale la pastilla. La pastilla desaparece mientras la terminal está abierta (pedido de Dani) y vuelve al cerrarla; se cierra con Ctrl+` o con el botón del propio panel.
+
+- **La terminal entra sola en la carpeta del proyecto (pedido por Dani, 15 dic 2026).** Cuando cambias de proyecto en NeXus, cada pestaña de la terminal que esté libre escribe por ti `cd` a la carpeta de ese proyecto; al abrir una pestaña nueva también. Solo lo hace si la pestaña está esperando en un prompt vacío: si tiene algo corriendo (por ejemplo `pnpm dev`), un programa a pantalla completa o una línea a medio escribir, no la toca. Se ve el `cd` escrito, para que sepas qué pasó. Si el proyecto ya es la carpeta actual, no escribe nada. Pendiente de probar en la app real.

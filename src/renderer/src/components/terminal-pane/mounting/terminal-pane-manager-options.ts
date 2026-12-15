@@ -40,6 +40,7 @@ import type { TerminalPaneManagerOptionsContext } from './terminal-pane-mount-co
 import { resolveTerminalInlineImagesEnabled } from '../../../../../shared/terminal/images/terminal-inline-images-settings'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { layoutOwnerPaneGestures } from '../layout/ownership/terminal-pane-layout-owner-gestures'
+import { attachTerminalAssistToPane } from '../../terminal-assist/attach-terminal-assist'
 
 export function createTerminalPaneManagerOptions(
   context: TerminalPaneManagerOptionsContext
@@ -58,8 +59,18 @@ export function createTerminalPaneManagerOptions(
     onExternalPaneDrop
   } = deps
   return {
-    onPaneCreated: createTerminalPaneCreatedHandler(context),
-    onPaneClosed: createTerminalPaneClosedHandler(context),
+    ...attachTerminalAssistToPane(
+      {
+        onPaneCreated: createTerminalPaneCreatedHandler(context),
+        onPaneClosed: createTerminalPaneClosedHandler(context)
+      },
+      {
+        // NeXus: command suggestions only in the terminal panel, never over agent sessions.
+        enabled: worktreeId === FLOATING_TERMINAL_WORKTREE_ID,
+        getCwd: (paneId) => deps.paneCwdRef.current.get(paneId)?.cwd ?? '',
+        getPtyId: (paneId) => paneTransportsRef.current.get(paneId)?.getPtyId() ?? null
+      }
+    ),
     withHoverFocus: withBotThreadPaneHover,
     onPaneActivation: (leafId, interaction, changed) =>
       noteBotThreadPaneActivation(tabId, leafId, interaction, changed),

@@ -68,6 +68,7 @@ import type { KeybindingsApi, SettingsApi } from './api/preferences/settings-api
 import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { GuideApi } from './api/guide/guide-api'
+import type { TerminalAssistApi } from './api/terminal-assist/terminal-assist-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
 import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
@@ -161,6 +162,8 @@ export type PreloadApi = {
   botChanges: BotChangesApi
   /** NeXus guide mode: point the owner at a control; never acts on it. */
   guide: GuideApi
+  /** NeXus: next-command suggestions for the terminal panel. Absent in the web client. */
+  terminalAssist?: TerminalAssistApi
   googleSetup: GoogleSetupApi
   /** Desktop only: catches local loopback OAuth redirects and relays them to remote hosts. */
   oauthLoopback?: OauthLoopbackApi

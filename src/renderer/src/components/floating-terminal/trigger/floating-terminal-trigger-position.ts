@@ -1,4 +1,6 @@
-const TRIGGER_SIZE = 36
+// NeXus: the launcher is a labeled pill ("Terminal"), wider than tall.
+export const TRIGGER_WIDTH = 112
+export const TRIGGER_HEIGHT = 36
 const DEFAULT_RIGHT_GAP = 24
 const DEFAULT_BOTTOM_GAP = 72
 const DRAG_MARGIN = 8
@@ -75,7 +77,7 @@ export function getDefaultFloatingTerminalTriggerCommittedPosition(): FloatingTe
     anchorX: 'right',
     anchorY: narrow ? 'top' : 'bottom',
     offsetX: DEFAULT_RIGHT_GAP,
-    offsetY: narrow ? TITLEBAR_SAFE_TOP + TRIGGER_SIZE : DEFAULT_BOTTOM_GAP
+    offsetY: narrow ? TITLEBAR_SAFE_TOP + TRIGGER_HEIGHT : DEFAULT_BOTTOM_GAP
   }
 }
 
@@ -91,8 +93,8 @@ export function clampFloatingTerminalTriggerPosition(
   position: FloatingTerminalTriggerPosition
 ): FloatingTerminalTriggerPosition {
   const viewport = getViewport()
-  const maxLeft = Math.max(DRAG_MARGIN, viewport.width - TRIGGER_SIZE - DRAG_MARGIN)
-  const maxTop = Math.max(TITLEBAR_SAFE_TOP, viewport.height - TRIGGER_SIZE - DRAG_MARGIN)
+  const maxLeft = Math.max(DRAG_MARGIN, viewport.width - TRIGGER_WIDTH - DRAG_MARGIN)
+  const maxTop = Math.max(TITLEBAR_SAFE_TOP, viewport.height - TRIGGER_HEIGHT - DRAG_MARGIN)
   return {
     left: Math.min(Math.max(DRAG_MARGIN, position.left), maxLeft),
     top: Math.min(Math.max(TITLEBAR_SAFE_TOP, position.top), maxTop)
@@ -106,9 +108,9 @@ export function keepFloatingTerminalTriggerClear(
 ): FloatingTerminalTriggerPosition {
   const covers = (top: number, rect: FloatingTerminalTriggerKeepClearRect): boolean =>
     position.left < rect.right &&
-    position.left + TRIGGER_SIZE > rect.left &&
+    position.left + TRIGGER_WIDTH > rect.left &&
     top < rect.bottom &&
-    top + TRIGGER_SIZE > rect.top
+    top + TRIGGER_HEIGHT > rect.top
   const covered = keepClear.filter((rect) => covers(position.top, rect))
   if (covered.length === 0) {
     return position
@@ -119,11 +121,11 @@ export function keepFloatingTerminalTriggerClear(
       const below = rect.bottom + KEEP_CLEAR_GAP
       // The pane may run past the window, which the button must stay inside too.
       const floor = Math.min(rect.paneBottom, getViewport().height) - DRAG_MARGIN
-      const above = rect.top - KEEP_CLEAR_GAP - TRIGGER_SIZE
-      return below + TRIGGER_SIZE <= floor ? [below, above] : [above]
+      const above = rect.top - KEEP_CLEAR_GAP - TRIGGER_HEIGHT
+      return below + TRIGGER_HEIGHT <= floor ? [below, above] : [above]
     }
   )
-  const lowest = getViewport().height - TRIGGER_SIZE - DRAG_MARGIN
+  const lowest = getViewport().height - TRIGGER_HEIGHT - DRAG_MARGIN
   // A spot the window clamp would move could land back on a box, so only spots it keeps count.
   const clear = spots.find(
     (top) =>
@@ -135,8 +137,8 @@ export function keepFloatingTerminalTriggerClear(
 export function hasUsableFloatingTerminalTriggerViewport(): boolean {
   const viewport = getViewport()
   return (
-    viewport.width >= TRIGGER_SIZE + DRAG_MARGIN * 2 &&
-    viewport.height >= TRIGGER_SIZE + TITLEBAR_SAFE_TOP + DRAG_MARGIN
+    viewport.width >= TRIGGER_WIDTH + DRAG_MARGIN * 2 &&
+    viewport.height >= TRIGGER_HEIGHT + TITLEBAR_SAFE_TOP + DRAG_MARGIN
   )
 }
 
@@ -151,11 +153,11 @@ export function resolveFloatingTerminalTriggerCommittedPosition(
     left:
       position.anchorX === 'left'
         ? position.offsetX
-        : viewport.width - TRIGGER_SIZE - position.offsetX,
+        : viewport.width - TRIGGER_WIDTH - position.offsetX,
     top:
       position.anchorY === 'top'
         ? position.offsetY
-        : viewport.height - TRIGGER_SIZE - position.offsetY
+        : viewport.height - TRIGGER_HEIGHT - position.offsetY
   }
 }
 
@@ -167,14 +169,14 @@ export function anchorFloatingTerminalTriggerPosition(
   }
   const viewport = getViewport()
   const anchorX: FloatingTerminalAnchorX =
-    position.left + TRIGGER_SIZE / 2 <= viewport.width / 2 ? 'left' : 'right'
+    position.left + TRIGGER_WIDTH / 2 <= viewport.width / 2 ? 'left' : 'right'
   const anchorY: FloatingTerminalAnchorY =
-    position.top + TRIGGER_SIZE / 2 <= viewport.height / 2 ? 'top' : 'bottom'
+    position.top + TRIGGER_HEIGHT / 2 <= viewport.height / 2 ? 'top' : 'bottom'
   return {
     anchorX,
     anchorY,
-    offsetX: anchorX === 'left' ? position.left : viewport.width - position.left - TRIGGER_SIZE,
-    offsetY: anchorY === 'top' ? position.top : viewport.height - position.top - TRIGGER_SIZE
+    offsetX: anchorX === 'left' ? position.left : viewport.width - position.left - TRIGGER_WIDTH,
+    offsetY: anchorY === 'top' ? position.top : viewport.height - position.top - TRIGGER_HEIGHT
   }
 }
 

@@ -11,10 +11,13 @@ import { FloatingTerminalResizeHandles } from './geometry/FloatingTerminalResize
 import { FloatingTerminalWindowControls } from './FloatingTerminalWindowControls'
 import type { useFloatingTerminalPanelController } from './use-floating-terminal-panel-controller'
 import type { Translate } from '@/i18n/use-translate'
+import { TerminalDockControls } from './dock/TerminalDockControls'
+import { TerminalDockResizeEdge } from './dock/TerminalDockResizeEdge'
+import type { TerminalDockView } from './dock/use-terminal-dock'
 
 const NO_ACTIVITY_TERMINAL_PORTALS: [] = []
-// The w-16 grab area plus up to three icon-xs window controls.
-const WINDOW_CONTROLS_WIDTH = 160
+// The w-16 grab area, NeXus's three dock icons, and up to three icon-xs window controls.
+const WINDOW_CONTROLS_WIDTH = 264
 
 export function renderFloatingTerminalPanelSurface(
   {
@@ -55,8 +58,18 @@ export function renderFloatingTerminalPanelSurface(
     refreshOrchestrationSetupVisibility
   }: ReturnType<typeof useFloatingTerminalPanelController>,
   t?: Translate,
-  needsGuestPaint = false
+  needsGuestPaint = false,
+  dockView: TerminalDockView | null = null
 ): React.JSX.Element {
+  // NeXus: a docked panel sits flush below or beside the app; maximize still takes the whole window.
+  const dock = dockView?.dock ?? 'floating'
+  const docked = dock !== 'floating' && !maximized && dockView?.dockedBounds ? dock : null
+  const shownBounds = docked && dockView?.dockedBounds ? dockView.dockedBounds : bounds
+  const shellClassName = docked
+    ? `fixed z-[45] flex bg-transparent text-card-foreground outline-none transition-transform duration-200 ease-out ${docked === 'bottom' ? 'border-t' : 'border-l'} border-[#2A313C]`
+    : 'fixed z-[45] flex min-h-[280px] min-w-[420px] rounded-lg bg-transparent text-card-foreground shadow-[0_4px_12px_rgba(0,0,0,0.16),0_24px_64px_rgba(0,0,0,0.32)] outline-none dark:shadow-[0_8px_20px_rgba(0,0,0,0.35),0_28px_72px_rgba(0,0,0,0.58)]'
+  const slideTransform =
+    docked && !open ? (docked === 'bottom' ? 'translateY(100%)' : 'translateX(100%)') : undefined
   return (
     // Stay above notifications but below modals; separate shadow and border shells to keep rounded corners clean.
     <div
@@ -65,16 +78,18 @@ export function renderFloatingTerminalPanelSurface(
       aria-hidden={!open}
       inert={!open}
       tabIndex={-1}
-      className={`fixed z-[45] flex min-h-[280px] min-w-[420px] rounded-lg bg-transparent text-card-foreground shadow-[0_4px_12px_rgba(0,0,0,0.16),0_24px_64px_rgba(0,0,0,0.32)] outline-none dark:shadow-[0_8px_20px_rgba(0,0,0,0.35),0_28px_72px_rgba(0,0,0,0.58)] ${open ? 'opacity-100' : needsGuestPaint ? 'pointer-events-none opacity-0' : 'invisible pointer-events-none opacity-0'}`}
+      className={`${shellClassName} ${open ? 'opacity-100' : needsGuestPaint ? 'pointer-events-none opacity-0' : 'invisible pointer-events-none opacity-0'}`}
       style={{
         visibility: open || needsGuestPaint ? 'visible' : 'hidden',
-        left: bounds.left,
-        top: bounds.top,
-        width: bounds.width,
-        height: bounds.height
+        left: shownBounds.left,
+        top: shownBounds.top,
+        width: shownBounds.width,
+        height: shownBounds.height,
+        transform: slideTransform
       }}
+      data-nexus-terminal-dock={docked ?? 'floating'}
       onMouseUp={(event) => {
-        if (maximized || !stagedBoundsRef.current) {
+        if (docked || maximized || !stagedBoundsRef.current) {
           return
         }
         const rect = event.currentTarget.getBoundingClientRect()
@@ -98,12 +113,13 @@ export function renderFloatingTerminalPanelSurface(
         {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
           <div
             ref={setDragRootNode}
-            className="relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-lg border border-floating-border bg-card [--app-canvas:var(--bg-titlebar,var(--tab-bar,var(--card)))] [--tab-dock-base:var(--card)]"
-            onPointerDown={handleDragStart}
-            onPointerMove={handleDragMove}
-            onPointerUp={handleDragEnd}
-            onPointerCancel={handleDragEnd}
-            onDoubleClick={handleTitlebarDoubleClick}
+            className={`relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-card [--app-canvas:var(--bg-titlebar,var(--tab-bar,var(--card)))] [--tab-dock-base:var(--card)] ${docked ? '' : 'rounded-lg border border-floating-border'}`}
+            // A docked panel stays put: only its one edge resizes it.
+            onPointerDown={docked ? undefined : handleDragStart}
+            onPointerMove={docked ? undefined : handleDragMove}
+            onPointerUp={docked ? undefined : handleDragEnd}
+            onPointerCancel={docked ? undefined : handleDragEnd}
+            onDoubleClick={docked ? undefined : handleTitlebarDoubleClick}
           >
             {surface.kind === 'empty' && (
               <div
@@ -124,6 +140,7 @@ export function renderFloatingTerminalPanelSurface(
                 data-floating-terminal-drag-handle
                 aria-hidden
               />
+              <TerminalDockControls />
               <FloatingTerminalWindowControls
                 maximized={maximized}
                 onToggleMaximized={toggleMaximized}
@@ -200,7 +217,8 @@ export function renderFloatingTerminalPanelSurface(
         },
         t
       )}
-      {!maximized && (
+      {docked ? <TerminalDockResizeEdge dock={docked} /> : null}
+      {!maximized && !docked && (
         <FloatingTerminalResizeHandles
           bounds={bounds}
           onPreviewBounds={previewUserBounds}

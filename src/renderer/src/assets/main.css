@@ -1758,6 +1758,10 @@ body[data-modal-overlay-open]
   height: 100dvh;
   width: 100vw;
   overflow: hidden;
+  /* NeXus: a docked terminal makes room for itself instead of covering the app. */
+  box-sizing: border-box;
+  padding-bottom: var(--nexus-terminal-dock-bottom, 0px);
+  padding-right: var(--nexus-terminal-dock-right, 0px);
 }
 
 /* An app theme's image (lib/theme-background.ts): one static layer, veiled toward --background by its opacity. */

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { PanelsTopLeft } from 'lucide-react'
+import { SquareTerminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { FloatingTerminalIconContextMenu } from './FloatingTerminalIconContextMenu'
@@ -216,9 +216,8 @@ export function FloatingTerminalToggleButton({
           <Button
             type="button"
             variant="outline"
-            size="icon"
-            // Use shadow in light mode and a lighter fill/ring in dark mode so the parked launcher keeps contrast.
-            className="relative cursor-grab rounded-lg border-transparent text-foreground bg-card shadow-[0_4px_12px_rgb(0_0_0_/_0.22),0_0_0_1px_color-mix(in_srgb,var(--foreground)_12%,transparent)] hover:-translate-y-0.5 hover:bg-accent active:translate-y-0 active:cursor-grabbing dark:bg-accent dark:shadow-[0_6px_16px_rgb(0_0_0_/_0.55),0_0_0_1px_rgb(255_255_255_/_0.22)] dark:hover:bg-[color-mix(in_srgb,var(--accent)_82%,white)]"
+            // NeXus: a labeled pill ("Terminal") so it reads at a glance. Solid colors, no shadow or blur.
+            className="relative h-9 w-[112px] cursor-grab gap-1.5 rounded-lg border border-[#2A313C] bg-[#161A21] px-3 text-[13px] font-semibold text-[#E6EDF3] hover:-translate-y-0.5 hover:bg-[#1F2630] hover:text-[#E6EDF3] active:translate-y-0 active:cursor-grabbing aria-pressed:border-[#8AB4FF]"
             data-floating-terminal-toggle
             aria-label={
               open
@@ -243,13 +242,14 @@ export function FloatingTerminalToggleButton({
             onPointerCancel={handlePointerEnd}
             onClick={handleClick}
           >
-            <PanelsTopLeft className="size-4" />
+            <SquareTerminal className="size-4 text-[#8AB4FF]" />
+            <span>Terminal</span>
             {showAttentionDot ? (
               // Match unread attention color; match the ring to the button fill so the dot stays legible in both themes.
               <span
                 aria-hidden
                 data-floating-terminal-attention
-                className="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-amber-500 ring-2 ring-card dark:ring-accent"
+                className="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-amber-500 ring-2 ring-[#161A21]"
               />
             ) : null}
           </Button>
