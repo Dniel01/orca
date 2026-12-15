@@ -1,44 +1,31 @@
-import { PanelBottom, PanelRight, PictureInPicture2 } from 'lucide-react'
+import { PanelBottom, PanelRight } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import {
-  setTerminalDockState,
-  useTerminalDockState,
-  type TerminalDock
-} from './terminal-dock-state'
+import { setTerminalDockState, useTerminalDockState } from './terminal-dock-state'
 
-const DOCK_OPTIONS: { dock: TerminalDock; label: string; Icon: typeof PanelBottom }[] = [
-  { dock: 'bottom', label: 'Terminal abajo', Icon: PanelBottom },
-  { dock: 'right', label: 'Terminal al lado', Icon: PanelRight },
-  { dock: 'floating', label: 'Terminal flotando', Icon: PictureInPicture2 }
-]
-
-/** NeXus: three loose icons that move the terminal below, beside, or into its own floating window. */
+/** NeXus: one switch. It shows where the terminal will go: beside when it is below, below otherwise. */
 export function TerminalDockControls(): React.JSX.Element {
-  const { dock: current } = useTerminalDockState()
+  const { dock } = useTerminalDockState()
+  const next = dock === 'bottom' ? 'right' : 'bottom'
+  const label = next === 'right' ? 'Pasar la terminal al lado' : 'Pasar la terminal abajo'
+  const Icon = next === 'right' ? PanelRight : PanelBottom
   return (
-    <div className="flex items-center gap-0.5" data-floating-terminal-no-drag>
-      {DOCK_OPTIONS.map(({ dock, label, Icon }) => {
-        const active = dock === current
-        return (
-          <Tooltip key={dock}>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={label}
-                aria-pressed={active}
-                onClick={() => setTerminalDockState({ dock })}
-                className={`flex size-7 items-center justify-center rounded-md transition-colors ${active ? 'text-[#8AB4FF]' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}
-              >
-                <Icon className="size-4" strokeWidth={1.75} />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={6}>
-              {label}
-            </TooltipContent>
-          </Tooltip>
-        )
-      })}
-      <span className="mx-1 h-4 w-px bg-border" aria-hidden />
+    <div className="flex items-center" data-floating-terminal-no-drag>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            data-nexus-terminal-dock-switch=""
+            onClick={() => setTerminalDockState({ dock: next })}
+            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Icon className="size-4" strokeWidth={1.75} />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6}>
+          {label}
+        </TooltipContent>
+      </Tooltip>
     </div>
   )
 }

@@ -158,3 +158,11 @@ Pedido de Dani. Decisiones que tomé yo para no pararme; si alguna no te gusta, 
 - **El icono no cambia**, porque no se pidió.
 - **Arreglo de paso:** el empaquetado ya no mete dentro de la app las versiones anteriores de la carpeta `dist/`.
 - **Esta versión junta** el navegador con marcadores, que ya estaba instalado, y la terminal con IA.
+
+## La terminal de abajo es solo terminal
+
+- Pedido por Dani el 15 dic 2026: nada de menús en el panel. Abrirlo da una terminal, el «+» abre otra terminal y cerrar la última pestaña cierra el panel.
+- Fuera también el aviso «Habilitar orquestación» y el botón de agente de su cabecera.
+- Un solo botón la cambia entre abajo y al lado. El modo flotante ya no tiene botón.
+- Botones mínimos (Dani, 15 dic 2026): en la cabecera solo queda el interruptor abajo/al lado, más las pestañas y el «+». Fuera minimizar, maximizar y la segunda fila con dividir y cerrar.
+- Excepción: con la pastilla en vez de la barra sí sale minimizar, porque sin barra no habría dónde pulsar para recogerla.

@@ -3,21 +3,18 @@ import { WorkspaceTabDragLayer } from '@/components/tab-group/WorkspaceTabDragLa
 import { WorkspacePaneOverlayLayers } from '@/components/terminal/workbench/WorkspacePaneOverlayLayers'
 import { isTerminalImeInputContextRefreshing } from '@/components/terminal-pane/input/ime/terminal-ime-input-context-refresh'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
-import { FloatingTerminalEmptyState } from './FloatingTerminalEmptyState'
 import { FloatingTerminalEmptyTabBar } from './FloatingTerminalEmptyTabBar'
-import { renderFloatingTerminalOrchestrationCard } from './orchestration/FloatingTerminalOrchestrationCard'
-import { FloatingTerminalOrchestrationDialog } from './orchestration/FloatingTerminalOrchestrationDialog'
 import { FloatingTerminalResizeHandles } from './geometry/FloatingTerminalResizeHandles'
 import { FloatingTerminalWindowControls } from './FloatingTerminalWindowControls'
 import type { useFloatingTerminalPanelController } from './use-floating-terminal-panel-controller'
-import type { Translate } from '@/i18n/use-translate'
 import { TerminalDockControls } from './dock/TerminalDockControls'
 import { TerminalDockResizeEdge } from './dock/TerminalDockResizeEdge'
 import type { TerminalDockView } from './dock/use-terminal-dock'
 
 const NO_ACTIVITY_TERMINAL_PORTALS: [] = []
-// The w-16 grab area, NeXus's three dock icons, and up to three icon-xs window controls.
-const WINDOW_CONTROLS_WIDTH = 264
+// NeXus's dock switch and at most one window button; a floating panel adds its w-16 grab area.
+const WINDOW_CONTROLS_WIDTH = 64
+const FLOATING_WINDOW_CONTROLS_WIDTH = WINDOW_CONTROLS_WIDTH + 64
 
 export function renderFloatingTerminalPanelSurface(
   {
@@ -35,29 +32,11 @@ export function renderFloatingTerminalPanelSurface(
     handleDragEnd,
     handleTitlebarDoubleClick,
     surface,
-    activeTabType,
-    createFloatingTerminalTab,
-    createFloatingBrowserTab,
-    createFloatingMarkdownTab,
-    openFloatingMarkdownTab,
     toggleMaximized,
-    managedBrowserCreationEnabled,
     cwd,
     panelViewportSettled,
-    focusPanelForShortcuts,
-    newTerminalShortcut,
-    newBrowserShortcut,
-    newMarkdownShortcut,
-    openMarkdownShortcut,
-    closeShortcut,
-    showOrchestrationSetup,
-    dismissOrchestrationSetup,
-    setOrchestrationDialogOpen,
-    previewUserBounds,
-    orchestrationDialogOpen,
-    refreshOrchestrationSetupVisibility
+    previewUserBounds
   }: ReturnType<typeof useFloatingTerminalPanelController>,
-  t?: Translate,
   needsGuestPaint = false,
   dockView: TerminalDockView | null = null
 ): React.JSX.Element {
@@ -68,6 +47,7 @@ export function renderFloatingTerminalPanelSurface(
   const shellClassName = docked
     ? `fixed z-[45] flex bg-transparent text-card-foreground outline-none transition-transform duration-200 ease-out ${docked === 'bottom' ? 'border-t' : 'border-l'} border-[#2A313C]`
     : 'fixed z-[45] flex min-h-[280px] min-w-[420px] rounded-lg bg-transparent text-card-foreground shadow-[0_4px_12px_rgba(0,0,0,0.16),0_24px_64px_rgba(0,0,0,0.32)] outline-none dark:shadow-[0_8px_20px_rgba(0,0,0,0.35),0_28px_72px_rgba(0,0,0,0.58)]'
+  const controlsWidth = docked ? WINDOW_CONTROLS_WIDTH : FLOATING_WINDOW_CONTROLS_WIDTH
   const slideTransform =
     docked && !open ? (docked === 'bottom' ? 'translateY(100%)' : 'translateX(100%)') : undefined
   return (
@@ -124,7 +104,7 @@ export function renderFloatingTerminalPanelSurface(
             {surface.kind === 'empty' && (
               <div
                 className="flex h-(--app-header-height) shrink-0 cursor-grab items-stretch bg-app-canvas active:cursor-grabbing"
-                style={{ paddingRight: WINDOW_CONTROLS_WIDTH }}
+                style={{ paddingRight: controlsWidth }}
                 data-floating-terminal-drag-handle
               >
                 {/* Like the group strips, mount the strip only while the panel shows. */}
@@ -135,12 +115,14 @@ export function renderFloatingTerminalPanelSurface(
               className={`absolute top-0 z-10 flex h-(--app-header-height) items-center ${maximized ? 'right-0' : 'right-1'}`}
               data-floating-terminal-shortcut-surface
             >
-              <div
-                className="h-full w-16 shrink-0 cursor-grab select-none active:cursor-grabbing"
-                data-floating-terminal-drag-handle
-                aria-hidden
-              />
-              <TerminalDockControls />
+              {docked ? null : (
+                <div
+                  className="h-full w-16 shrink-0 cursor-grab select-none active:cursor-grabbing"
+                  data-floating-terminal-drag-handle
+                  aria-hidden
+                />
+              )}
+              {maximized ? null : <TerminalDockControls />}
               <FloatingTerminalWindowControls
                 maximized={maximized}
                 onToggleMaximized={toggleMaximized}
@@ -154,7 +136,7 @@ export function renderFloatingTerminalPanelSurface(
                 surface.kind === 'workspace' ? 'floating-workspace-surface' : undefined
               }
             >
-              {/* Unresolvable stale tabs need the empty-state actions instead of a blank body. */}
+              {/* NeXus: no menu here. An empty panel is only the instant before its terminal appears. */}
               {surface.kind === 'workspace' ? (
                 // The tree needs a flex host owning its rect; reserve a 4px east resize lane when unmaximized so xterm's scrollbar stays uncovered.
                 <div
@@ -168,7 +150,7 @@ export function renderFloatingTerminalPanelSurface(
                     isWorktreeActive={open}
                     isTabDragActive={isTabDragActive}
                     hoveredTabInsertion={hoveredTabInsertion}
-                    reservedTopRightWidth={WINDOW_CONTROLS_WIDTH}
+                    reservedTopRightWidth={controlsWidth}
                     // Floating scratch Markdown is local context rather than a repository review surface.
                     markdownAnnotationsEnabled={false}
                   />
@@ -189,34 +171,11 @@ export function renderFloatingTerminalPanelSurface(
                     ownsNativeChatToggleShortcut={false}
                   />
                 </div>
-              ) : (
-                <FloatingTerminalEmptyState
-                  onNewTerminal={() => createFloatingTerminalTab()}
-                  onNewMarkdown={createFloatingMarkdownTab}
-                  onOpenMarkdown={() => openFloatingMarkdownTab()}
-                  onNewBrowser={createFloatingBrowserTab}
-                  showNewBrowser={managedBrowserCreationEnabled}
-                  onClose={() => onOpenChange(false)}
-                  onFocusPanel={focusPanelForShortcuts}
-                  newTerminalShortcut={newTerminalShortcut}
-                  newBrowserShortcut={newBrowserShortcut}
-                  newMarkdownShortcut={newMarkdownShortcut}
-                  openMarkdownShortcut={openMarkdownShortcut}
-                  closeShortcut={closeShortcut}
-                />
-              )}
+              ) : null}
             </div>
           </div>
         )}
       </WorkspaceTabDragLayer>
-      {renderFloatingTerminalOrchestrationCard(
-        {
-          visible: showOrchestrationSetup && activeTabType === 'terminal',
-          onDismiss: dismissOrchestrationSetup,
-          onEnable: () => setOrchestrationDialogOpen(true)
-        },
-        t
-      )}
       {docked ? <TerminalDockResizeEdge dock={docked} /> : null}
       {!maximized && !docked && (
         <FloatingTerminalResizeHandles
@@ -225,11 +184,6 @@ export function renderFloatingTerminalPanelSurface(
           onCommitBounds={commitUserBounds}
         />
       )}
-      <FloatingTerminalOrchestrationDialog
-        open={orchestrationDialogOpen}
-        onOpenChange={setOrchestrationDialogOpen}
-        onSetupStateChange={() => void refreshOrchestrationSetupVisibility()}
-      />
     </div>
   )
 }
