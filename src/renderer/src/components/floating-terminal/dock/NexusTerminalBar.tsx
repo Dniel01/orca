@@ -79,8 +79,8 @@ export function NexusTerminalBar({
         title="Pulsa la barra para abrir o cerrar la terminal, o arrástrala hacia arriba"
         data-nexus-terminal-bar=""
         className={[
-          'relative grid h-9 cursor-pointer select-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-t border-[#1E232B] px-3.5',
-          open ? 'bg-[#161B22]' : 'bg-[#111419] hover:bg-[#141922]'
+          'relative grid h-9 cursor-pointer select-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-t border-border px-3.5',
+          open ? 'bg-accent' : 'bg-card hover:bg-accent/60'
         ].join(' ')}
         onClick={() => {
           if (suppressClickRef.current) {
@@ -136,7 +136,7 @@ export function NexusTerminalBar({
         {/* A thin blue line on top says the terminal is open (or that the bar can open it, on hover). */}
         <span
           aria-hidden
-          className={`pointer-events-none absolute inset-x-0 -top-px h-0.5 ${open ? 'bg-[#8AB4FF]' : 'bg-transparent'}`}
+          className={`pointer-events-none absolute inset-x-0 -top-px h-0.5 ${open ? 'bg-[#3B82F6] dark:bg-[#8AB4FF]' : 'bg-transparent'}`}
         />
         <div
           ref={tabsRef}
@@ -149,7 +149,7 @@ export function NexusTerminalBar({
                   key={tab.id}
                   type="button"
                   title={`Abrir ${tabLabel(tab)}`}
-                  className="flex h-[22px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-[#A9B0BC] hover:bg-[#1A1F27] hover:text-[#E6E8EB]"
+                  className="flex h-[22px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                   onClick={(event) => {
                     event.stopPropagation()
                     appStoreActions.activateTab(tab.id, {
@@ -158,19 +158,19 @@ export function NexusTerminalBar({
                     toggleTerminal()
                   }}
                 >
-                  <span aria-hidden className="size-1.5 rounded-full bg-[#8B93A1]" />
+                  <span aria-hidden className="size-1.5 rounded-full bg-muted-foreground" />
                   <span className="max-w-[160px] truncate">{tabLabel(tab)}</span>
                 </button>
               ))}
         </div>
-        <span className="col-start-2 row-start-1 flex items-center gap-2 text-[14.5px] font-semibold tracking-[0.01em] text-[#E6E8EB]">
-          <SquareTerminal className="size-[17px] text-[#8AB4FF]" />
+        <span className="col-start-2 row-start-1 flex items-center gap-2 text-[14.5px] font-semibold tracking-[0.01em] text-foreground">
+          <SquareTerminal className="size-[17px] text-[#3B82F6] dark:text-[#8AB4FF]" />
           Terminal
           <ChevronUp
-            className={`size-3.5 text-[#8B93A1] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            className={`size-3.5 text-muted-foreground transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
           />
         </span>
-        <span className="col-start-3 row-start-1 justify-self-end truncate font-mono text-[11px] text-[#8B93A1]">
+        <span className="col-start-3 row-start-1 justify-self-end truncate font-mono text-[11px] text-muted-foreground">
           {shortcut ?? ''}
         </span>
       </div>
