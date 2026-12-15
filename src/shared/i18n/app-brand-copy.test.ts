@@ -7,12 +7,15 @@ describe('the app name in interface texts', () => {
     ["Orca's settings", "Corner's settings"],
     ['Cerrar Orca', 'Cerrar Corner'],
     ['Abre Orca Mobile', 'Abre Corner Mobile'],
-    ['Orca {{version}} is ready', 'Corner {{version}} is ready']
+    ['Update Orca on {{host}}', 'Update Corner on {{host}}']
   ])('%s', (text, branded) => {
     expect(brandText(text, 'Corner')).toBe(branded)
   })
 
   it.each([
+    'Orca v{{value0}} está lista.',
+    'Orca update',
+    'Actualización de Orca',
     'Orca Cloud',
     'Orca Relay requiere una cuenta de Orca.',
     'Sign in to Orca',
