@@ -117,6 +117,23 @@ export function withoutBotFolder(folders: readonly BotFolder[], id: string): Bot
   return folders.filter((folder) => folder.id !== id)
 }
 
+/** Puts bots in one folder, after those it has, or in none (`null`); null when it has no room for them. */
+export function withBotsPlaced(
+  folders: readonly BotFolder[],
+  botIds: readonly string[],
+  folderId: string | null
+): BotFolder[] | null {
+  const placed = new Set(botIds)
+  const next = folders.map((folder) => ({
+    ...folder,
+    botIds:
+      folder.id === folderId
+        ? [...new Set([...folder.botIds, ...placed])]
+        : folder.botIds.filter((id) => !placed.has(id))
+  }))
+  return next.some((folder) => folder.botIds.length > MEMBER_LIMIT) ? null : next
+}
+
 /** Puts a group conversation in one folder, or in none. */
 export function withConversationPlacement(
   folders: readonly BotFolder[],

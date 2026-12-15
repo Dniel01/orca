@@ -173,6 +173,9 @@ export const BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY =
 // an older host drops both fields without a word.
 export const BOTS_TEAM_AREAS_RUNTIME_CAPABILITY = 'bots.team-areas.v1' as const
 
+// NeXus: host lists and edits the sidebar's bot groups (`bots.folders.list`, `bots.folders.place`).
+export const BOTS_FOLDERS_RUNTIME_CAPABILITY = 'bots.folders.v1' as const
+
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
@@ -218,5 +221,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_PROJECT_BINDING_RUNTIME_CAPABILITY,
   BOTS_TIDY_UP_TIME_RUNTIME_CAPABILITY,
   BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY,
-  BOTS_TEAM_AREAS_RUNTIME_CAPABILITY
+  BOTS_TEAM_AREAS_RUNTIME_CAPABILITY,
+  BOTS_FOLDERS_RUNTIME_CAPABILITY
 ] as const

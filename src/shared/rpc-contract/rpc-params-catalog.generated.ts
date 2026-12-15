@@ -266,6 +266,7 @@ import {
   BotCreate,
   BotCreateOfferRequest,
   BotDelete,
+  BotFoldersPlace,
   BotSkillProjectsScan,
   BotUpdate,
   WorktreeReleaseBotHome
@@ -1507,6 +1508,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.discord.setDefaultBot': BotDiscordDefaultBot,
   'bots.discord.state': null,
   'bots.discord.unlink': BotDiscordUnlink,
+  'bots.folders.list': null,
+  'bots.folders.place': BotFoldersPlace,
   'bots.github.setDefaultBot': BotGitHubDefaultBot,
   'bots.github.state': null,
   'bots.github.unlink': BotGitHubUnlink,

@@ -186,3 +186,4 @@ Pedido de Dani: nombrar jefe a un bot, que los jefes tengan su propio grupo arri
 - **No nombré a nadie**: los cargos los pone Dani.
 - **Pendiente:** la app del iPhone no enseña todavía el grupo «Jefes».
 - **Adiós al desenfoque al abrir ventanas.** Orca desenfocaba toda la app detrás de cualquier ventana y dejaba los menús medio transparentes. Va contra la regla permanente de Dani, así que lo quité en toda la app: fondo oscurecido sin desenfocar y menús y ventanas sólidos.
+- **Grupos desde Grok Bot.** El conector ve tus grupos (`list_bot_groups`) y mueve uno o varios bots a un grupo, los saca, o crea el grupo si se lo pides (`move_bots_to_group`). El equipo del jefe cambia igual que al editar el grupo a mano. No borra ni renombra grupos: eso sigue siendo tuyo, en la app.

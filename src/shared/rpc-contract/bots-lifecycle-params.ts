@@ -243,6 +243,16 @@ export const BotAccessRedeem = lazyZodSchema(() =>
   })
 )
 
+/** NeXus: puts bots in the sidebar group called `folder`, or in none (`null`). */
+export const BotFoldersPlace = lazyZodSchema(() =>
+  z.object({
+    botIds: z.array(z.string().min(1)).min(1).max(80),
+    folder: z.string().trim().min(1).max(40).nullable(),
+    /** Makes the group when none has that name. */
+    create: OptionalBoolean
+  })
+)
+
 export const BotDelete = lazyZodSchema(() =>
   z.object({
     botId: requiredString('Missing bot id'),

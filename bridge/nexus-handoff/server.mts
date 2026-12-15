@@ -4,6 +4,7 @@ import { registerAgentTools } from './agent-tools.mts'
 import { registerAppViewTools } from './app-view-tools.mts'
 import { registerArtifactTools } from './artifact-tools.mts'
 import { registerAutomationTools } from './automation-tools.mts'
+import { registerBotGroupTools } from './bot-group-tools.mts'
 import { registerBotTools } from './bot-tools.mts'
 import { registerProjectArtifactTools } from './project-artifact-tools.mts'
 import { registerRawCliTool } from './raw-cli-tool.mts'
@@ -34,6 +35,7 @@ registerStatusTool(server)
 registerWorkspaceTools(server)
 registerAgentTools(server)
 registerBotTools(server)
+registerBotGroupTools(server)
 registerAppViewTools(server)
 registerAutomationTools(server)
 registerArtifactTools(server)
