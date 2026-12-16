@@ -285,7 +285,7 @@ function TabBarItemRow({
         isBotHome={ruledHome}
         canContinueInTerminal={bot === null}
         identityIcon={
-          bot ? <BotAvatar bot={bot} className="size-3 rounded-[3px] text-3xs" /> : undefined
+          bot ? <BotAvatar bot={bot} className="size-4 rounded-[4px] text-3xs" /> : undefined
         }
         identityDetail={
           isBotChat

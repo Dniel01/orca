@@ -24,6 +24,8 @@ export type QuestionReconcilerInstall = Omit<
     messageIds: readonly string[],
     readChat: ChatStateReader
   ): ReturnType<QuestionReconcilerDeps['notices']>
+  /** NeXus: a chat was observed not running; it may be asking its owner mid-handoff. */
+  chatPaused?(sessionId: string, readChat: ChatStateReader): void
   terminalOfPty(ptyId: string): string | null
   terminalOfPane(paneKey: string): string | null
   subscribePanes(listener: (change: AgentPaneChange) => void): () => void
@@ -55,7 +57,12 @@ export function installQuestionReconciler(
       id: 'agent-question-reconciler',
       emit: () => undefined,
       readsState: (read) => (readChat = read),
-      onObserved: (sessionId, running) => reconciler.chatObserved(sessionId, running),
+      onObserved: (sessionId, running) => {
+        reconciler.chatObserved(sessionId, running)
+        if (!running) {
+          install.chatPaused?.(sessionId, readChatNow)
+        }
+      },
       onClosed: (sessionId) => reconciler.chatObserved(sessionId, false)
     })
   }

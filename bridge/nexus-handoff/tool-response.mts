@@ -1,4 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import { waitingRepliesNote } from './reply-mailbox.mts'
 
 export const TOOL_TEXT_MAX = 18_000
 
@@ -46,7 +47,9 @@ export function defaultSubject(text: string, subject?: string): string {
 
 export async function runTool<T>(work: () => Promise<T>): Promise<CallToolResult> {
   try {
-    return toolText(await work())
+    const result = toolText(await work())
+    const note = await waitingRepliesNote().catch(() => null)
+    return note ? { ...result, content: [...result.content, { type: 'text', text: note }] } : result
   } catch (error) {
     return toolFailure(error)
   }

@@ -11,6 +11,7 @@ import { botRequestRecord } from './bot-request-record'
 import {
   ensureSenderRecords,
   tellSender,
+  tellSenderAfterReply,
   tellSenderNotStarted,
   tellSenderReport
 } from './bot-request-sender-notice'
@@ -210,7 +211,30 @@ async function settleBotRequests(
   // Before the open-only return: a later turn on an already answered handoff may end its work.
   // A turn waiting on its person, or with no success verdict, hasn't finished the work.
   if (ended?.outcome === 'success' && ended.awaitingUser !== true) {
-    await closeEndedHandoffs(db, bot.id, { sessionId, turnId, reads, requestIds, turnMailIds })
+    const early = await closeEndedHandoffs(db, bot.id, {
+      sessionId,
+      turnId,
+      reads,
+      requestIds,
+      turnMailIds
+    })
+    if (early.length > 0) {
+      await tellAfterReply(runtime, db, early, { report: await turnReport(reads, turnId) })
+    }
+  }
+  // A handoff it had only accepted: its sender still waits for the result, so it hears the failure.
+  if (why === 'failed' && !refusedSend) {
+    const failed = requestIds.filter((id) => {
+      const end = db.getBotRequestOutcomeEnd(id)
+      return (
+        db.getBotRequest(id)?.purpose === 'handoff' &&
+        end?.outcome === 'answered' &&
+        end.endedAt === null &&
+        !failureTold.has(id)
+      )
+    })
+    failed.forEach((id) => failureTold.add(id))
+    await tellAfterReply(runtime, db, failed, { failure: reason ?? '' })
   }
   // Questions are decided by the question reconciler (mailbox/questions), from who took them.
   const open = requestIds.flatMap((id) => {
@@ -261,6 +285,26 @@ async function settleBotRequests(
       } else {
         tellSender(runtime, db, message, 'unanswered', why, reason)
       }
+    }
+  }
+}
+
+/** Handoffs whose failure after a reply was told: each once, as a retry may fail the same way and
+ *  the work stays open until a turn on it succeeds. */
+const failureTold = new Set<string>()
+
+/** NeXus: how the work went on handoffs the bot had already replied to. */
+async function tellAfterReply(
+  runtime: OrcaRuntimeService,
+  db: OrchestrationDb,
+  ids: readonly string[],
+  end: { report: string } | { failure: string }
+): Promise<void> {
+  const messages = ids.map((id) => db.getMessageById(id))
+  await ensureSenderRecords(runtime, messages)
+  for (const message of messages) {
+    if (message) {
+      tellSenderAfterReply(runtime, db, message, end)
     }
   }
 }

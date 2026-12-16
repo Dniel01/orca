@@ -8,17 +8,17 @@
   align-items: center;
   gap: 8px;
   max-width: calc(100% - 10rem);
-  height: 32px;
-  padding: 0 12px 0 4px;
+  height: 40px;
+  padding: 0 14px 0 4px;
   border: 0;
   border-radius: 9999px;
   background: var(--notice-surface);
   color: var(--popover-foreground);
   box-shadow: var(--bot-home-banner-shadow);
   font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -51,21 +51,21 @@ div[data-bot-home-banner] {
   }
 
   .native-chat-transcript-inset {
-    padding-top: max(48px, calc(10 * var(--spacing)));
+    padding-top: max(56px, calc(10 * var(--spacing)));
   }
 
   /* While older history can load, its row (10 spacing tall) gets its own band and sits centered
-     between the pill's bottom (40px) and the first message, touching neither. */
+     between the pill's bottom (48px) and the first message, touching neither. */
   [data-native-chat-older-history] {
-    top: calc(20px + max(24px, calc(5 * var(--spacing))));
+    top: calc(24px + max(28px, calc(5 * var(--spacing))));
   }
 
   [data-native-chat-older-history] + .native-chat-transcript-inset {
-    padding-top: calc(max(48px, calc(10 * var(--spacing))) + 10 * var(--spacing));
+    padding-top: calc(max(56px, calc(10 * var(--spacing))) + 10 * var(--spacing));
   }
 
-  /* Open Find below the pill (8px + 32px) instead of over its lower edge. */
+  /* Open Find below the pill (8px + 40px) instead of over its lower edge. */
   [data-native-chat-find-bar] {
-    --native-chat-find-top-inset: 40px;
+    --native-chat-find-top-inset: 48px;
   }
 }

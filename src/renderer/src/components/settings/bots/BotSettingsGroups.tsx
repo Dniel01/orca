@@ -220,7 +220,7 @@ function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JS
       {bots.map((bot) => (
         <SettingsInsetRow
           key={bot.id}
-          icon={<BotAvatar bot={bot} className="size-6 rounded-md text-xs" />}
+          icon={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
           title={bot.name}
           detail={[
             botAgentLabel(bot.agent),

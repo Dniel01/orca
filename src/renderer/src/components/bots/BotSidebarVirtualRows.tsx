@@ -12,7 +12,7 @@ import {
 } from './bot-sidebar-virtual-scroll'
 import { findBotsRevealElement } from './bots-sidebar-reveal-dom'
 
-const ESTIMATED_ENTRY_HEIGHT = 48
+const ESTIMATED_ENTRY_HEIGHT = 56
 
 // Search hides the same list. Keep its last viewport and scroll offset while results are showing.
 const observeListRect: typeof observeElementRect = (instance, report) =>

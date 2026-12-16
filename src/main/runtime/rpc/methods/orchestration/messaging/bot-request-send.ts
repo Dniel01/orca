@@ -271,7 +271,7 @@ async function admitBotRequestMail(
       args.recordMutationReceipt,
       {
         message: exposeMessage(message),
-        next: heldChatSentNext(record, held, questionLinked)
+        next: heldChatSentNext(record, held, questionLinked, args.from)
       },
       () => runtime.notifyMessageArrived(message.to_handle, message.type)
     )

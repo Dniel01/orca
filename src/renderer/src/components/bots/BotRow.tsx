@@ -108,7 +108,12 @@ export function BotRow({
   return (
     <>
       <BotSidebarRow
-        avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
+        avatar={
+          <BotAvatar
+            bot={bot}
+            className="size-11 rounded-lg text-lg @max-[13.5rem]/bot-row:size-9"
+          />
+        }
         name={bot.name}
         eyebrow={asLead ? (bot.teamArea ?? null) : null}
         nameMark={
@@ -117,7 +122,7 @@ export function BotRow({
               {bot.teamLead && !asLead ? (
                 <Crown
                   aria-label={t('bots.row.teamLeadMark', 'Team lead')}
-                  className="size-3 shrink-0 text-amber-500"
+                  className="size-3.5 shrink-0 text-amber-500"
                 >
                   <title>{t('bots.row.teamLeadMark', 'Team lead')}</title>
                 </Crown>
@@ -303,7 +308,7 @@ function BotRowFoldToggle({
         FOLD_TOGGLE_CLASS,
         // Negative margins cancel the row's padding so the strip spans its full height and right
         // edge; the row's rounded overflow clips its corners.
-        '-mt-1.25 -mr-1.5 -mb-1.25 min-w-10 gap-0.5 self-stretch rounded-none px-1.5 text-xs tabular-nums',
+        '-my-1.5 -mr-1.5 min-w-10 gap-0.5 self-stretch rounded-none px-1.5 text-xs tabular-nums',
         'focus-visible:ring-2 focus-visible:ring-inset',
         // A narrow row keeps more width for the name and time where a pointer can hover: a compact
         // strip, still a 24px target, whose size never changes, so hover and focus never move the

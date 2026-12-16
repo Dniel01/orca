@@ -115,11 +115,11 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
       {entry.kind === 'bot' ? (
         <BotResultPicture bot={entry.bot} home={entry.home} />
       ) : (
-        <span className="mr-2 shrink-0">
+        <span className="mr-2.5 shrink-0">
           <BotGroupFaces
             faces={botGroupFaces(botGroupMemberBots(entry.group, botsById), (bot) => bot.id)}
-            className="size-8"
-            slot={32}
+            className="size-11"
+            slot={44}
           />
         </span>
       )}
@@ -127,7 +127,7 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
         {/* Paused reads in words and a muted color, not opacity, so its marks keep full contrast. */}
         <span
           className={cn(
-            'truncate text-[13px] leading-5',
+            'truncate text-base leading-5.5 font-medium',
             paused ? 'text-muted-foreground' : 'text-foreground'
           )}
         >
@@ -153,10 +153,10 @@ function BotResultPicture({ bot, home }: { bot: Bot; home: FolderWorkspace }): R
     sleeping: useBotAvatarBadgeSleeping(folderWorkspaceKey(home.id), status)
   }
   return (
-    <span className={cn('relative mr-2 shrink-0', (bot.paused || offline) && 'opacity-60')}>
+    <span className={cn('relative mr-2.5 shrink-0', (bot.paused || offline) && 'opacity-60')}>
       <BotAvatar
         bot={bot}
-        className="size-8 rounded-md text-sm"
+        className="size-11 rounded-lg text-lg"
         style={botAvatarBadgeCutout(badge)}
       />
       <BotAvatarStatusBadge {...badge} />

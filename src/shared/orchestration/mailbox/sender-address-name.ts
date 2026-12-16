@@ -2,6 +2,7 @@ import { agentMessageSenderName } from '../../agent-session/journal/agent-sessio
 import { parseOrcaSessionAddress } from '../../agent-session/identity/orca-session-address'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../agent-session/identity/orca-session-address-prefix'
 import { isTerminalHandle } from '../../terminal/terminal-handle-prefix'
+import { outsideSenderName } from './outside-sender-address'
 
 const SHOWN_SESSION_ID_LENGTH = 8
 const ORCA_ADDRESS = new RegExp(`^(dispatch:|run:|${ORCA_SESSION_ADDRESS_PREFIX})`)
@@ -28,7 +29,7 @@ export function senderAddressName(address: string): string | null {
   const sessionId = parseOrcaSessionAddress(own)
   const name = sessionId
     ? sessionId.slice(0, SHOWN_SESSION_ID_LENGTH)
-    : own.replace(ORCA_ADDRESS, '')
+    : (outsideSenderName(own) ?? own.replace(ORCA_ADDRESS, ''))
   return agentMessageSenderName(`${name}${suffix}`)
 }
 

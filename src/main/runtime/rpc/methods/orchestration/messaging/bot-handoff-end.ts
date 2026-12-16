@@ -21,7 +21,8 @@ export function botChatWorking(db: OrchestrationDb, sessionId: string): boolean 
 }
 
 /** An answered handoff's work ended: a successful turn on it is still the chat's newest, nothing the
- *  chat started runs, and no mail is on its way to wake it on the handoff again. The first end stands. */
+ *  chat started runs, and no mail is on its way to wake it on the handoff again. The first end
+ *  stands. Returns the handoffs closed here whose reply came well before, so it wasn't the result. */
 export async function closeEndedHandoffs(
   db: OrchestrationDb,
   botId: string,
@@ -39,7 +40,7 @@ export async function closeEndedHandoffs(
     /** Mail the ended turn itself took: its send rows may not be retired yet. */
     turnMailIds: ReadonlySet<string>
   }
-): Promise<void> {
+): Promise<string[]> {
   // Only handoffs answered and not yet closed: a later turn on the same acting turn stops here.
   const closing = requestIds.filter((id) => {
     if (db.getBotRequest(id)?.purpose !== 'handoff') {
@@ -49,7 +50,7 @@ export async function closeEndedHandoffs(
     return end?.endedAt === null && (end.outcome === 'answered' || end.outcome === 'posted')
   })
   if (closing.length === 0) {
-    return
+    return []
   }
   // Between turns, and this turn is still the newest. The last await: nothing interleaves below.
   const { results } = await reads.input({
@@ -64,10 +65,10 @@ export async function closeEndedHandoffs(
     newest.turn.state === 'running' ||
     pending.submissions.length > 0
   ) {
-    return
+    return []
   }
   if (botChatWorking(db, sessionId)) {
-    return
+    return []
   }
   const own = new Set([...turnMailIds, ...requestIds])
   // A card reserved for this chat that this turn didn't take opens a later turn on the handoff.
@@ -75,15 +76,29 @@ export async function closeEndedHandoffs(
     .prepare('SELECT message_id FROM structured_mail_sends WHERE session_id = ?')
     .all(sessionId)
   if (held.some(({ message_id }) => typeof message_id === 'string' && !own.has(message_id))) {
-    return
+    return []
   }
   const handles = chatHandles(sessionId)
   if (hasPendingFollowUpMail(db, sessionMailboxes(db, handles), [...own])) {
-    return
+    return []
   }
-  for (const id of closing) {
-    if (!db.hasOpenChildBotRequest({ fromBotId: botId, fromHandles: handles, parentId: id })) {
-      db.recordBotHandoffEnded(id)
-    }
-  }
+  return closing.filter(
+    (id) =>
+      !db.hasOpenChildBotRequest({ fromBotId: botId, fromHandles: handles, parentId: id }) &&
+      db.recordBotHandoffEnded(id) &&
+      repliedEarly(db, id)
+  )
+}
+
+/** NeXus: a last reply this long before the work ended was "I'm on it", not the result. */
+const EARLY_REPLY_MS = 60_000
+
+function repliedEarly(db: OrchestrationDb, id: string): boolean {
+  const request = db.getMessageById(id)
+  const last = db.db
+    .prepare('SELECT MAX(created_at) AS at FROM messages WHERE thread_id = ? AND reply_to = ?')
+    .get(request?.thread_id ?? id, id)
+  // SQLite's datetime('now') is UTC with no zone.
+  const at = typeof last?.at === 'string' ? Date.parse(`${last.at.replace(' ', 'T')}Z`) : Number.NaN
+  return Date.now() - at >= EARLY_REPLY_MS
 }

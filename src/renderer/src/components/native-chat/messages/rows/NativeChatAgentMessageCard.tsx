@@ -360,7 +360,7 @@ function MergedAgentMessage({
   )
 }
 
-const BOT_TILE = 'size-3.5 rounded-sm border-0 text-3xs'
+const BOT_TILE = 'size-4.5 -translate-x-px rounded border-0 text-2xs'
 
 /** The mark an agent's message row draws for its sender, on its own: a bot fold row's newest sender. */
 export function NativeChatAgentMessageMark({

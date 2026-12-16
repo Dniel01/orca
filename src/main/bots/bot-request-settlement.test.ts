@@ -296,7 +296,7 @@ const failedTurn = (id: string, kind: 'turn' | 'refused-send' = 'turn') => ({
   read: async () => null
 })
 
-it('records passive outcome on the card when a handoff turn ends without a reply, without waking the sender', async () => {
+it('tells the sender once when a handoff turn ends without a reply or a report', async () => {
   const r1 = request('first')
   const r2 = request('folded')
   const r3 = request('refused steer')
@@ -308,7 +308,8 @@ it('records passive outcome on the card when a handoff turn ends without a reply
   turn('turn-a', 'm1', 'success')
 
   await settleBotRequestTurn(runtime(), 'chat', 'turn-a', { outcome: 'success' })
-  expect(notices()).toEqual([])
+  const ended = expect.stringContaining('ended its turn without a reply')
+  expect(notices()).toEqual([ended, ended])
   expect([r1, r2, r3].map((id) => db.getBotRequestOutcome(id))).toEqual([
     'unanswered',
     'unanswered',
@@ -317,7 +318,7 @@ it('records passive outcome on the card when a handoff turn ends without a reply
 
   turn('turn-b', 'm3', 'success')
   await settleBotRequestTurn(runtime(), 'chat', 'turn-b', { outcome: 'success' })
-  expect(notices()).toEqual([])
+  expect(notices()).toEqual([ended, ended, ended])
   expect(db.getBotRequestOutcome(r3)).toBe('unanswered')
 })
 

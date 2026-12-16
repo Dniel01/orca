@@ -9,6 +9,7 @@ import {
   injectedSessionAddress,
   readInjectedAgentSessionId
 } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { outsideCallerAddress } from '../../../shared/orchestration/mailbox/outside-sender-address'
 import { sessionAddressForHost } from './session-caller-flags'
 
 // --worktree/--terminal name the command's target, possibly on another host; only the caller's cwd scopes inference.
@@ -20,7 +21,11 @@ export async function resolveOrchestrationTerminalHandle(
   cwd: string,
   client: RuntimeClient,
   flagName: 'from' | 'terminal',
-  options: { validateEnvHandle?: boolean } = {}
+  options: {
+    validateEnvHandle?: boolean
+    /** Mail commands only: an agent outside Corner has a mailbox, but no Run or worker. */
+    outsideMailbox?: boolean
+  } = {}
 ): Promise<string | undefined> {
   // CLI entry already fences caller flags using the command spec.
   const explicit = getPresentNonBlankStringFlag(flags, flagName)
@@ -50,7 +55,9 @@ export async function resolveOrchestrationTerminalHandle(
   if (hasStructuredSessionMarker()) {
     throw structuredSessionRefusal(flagName)
   }
-  return await resolveImplicitOrchestrationCaller(cwd, client, flagName)
+  // Before any guess: the one open terminal is the owner's, and nobody reads replies sent there.
+  const outside = options.outsideMailbox ? outsideCallerAddress(process.env) : undefined
+  return outside ?? (await resolveImplicitOrchestrationCaller(cwd, client, flagName))
 }
 
 // terminal.show requires a PTY; resolveIdentity also recognizes structured workers without panes.

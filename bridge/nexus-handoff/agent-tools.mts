@@ -1,7 +1,20 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { orcaCliResult } from './orca-cli-call.mts'
+import { outsideMailbox } from './outside-caller.mts'
+import { WAIT_NEXT } from './reply-tools.mts'
+import { saveJob } from './sent-jobs.mts'
 import { defaultSubject, runTool } from './tool-response.mts'
+
+/** Follows a thread this client gave work to, so its end is told by wait_for_replies. */
+async function followed(sent: unknown, sessionId: unknown, to: string, subject: string) {
+  const id = typeof sessionId === 'string' ? sessionId.replace(/^orca_session_id:/, '') : ''
+  if (!outsideMailbox() || !id || id.startsWith('term_')) {
+    return sent
+  }
+  await saveJob({ id, kind: 'agent', to, subject, sentAt: Date.now() })
+  return { ...(sent as object), next: WAIT_NEXT }
+}
 
 export function registerAgentTools(server: McpServer): void {
   server.registerTool(
@@ -36,7 +49,7 @@ export function registerAgentTools(server: McpServer): void {
     'start_work',
     {
       description:
-        'Hand a ready idea to Corner: open a new agent thread in a workspace and give it the prompt. Returns the new thread’s orca_session_id. Read it later with read_thread.',
+        'Hand a ready idea to Corner: open a new agent thread in a workspace and give it the prompt. Returns the new thread’s orca_session_id. Follow with wait_for_replies: it tells you when the agent finishes or stops.',
       inputSchema: {
         worktree: z.string().describe('Workspace selector from list_workspaces.'),
         prompt: z
@@ -67,7 +80,13 @@ export function registerAgentTools(server: McpServer): void {
         if (model) {
           args.push('--model', model)
         }
-        return orcaCliResult(args)
+        const started = (await orcaCliResult(args)) as Record<string, unknown>
+        return followed(
+          started,
+          started.orcaSessionId ?? started.orca_session_id ?? started.sessionId,
+          agent || 'cursor',
+          defaultSubject(prompt)
+        )
       })
   )
 
@@ -109,8 +128,9 @@ export function registerAgentTools(server: McpServer): void {
       }
     },
     async ({ sessionId, text, subject }) =>
-      runTool(async () =>
-        orcaCliResult([
+      runTool(async () => {
+        const about = defaultSubject(text, subject)
+        const sent = await orcaCliResult([
           'orchestration',
           'send',
           '--to',
@@ -118,11 +138,12 @@ export function registerAgentTools(server: McpServer): void {
           '--type',
           'handoff',
           '--subject',
-          defaultSubject(text, subject),
+          about,
           '--body',
           text
         ])
-      )
+        return followed(sent, sessionId, 'agent', about)
+      })
   )
 
   server.registerTool(

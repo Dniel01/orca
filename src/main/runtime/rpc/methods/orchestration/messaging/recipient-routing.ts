@@ -26,6 +26,7 @@ import {
   type LegacyAttachmentRefusal
 } from './legacy-attachment-recipient-refusal'
 import type { SendRecipientWarning } from './send-recipient-warning'
+import { isOutsideSenderAddress } from '../../../../../../shared/orchestration/mailbox/outside-sender-address'
 
 const ACTIVE_DISPATCH_STATUSES: readonly DispatchStatus[] = ['pending', 'dispatched']
 
@@ -274,6 +275,11 @@ export function resolveBareOrchestrationRecipient(params: {
         return refusal
           ? refused(params.handle, refusal)
           : { ok: true, to: handle, runId: params.senderRunId }
+      }
+
+      // Its mail waits in the database until it checks, so it needs no pane.
+      if (isOutsideSenderAddress(handle)) {
+        return { ok: true, to: handle, runId: params.senderRunId }
       }
 
       if (paneKey) {

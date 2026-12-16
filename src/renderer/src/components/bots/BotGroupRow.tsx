@@ -70,8 +70,8 @@ export function BotGroupRow({
       avatar={
         <BotGroupFaces
           faces={botGroupFaces(members, (bot) => bot.id)}
-          className="size-8"
-          slot={32}
+          className="size-11"
+          slot={44}
         />
       }
       name={group.name}

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: NeXus's outside senders sit with the upstream wording they change. */
 // What each side of a bot request reads, worked out from Orca's record of it: who sent it and for whom,
 // how to answer and where the answer appears, and what the sender does when an answer comes back.
 import { CONNECTOR_SOURCE_NAMES } from '../../shared/connectors/external-conversation-link'
@@ -13,8 +14,13 @@ import {
   savedPairedSender
 } from '../../shared/orchestration/mailbox/paired-sender-name'
 import { selfNamedSenderName } from '../../shared/orchestration/mailbox/sender-address-name'
+import { outsideSenderName } from '../../shared/orchestration/mailbox/outside-sender-address'
 import { AUTOMATION_EVENT_SOURCE_NAMES } from '../automations/automation-event-prompt'
-import { BOT_REQUEST_UNREAD_NOTE } from './bot-request-pending-view'
+import {
+  BOT_REQUEST_UNREAD_NOTE,
+  botRequestReportBack,
+  outsideSentNext
+} from './bot-request-pending-view'
 
 /** What Orca keeps beside the mail: never written from the sender's own fields. */
 export type BotRequestRecord = {
@@ -221,7 +227,13 @@ export function botRequestView(
     record.purpose === 'handoff'
       ? 'handoff: the job is yours now'
       : 'question: answer it; the job stays theirs'
-  const base = { from: sender, for: askers, ...originLine(record), kind }
+  const base = {
+    from: sender,
+    for: askers,
+    ...originLine(record),
+    kind,
+    ...botRequestReportBack(record, sender)
+  }
   const ref = questionLinked ? null : botRequestAnswerRef(record)
   if (ref) {
     return {
@@ -234,8 +246,9 @@ export function botRequestView(
   return {
     ...base,
     answer: reply('<your answer>'),
-    answerAppears:
-      questionLinked || record.purpose === 'question'
+    answerAppears: outsideSenderName(from)
+      ? `${sender}'s mailbox; ${sender} works outside Corner and sees nothing here but your replies`
+      : questionLinked || record.purpose === 'question'
         ? `${sender}'s conversation, waking it to finish the job`
         : answerStaysOnCard(record)
           ? `${sender}'s conversation, where your owner reads it`
@@ -244,10 +257,17 @@ export function botRequestView(
 }
 
 /** The sender's receipt line once the request is sent. */
-export function botRequestSentNext(record: BotRequestRecord, questionLinked = false): string {
+export function botRequestSentNext(
+  record: BotRequestRecord,
+  questionLinked = false,
+  from = ''
+): string {
   const bot = record.toBotName
   if (record.purpose === 'status') {
     return `${bot} has this as information; nothing comes back.`
+  }
+  if (outsideSenderName(from)) {
+    return outsideSentNext(bot)
   }
   if (record.group) {
     return record.purpose === 'question'
@@ -335,7 +355,7 @@ export function botRequestUnansweredText(
   }
   // A handoff it read is its job now: no reply yet isn't a refusal.
   if (why === 'ended' && record.purpose === 'handoff' && (record.group || answeredOnCard(record))) {
-    return `${bot} read your handoff and ended its turn without a reply; the job is still ${bot}'s, so don't redo it or call it dropped. ${record.group ? `The room shows ${bot}'s turn.` : `Your owner's card reads that ${bot} has it.`}`
+    return `${bot} read your handoff and ended its turn without a reply; the job is still ${bot}'s, so don't redo it or call it dropped. ${record.group ? `The room shows ${bot}'s turn.` : `Ask ${bot} where it stands before you report on it.`}`
   }
   const verb = wasRead ? 'answered' : 'read'
   const what =

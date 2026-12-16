@@ -129,7 +129,7 @@ export function useBotChatPicker(
     return {
       botId: viewed.id,
       name: viewed.name,
-      avatar: <BotAvatar bot={viewed} className="size-4 rounded-sm text-3xs" />,
+      avatar: <BotAvatar bot={viewed} className="size-5 rounded text-2xs" />,
       chats
     }
   }, [viewed, reads, tree.chats, self, hostLabel, t, intlLocale])

@@ -48,7 +48,7 @@ export function BotGroupMemberRow({
       picture={
         <BotAvatar
           bot={bot}
-          className={compact ? 'size-6 rounded-md text-xs' : 'size-7 rounded-lg text-sm'}
+          className={compact ? 'size-8 rounded-md text-sm' : 'size-9 rounded-lg text-base'}
         />
       }
       name={bot.name}

@@ -190,8 +190,8 @@ export function BotPanelHeader({
         <BotPictureButton
           bot={bot}
           picture={picture}
-          avatarClassName="size-9 rounded-[9px] text-base"
-          className="rounded-[9px]"
+          avatarClassName="size-12 rounded-lg text-xl @max-[284px]:size-9 @max-[284px]:text-base"
+          className="rounded-lg"
         >
           {/* A down server's bot shows no live state, as its sidebar row doesn't. */}
           {bot.paused || offline || working ? null : (
@@ -206,7 +206,9 @@ export function BotPanelHeader({
         </BotPictureButton>
       </fieldset>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold leading-5">{bot.name}</div>
+        <div className="truncate text-lg font-semibold leading-6 @max-[284px]:text-base">
+          {bot.name}
+        </div>
         {home ? (
           <BotNowLine
             bot={bot}

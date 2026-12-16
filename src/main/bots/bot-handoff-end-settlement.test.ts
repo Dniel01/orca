@@ -115,7 +115,7 @@ const runtime = () =>
   }) as never
 
 /** Another bot's handoff to this chat, admitted as the orchestration database admits it. */
-function request(subject: string): string {
+function request(subject: string, from = `run:${runId}`): string {
   const record: BotRequestRecord = {
     fromBotId: 'asker',
     fromBotName: 'Asker',
@@ -134,7 +134,7 @@ function request(subject: string): string {
     purpose: 'handoff',
     depth: 1,
     record: JSON.stringify(record),
-    message: { from: `run:${runId}`, to: MAILBOX, subject, type: 'handoff', runId }
+    message: { from, to: MAILBOX, subject, type: 'handoff', runId }
   })
   if (admitted.kind !== 'sent') {
     throw new Error(`not admitted: ${admitted.kind}`)
@@ -517,4 +517,57 @@ it("finds the chat's reserved cards through its session index", () => {
   expect(plan).toEqual([
     'SEARCH structured_mail_sends USING INDEX idx_structured_mail_sends_session (session_id=?)'
   ])
+})
+
+/** The bot's reply to `id`, sent `secondsAgo`. */
+function replied(id: string, secondsAgo: number): void {
+  const reply = db.insertMessage({
+    from: MAILBOX,
+    to: GROK,
+    subject: 'Re',
+    body: 'On it',
+    threadId: id,
+    replyTo: id
+  })
+  db.db
+    .prepare("UPDATE messages SET created_at = datetime('now', ?) WHERE id = ?")
+    .run(`-${secondsAgo} seconds`, reply.id)
+  db.recordBotAnswer(id)
+}
+
+const GROK = 'outside:grok'
+const toldGrok = (): string[] =>
+  db.getAllMessagesForHandle(GROK).flatMap(({ body }) => (body === 'On it' ? [] : [String(body)]))
+
+it('tells an outside sender how the work ended when the only reply came long before', async () => {
+  const accepted = request('build it', GROK)
+  replied(accepted, 600)
+  ranTurn('turn-a', [accepted])
+  await settleBotRequestTurn(runtime(), 'chat', 'turn-a', SUCCESS)
+  expect(toldGrok()).toEqual([expect.stringContaining('finished its turn on your handoff')])
+
+  const answered = request('check it', GROK)
+  replied(answered, 1)
+  ranTurn('turn-b', [answered])
+  await settleBotRequestTurn(runtime(), 'chat', 'turn-b', SUCCESS)
+  expect(endedAt(answered)).toEqual(expect.any(String))
+  expect(toldGrok()).toHaveLength(1)
+})
+
+it('tells the sender once when the work fails after a reply, and leaves it open', async () => {
+  const h = request('build it', GROK)
+  replied(h, 600)
+  ranTurn('turn-a', [h])
+  const failure = {
+    sessionId: 'chat',
+    agent: 'codex',
+    kind: 'turn',
+    id: agentJournalItemKey(turnOf('turn-a')),
+    outcome: 'failure',
+    read: async () => null
+  } as const
+  await settleBotRequestFailure(runtime(), failure)
+  await settleBotRequestFailure(runtime(), failure)
+  expect(toldGrok()).toEqual([expect.stringContaining('stopped with an error')])
+  expect(endedAt(h)).toBeNull()
 })

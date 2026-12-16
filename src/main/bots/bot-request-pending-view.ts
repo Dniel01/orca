@@ -56,3 +56,20 @@ export function botRequestHeldText(
   const bot = record.toBotName
   return `${bot}'s chat is waiting for its owner to approve or answer something, so ${bot} hasn't finished ${namedRequest(record, request)} yet. ${bot} continues once they respond there, and Orca tells you if it ends without answering, so don't redo it. If it can't wait, decide without it and tell ${bot} so it doesn't also do it.`
 }
+
+/** NeXus: nothing can wake an agent outside Corner, so it is told to wait for its mail. */
+export function outsideSentNext(bot: string): string {
+  return `${bot} has it in its mail and replies to you when it finishes, stops or needs something. You work outside Corner, so nothing wakes you here: wait for the reply with the connector's wait_for_replies, or run \`orca orchestration check --wait\` in the background. Don't call the job done or drop it until that reply arrives. ${BOT_REQUEST_UNREAD_NOTE}`
+}
+
+/** NeXus: told with a handoff, so whoever sent it always learns how it went. */
+export function botRequestReportBack(
+  record: Pick<BotRequestRecord, 'purpose' | 'group'>,
+  sender: string
+): { reportBack?: string } {
+  return record.purpose === 'handoff' && !record.group
+    ? {
+        reportBack: `${sender} waits to hear from you. Reply as soon as the job is done, and also if you stop, hit a problem or need something. If you reply early to accept it, reply again with the result.`
+      }
+    : {}
+}

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: NeXus's notice after an early reply shares this file's one delivery route. */
 /** Telling a bot request's sender how it ended: the outcome and its notice commit together, by the
  *  route the request came on, and only to a sender Orca can verify. */
 
@@ -5,9 +6,11 @@ import type { MessageRow } from '../../../../orchestration/db/orchestration-reco
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import type { BotRequestOutcome } from '../../../../orchestration/db/bot-requests/bot-request-outcomes'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
-import { botRequestReportText } from '../../../../../bots/bot-request-report-text'
 import {
-  answeredOnCard,
+  botRequestFailedAfterReplyText,
+  botRequestReportText
+} from '../../../../../bots/bot-request-report-text'
+import {
   botRequestUnansweredText,
   type BotRequestRecord
 } from '../../../../../bots/bot-request-view'
@@ -81,12 +84,8 @@ export function tellSender(
       // The outcome and its notice commit together, so a crash can't record one without the other.
       claim: () => db.recordBotRequestOutcome(request.id, outcome),
       ends: true,
-      // A local handoff the recipient read and ended its turn on is still its job; record the outcome
-      // passively on the sender's card/room instead of waking the sender with mail.
-      passiveLocally:
-        why === 'ended' &&
-        record.purpose === 'handoff' &&
-        (Boolean(record.group) || answeredOnCard(record))
+      // A room shows the turn itself. NeXus: any other sender is woken, so no handoff ends in silence.
+      passiveLocally: why === 'ended' && record.purpose === 'handoff' && Boolean(record.group)
     }) !== 'unverified'
   )
 }
@@ -111,6 +110,29 @@ export function tellSenderReport(
       ends: true
     }) !== 'unverified'
   )
+}
+
+/** NeXus: tells the sender of a handoff that was already replied to how its work then went. The
+ *  caller recorded its end, so this is said once. A room shows it on the bot's own turn. */
+export function tellSenderAfterReply(
+  runtime: OrcaRuntimeService,
+  db: OrchestrationDb,
+  request: MessageRow,
+  end: { report: string } | { failure: string }
+): void {
+  const record = botRequestRecord(db, request.id)
+  if (!record || record.group) {
+    return
+  }
+  deliverNotice(runtime, db, request, {
+    body:
+      'report' in end
+        ? botRequestReportText(record, end.report)
+        : botRequestFailedAfterReplyText(record, end.failure),
+    settled: () => {},
+    claim: () => true,
+    ends: true
+  })
 }
 
 /** Tells a request's sender, once, that its request is still open but its chat's agent never
@@ -144,7 +166,7 @@ export function tellSenderHeld(
   db: OrchestrationDb,
   request: MessageRow
 ): 'told' | 'skipped' | 'unverified' | null {
-  const record = openRecord(db, request.id)
+  const record = openRecord(db, request.id) ?? acceptedHandoff(db, request.id)
   if (!record) {
     return null
   }
@@ -163,6 +185,18 @@ function openRecord(db: OrchestrationDb, messageId: string): BotRequestRecord | 
     !record.group &&
     (record.purpose === 'question' || record.purpose === 'handoff') &&
     db.getBotRequestOutcome(messageId) === null
+    ? record
+    : null
+}
+
+/** NeXus: a handoff replied to whose work hasn't ended: its sender still waits for the result. */
+function acceptedHandoff(db: OrchestrationDb, messageId: string): BotRequestRecord | null {
+  const record = botRequestRecord(db, messageId)
+  const end = db.getBotRequestOutcomeEnd(messageId)
+  return record?.purpose === 'handoff' &&
+    !record.group &&
+    end?.outcome === 'answered' &&
+    !end.endedAt
     ? record
     : null
 }

@@ -30,7 +30,7 @@ export function claimBotRequestPendingNotice(
   )
 }
 
-/** Claims the notice for a request its chat holds while it has no outcome. */
+/** Claims the notice for a request its chat holds while it has no outcome, or was only replied to. */
 export function claimBotRequestHeldNotice(
   db: Pick<OrchestrationDb, 'db'>,
   messageId: string
@@ -39,7 +39,11 @@ export function claimBotRequestHeldNotice(
     db.db
       .prepare(
         `INSERT OR IGNORE INTO bot_request_pending_notices (message_id)
-         SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM bot_request_outcomes o WHERE o.message_id = ?1)`
+         SELECT ?1 WHERE NOT EXISTS (
+           SELECT 1 FROM bot_request_outcomes o JOIN bot_requests r ON r.message_id = o.message_id
+           WHERE o.message_id = ?1
+             AND NOT (r.purpose = 'handoff' AND o.outcome = 'answered' AND o.ended_at IS NULL)
+         )`
       )
       .run(messageId).changes > 0
   )

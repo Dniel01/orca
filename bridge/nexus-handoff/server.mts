@@ -7,7 +7,9 @@ import { registerAutomationTools } from './automation-tools.mts'
 import { registerBotGroupTools } from './bot-group-tools.mts'
 import { registerBotTools } from './bot-tools.mts'
 import { registerProjectArtifactTools } from './project-artifact-tools.mts'
+import { nameOutsideCaller } from './outside-caller.mts'
 import { registerRawCliTool } from './raw-cli-tool.mts'
+import { registerReplyTools } from './reply-tools.mts'
 import { registerStatusTool } from './status-tool.mts'
 import { registerWorkspaceTools } from './workspace-tools.mts'
 
@@ -22,7 +24,8 @@ const INSTRUCTIONS = [
   'Project artifacts: project_artifacts (the tree: spec, decision, ticket with status, group, review, mockup, file; tags; open notes), create_artifact, mockup_notes (owner and client notes pinned on a mockup).',
   'Clients: share_mockup_with_client emails personal links where clients only comment; bring_client_notes brings their notes back. Only when the owner asks; plan the changes with the owner before applying them.',
   'Pieces in chat: agents show one piece of a mockup for approval in their reply with a line `::orca-mockup{file=".artefactos/<name>/index.html" select="<css selector>" title="…"}`; it renders the real mockup, never a copy.',
-  'Teams: Dev.sr directs every bot; team leads sit under it and pass work to their members. Send work to Dev.sr or a lead, not straight to a member, unless the owner says so. Bots report back when a request ends. Reaching another project needs the owner’s OK.',
+  'Follow every job to its end: whoever you give work to (message_bot, start_work, message_agent) reports back to you when it finishes, stops, fails or needs something. Call wait_for_replies right after sending, and again while it comes back empty. If one says it is stuck, help it or tell the owner what it needs. Never leave a job without reading its reply.',
+  'Teams: Arquitecto directs every bot; team leads sit under it and pass work to their members. Send work to Arquitecto or a lead, not straight to a member, unless the owner says so. Bots report back when a request ends. Reaching another project needs the owner’s OK.',
   'Escape hatch: orca_cli for any other `orca` subcommand.',
   'Typical handoff: create_project (or list_projects) → create_workspace or open_workspace → start_work with the idea, OR message_bot to a bot like Builder with message_bot.',
   'Example: create_project {name: my-app} then message_bot {bot: Builder, text: "Start from this spec…"} — Orca runs the agents; Grok plans.',
@@ -40,7 +43,10 @@ registerAppViewTools(server)
 registerAutomationTools(server)
 registerArtifactTools(server)
 registerProjectArtifactTools(server)
+registerReplyTools(server)
 registerRawCliTool(server)
+
+server.server.oninitialized = () => nameOutsideCaller(server.server.getClientVersion()?.name)
 
 const transport = new StdioServerTransport()
 await server.connect(transport)

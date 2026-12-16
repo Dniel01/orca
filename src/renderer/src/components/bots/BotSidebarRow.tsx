@@ -64,11 +64,10 @@ export type BotSidebarRowProps = {
   menuFooter: React.ReactNode
 }
 
-/** Every Bots row's frame, so a row of any kind lines up with the rest. A two-line workspace card's
- *  padding, so bots sit as tight as Projects' rows. */
+/** Every Bots row's frame, so a row of any kind lines up with the rest. */
 export const BOT_SIDEBAR_ROW_CLASS_NAME = cn(
   WORKTREE_CARD_SURFACE_CLASS_NAME,
-  'flex items-center pt-1.25 pb-1.25 pl-1.25'
+  'flex items-center py-1.5 pl-1.5'
 )
 
 /** A Bots row's picture, with a mark on its corner that takes no room of its own. */
@@ -84,7 +83,7 @@ export function BotSidebarRowPicture({
   mark: React.ReactNode
 }): React.JSX.Element {
   return (
-    <span className="relative mr-2 shrink-0">
+    <span className="relative mr-2.5 shrink-0">
       <span className={cn('flex', pictureClassName)} style={pictureStyle}>
         {picture}
       </span>
@@ -192,7 +191,7 @@ export function BotSidebarRow({
                   {eyebrow ? (
                     <span
                       data-bot-area=""
-                      className="truncate text-3xs leading-3.5 font-medium tracking-wide text-muted-foreground uppercase"
+                      className="truncate text-2xs leading-3.5 font-medium tracking-wide text-muted-foreground uppercase"
                     >
                       {eyebrow}
                     </span>
@@ -202,7 +201,7 @@ export function BotSidebarRow({
                       displayName={name}
                       showUnreadEmphasis={isUnread}
                       dimReadTitle
-                      className="text-sm leading-5"
+                      className="text-base leading-5.5"
                       editingClassName="flex-1"
                       onEditingChange={(editing) => {
                         setRenaming(editing)
@@ -223,10 +222,10 @@ export function BotSidebarRow({
                     {nameMark}
                     <WorktreeCardNotificationsMutedBadge worktreeId={workspaceId} />
                     {pinned ? (
-                      <Pin className="size-3 shrink-0 text-primary" aria-hidden="true" />
+                      <Pin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                     ) : null}
                     {age ? (
-                      <span className="ml-auto shrink-0 text-3xs leading-none text-muted-foreground tabular-nums">
+                      <span className="ml-auto shrink-0 text-2xs leading-none text-muted-foreground tabular-nums">
                         {age}
                       </span>
                     ) : null}

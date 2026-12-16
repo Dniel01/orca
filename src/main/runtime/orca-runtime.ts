@@ -57,6 +57,7 @@ import { HEADLESS_RUNTIME_WINDOW_ID } from '../../shared/remote-runtime/session-
 import { getHostDisplayLabelOverrides } from '../../shared/execution-host/host-setting-overrides'
 import type { OrchestrationDb } from './orchestration/db/orchestration-db'
 import {
+  heldHandoffWatch,
   notifyAgentQuestionLazy,
   startRestoredWorkerMailLazy
 } from './orchestration/restored-worker-mail-startup'
@@ -296,8 +297,10 @@ class OrcaRuntimeService extends OrcaRuntimeWithClosedTabReopen {
     const isCurrent = () => this._orchestrationDb === db
     startRestoredWorkerMailLazy(this, db, isCurrent)
     botGroups.startBotGroupsSoon(this, isCurrent)
-    this.startQuestionReconciler(db, (taker, ids, chat) =>
-      notifyAgentQuestionLazy(this, taker, ids, chat)
+    this.startQuestionReconciler(
+      db,
+      (taker, ids, chat) => notifyAgentQuestionLazy(this, taker, ids, chat),
+      heldHandoffWatch(this)
     )
   }
 

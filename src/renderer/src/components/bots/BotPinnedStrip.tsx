@@ -38,19 +38,19 @@ export function BotPinnedStrip({
               <button
                 type="button"
                 data-bot-pinned=""
-                className="flex w-14 flex-col items-center gap-1 rounded-md px-0.5 py-1 hover:bg-accent/60"
+                className="flex w-17 flex-col items-center gap-1 rounded-md px-0.5 py-1 hover:bg-accent/60"
                 onClick={() => openBotFromSidebar(entry.bot, onOpen)}
               >
                 <BotAvatar
                   bot={entry.bot}
                   className={cn(
-                    'size-10 rounded-lg text-sm ring-1 ring-primary/40',
+                    'size-12 rounded-lg text-lg ring-1 ring-primary/40',
                     active && 'ring-2 ring-primary'
                   )}
                 />
                 <span
                   className={cn(
-                    'line-clamp-2 w-full text-center text-2xs leading-tight',
+                    'line-clamp-2 w-full text-center text-xs leading-tight',
                     active ? 'text-foreground' : 'text-muted-foreground'
                   )}
                 >

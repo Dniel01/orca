@@ -161,10 +161,10 @@ function BotFolderMember({
       <ContextMenuTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-accent/60"
+          className="flex items-center gap-2 rounded-md px-2 py-1 text-left text-sm font-medium hover:bg-accent/60"
           onClick={() => openBotFromSidebar(bot, onOpen)}
         >
-          <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
+          <BotAvatar bot={bot} className="size-8 rounded-md text-sm" />
           <span className="min-w-0 truncate">{bot.name}</span>
           {bot.teamLead ? (
             <Crown

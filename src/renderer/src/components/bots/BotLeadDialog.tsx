@@ -87,7 +87,7 @@ function BotLeadDialog({ bot, onClose }: { bot: Bot; onClose: () => void }): Rea
       <DialogContent className="max-w-sm sm:max-w-sm" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle className="flex min-w-0 items-center gap-2.5 pr-6">
-            <BotAvatar bot={bot} className="size-8 shrink-0 rounded-md text-sm" />
+            <BotAvatar bot={bot} className="size-11 shrink-0 rounded-lg text-lg" />
             <span className="min-w-0 truncate">
               {editing
                 ? t('bots.leads.editTitle', '{{name}}, lead', { name: bot.name })
@@ -139,7 +139,7 @@ function BotLeadDialog({ bot, onClose }: { bot: Bot; onClose: () => void }): Rea
                   aria-checked={on}
                   disabled={saving}
                   onClick={() => toggle(entry.id)}
-                  picture={<BotAvatar bot={entry} className="size-6 rounded-md text-xs" />}
+                  picture={<BotAvatar bot={entry} className="size-8 rounded-md text-sm" />}
                   name={entry.name}
                   detail={
                     other ? t('bots.leads.withOther', 'Now with {{name}}', { name: other }) : null

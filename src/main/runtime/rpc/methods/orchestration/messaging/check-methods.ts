@@ -24,6 +24,7 @@ import {
   sessionCallerOf
 } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import { orchestrationCallerIdentity } from '../runs/run-scope'
+import { isOutsideSenderAddress } from '../../../../../../shared/orchestration/mailbox/outside-sender-address'
 import { resolveWorkerReporterIdentity } from '../../../../orchestration/workers/reports/reminted-worker-reporter'
 import {
   callerHoldsDispatchPane,
@@ -236,7 +237,7 @@ export const ORCHESTRATION_CHECK_METHODS = [
           throw dispatchFenced()
         }
         // Without a live pane or Dispatch, an empty consuming inbox would disguise a stale caller as still waiting.
-        if (!hasRunBindingKey(caller) && consumingCheck) {
+        if (!hasRunBindingKey(caller) && consumingCheck && !isOutsideSenderAddress(handle)) {
           throw new OrchestrationError(
             'stable_pane_required',
             `Terminal ${handle} has no live pane and no active Dispatch, so a consuming check here can never receive mail. Run check from the agent's own live terminal.`,

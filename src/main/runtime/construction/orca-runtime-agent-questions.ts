@@ -27,12 +27,14 @@ export abstract class OrcaRuntimeWithAgentQuestions extends OrcaRuntimeSidebarBa
 
   protected startQuestionReconciler(
     db: OrchestrationDb,
-    notices: QuestionReconcilerInstall['notices']
+    notices: QuestionReconcilerInstall['notices'],
+    chatPaused?: QuestionReconcilerInstall['chatPaused']
   ): void {
     this.stopQuestionReconciler?.()
     const installed = installQuestionReconciler(db, {
       reads: this.questionPartyReads(),
       notices,
+      chatPaused,
       sessionParty: (sessionId) => mailTakerKey(sessionMailTaker(sessionId)),
       terminalOfPty: (ptyId) => this.getOrchestrationMailboxTerminal(ptyId)?.handle ?? null,
       terminalOfPane: (paneKey) => this.getTerminalHandleForPaneKey(paneKey),

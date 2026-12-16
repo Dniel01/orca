@@ -41,8 +41,8 @@ import { BotPanelHostLine } from './BotPanelHostLine'
 import { BotRowLineText, useBotRowLine } from './BotRowActivityLine'
 import { useBotGroupDelete } from './use-bot-group-delete'
 
-/** The header's picture slot, a bot header's `size-9`. */
-const PICTURE = 36
+/** The header's picture slot, a bot header's `size-12`. */
+const PICTURE = 48
 /** Members the menu lists before it scrolls. */
 const MENU_ROWS = 6
 /** Names the picture's label lists before "and N more". */
@@ -54,9 +54,9 @@ function MemberRow({ bot }: { bot: Bot }): React.JSX.Element {
   )
   return (
     <DropdownMenuItem onSelect={() => void openBotHomeTab(bot)}>
-      <BotAvatar bot={bot} className="size-7 shrink-0 rounded-full text-sm" />
+      <BotAvatar bot={bot} className="size-9 shrink-0 rounded-full text-base" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] leading-5">{bot.name}</span>
+        <span className="block truncate text-sm leading-5">{bot.name}</span>
         <span className="block truncate text-xs leading-4 text-muted-foreground">
           {home ? <MemberLine bot={bot} home={home} /> : null}
         </span>
@@ -179,7 +179,7 @@ export function BotGroupPanelHeader({
       </>
     )
   const groupName = (
-    <span className="block truncate text-sm font-semibold leading-5">{group.name}</span>
+    <span className="block truncate text-lg font-semibold leading-6">{group.name}</span>
   )
   const chatsLabel = t('bots.chats.title', 'Chats')
   const fullLine =
@@ -199,15 +199,15 @@ export function BotGroupPanelHeader({
               <button
                 type="button"
                 aria-label={membersLabel}
-                className="relative size-9 shrink-0 rounded-[9px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:ring-1 data-[state=open]:ring-ring"
+                className="relative size-12 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:ring-1 data-[state=open]:ring-ring"
               >
                 {members.length > 0 ? (
                   <BotGroupFaces
                     faces={botGroupFaces(members, (bot) => bot.id, PICTURE / BOT_GROUP_FACE_SLOT)}
-                    className="size-9"
+                    className="size-12"
                   />
                 ) : (
-                  <span className="flex size-9 items-center justify-center rounded-full border border-dashed border-input text-muted-foreground">
+                  <span className="flex size-12 items-center justify-center rounded-full border border-dashed border-input text-muted-foreground">
                     <Users className="size-4" />
                   </span>
                 )}
@@ -240,7 +240,7 @@ export function BotGroupPanelHeader({
                 variant="ghost"
                 size="inline"
                 aria-label={`${group.name} · ${chatsLabel}`}
-                className="flex h-5 max-w-full"
+                className="flex h-6 max-w-full"
               >
                 {groupName}
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />

@@ -21,6 +21,9 @@ import {
   resolveBot,
   resolveBotId
 } from './orca-owner-connection.mts'
+import { outsideMailbox } from './outside-caller.mts'
+import { WAIT_NEXT } from './reply-tools.mts'
+import { saveJob } from './sent-jobs.mts'
 import { defaultSubject, runTool } from './tool-response.mts'
 
 export function registerBotTools(server: McpServer): void {
@@ -71,7 +74,7 @@ export function registerBotTools(server: McpServer): void {
     'message_bot',
     {
       description:
-        'Send mail to a bot (`orchestration send --to bot:<name>`). kind defaults to handoff; chat optional.',
+        'Send mail to a bot (`orchestration send --to bot:<name>`). kind defaults to handoff; chat optional. The bot replies to you when it finishes, stops or needs something: follow with wait_for_replies.',
       inputSchema: {
         bot: z.string().min(1),
         text: z.string().min(1),
@@ -100,7 +103,19 @@ export function registerBotTools(server: McpServer): void {
         if (chat) {
           args.push('--chat', chat)
         }
-        return orcaCliResult(args)
+        const sent = (await orcaCliResult(args)) as { messageId?: string; id?: string }
+        const id = sent.messageId ?? sent.id
+        if (!outsideMailbox() || kind === 'status' || !id) {
+          return sent
+        }
+        await saveJob({
+          id,
+          kind: 'bot',
+          to: bot,
+          subject: defaultSubject(text, subject),
+          sentAt: Date.now()
+        })
+        return { ...sent, next: WAIT_NEXT }
       })
   )
 

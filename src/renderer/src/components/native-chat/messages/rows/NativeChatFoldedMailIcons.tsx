@@ -12,7 +12,7 @@ const STACK_SIZE = 18
 const STACK_STEP = 13
 const STACK_GAP = 1.5
 const SPACING_PX = 4
-const BOT_STACK_TILE = 'size-[18px] rounded-full border-0 text-3xs'
+const BOT_STACK_TILE = 'size-[22px] rounded-full border-0 text-3xs'
 
 export type FoldedIconStackItem = {
   key: string

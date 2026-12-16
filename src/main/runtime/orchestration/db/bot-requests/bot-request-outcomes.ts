@@ -83,14 +83,17 @@ export function getBotRequestOutcomeEnd(
   return row ? { outcome: row.outcome, endedAt: row.ended_at } : null
 }
 
-/** An answered handoff's work ended: its turn ended with nothing running for it. The first end stands. */
-export function recordBotHandoffEnded(this: OrchestrationDb, messageId: string): void {
-  this.db
-    .prepare(
-      `UPDATE bot_request_outcomes SET ended_at = datetime('now')
-       WHERE message_id = ? AND ended_at IS NULL AND outcome IN ('answered', 'posted')`
-    )
-    .run(messageId)
+/** An answered handoff's work ended: its turn ended with nothing running for it. The first end
+ *  stands; true when this one was recorded. */
+export function recordBotHandoffEnded(this: OrchestrationDb, messageId: string): boolean {
+  return (
+    this.db
+      .prepare(
+        `UPDATE bot_request_outcomes SET ended_at = datetime('now')
+         WHERE message_id = ? AND ended_at IS NULL AND outcome IN ('answered', 'posted')`
+      )
+      .run(messageId).changes > 0
+  )
 }
 
 /** Requests to a bot that no one has read yet and that have no outcome, with their mail. */
