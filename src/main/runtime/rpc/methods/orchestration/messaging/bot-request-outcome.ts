@@ -36,7 +36,7 @@ import { failureNamingHostCap } from './turn-host-cap-refusal'
 import { chatHandles, sessionMailboxes } from './bot-status-waiting-ask'
 import { hasDeliverableFollowUpMail } from '../../../../orchestration/mailbox/questions/question-reconcile'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
-import { botChatWorking, closeEndedHandoffs } from './bot-handoff-end'
+import { botChatWorking, closeEndedHandoffs, pulledHandoffs } from './bot-handoff-end'
 
 export {
   botAnswerOf,
@@ -181,7 +181,7 @@ async function settleBotRequests(
   const wokenParentIds = new Set<string>()
   const turnMailIds = new Set<string>()
   const reads = await (await requireStructuredHost(runtime)).journalReads(sessionId)
-  const requestIds = await botRequestsTurnAnswered(
+  const attributed = await botRequestsTurnAnswered(
     reads,
     turnId,
     (messageId) => db.getBotRequest(messageId) !== undefined,
@@ -208,6 +208,8 @@ async function settleBotRequests(
       }
     }
   )
+  const pulled = refusedSend ? [] : pulledHandoffs(db, bot.id, sessionId)
+  const requestIds = [...new Set([...attributed, ...pulled])]
   // Before the open-only return: a later turn on an already answered handoff may end its work.
   // A turn waiting on its person, or with no success verdict, hasn't finished the work.
   if (ended?.outcome === 'success' && ended.awaitingUser !== true) {

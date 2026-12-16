@@ -20,6 +20,27 @@ export function botChatWorking(db: OrchestrationDb, sessionId: string): boolean 
   return db.db.prepare(ACTIVE_DISPATCH_SQL).get(sessionId, root) !== undefined
 }
 
+const PULLED_SINCE = new Date().toISOString().slice(0, 19).replace('T', ' ')
+
+/** NeXus: open handoffs this chat read by checking its mail inside a turn that other mail opened. No
+ *  turn was ever handed them, so attribution misses them and their sender would hear nothing.
+ *  Only ones sent since Orca started: an older one's turn is long over. */
+export function pulledHandoffs(db: OrchestrationDb, botId: string, sessionId: string): string[] {
+  const mailboxes = sessionMailboxes(db, chatHandles(sessionId))
+  return db.db
+    .prepare(
+      `SELECT r.message_id AS id FROM bot_requests r INDEXED BY idx_bot_requests_to_bot
+       JOIN messages m ON m.id = r.message_id
+       LEFT JOIN bot_request_outcomes o ON o.message_id = r.message_id
+       WHERE r.to_bot_id = ? AND r.purpose = 'handoff' AND r.created_at >= ?
+         AND m.read = 1 AND m.delivered_at IS NULL
+         AND m.to_handle IN (${mailboxes.map(() => '?').join(', ')})
+         AND (o.message_id IS NULL OR (o.outcome = 'answered' AND o.ended_at IS NULL))`
+    )
+    .all(botId, PULLED_SINCE, ...mailboxes)
+    .flatMap(({ id }) => (typeof id === 'string' ? [id] : []))
+}
+
 /** An answered handoff's work ended: a successful turn on it is still the chat's newest, nothing the
  *  chat started runs, and no mail is on its way to wake it on the handoff again. The first end
  *  stands. Returns the handoffs closed here whose reply came well before, so it wasn't the result. */

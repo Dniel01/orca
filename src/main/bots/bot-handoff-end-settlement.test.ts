@@ -584,6 +584,23 @@ it("sends the sender the bot's closing words when it ends without a reply", asyn
   expect(toldGrok()).toEqual([expect.stringContaining('The page is live.')])
 })
 
+it('answers the sender of a handoff the bot read by checking its mail in another turn', async () => {
+  const first = request('build it', GROK)
+  const second = request('and this', GROK)
+  send('send-turn-a', [first], 'turn-a')
+  turn('turn-a', 'send-turn-a', 'running')
+  db.markAsRead([second], { kind: 'session', sessionId: 'chat' })
+  said('turn-a', 'Both are done.')
+  turn('turn-a', 'send-turn-a', 'success')
+  await settleBotRequestTurn(runtime(), 'chat', 'turn-a', SUCCESS)
+  const done = expect.stringContaining('Both are done.')
+  expect(toldGrok()).toEqual([done, done])
+
+  ranTurn('turn-b', [report('late')])
+  await settleBotRequestTurn(runtime(), 'chat', 'turn-b', SUCCESS)
+  expect(toldGrok()).toHaveLength(2)
+})
+
 it('tells the sender once when the work fails after a reply, and leaves it open', async () => {
   const h = request('build it', GROK)
   replied(h, 600)
