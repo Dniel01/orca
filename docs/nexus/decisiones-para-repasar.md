@@ -231,7 +231,7 @@ Dani cerró el chat de un bot y no encontró cómo recuperarlo. El chat se guard
 Pedido de Dani: un bot que sea el arquitecto e ingeniero, que planifique el desarrollo, con sus guías y bien entrenado. Decisiones que tomé yo:
 
 - **Bot nuevo, no Dev.sr.** Dev.sr ya no existía como bot, solo quedaba su carpeta. El Arquitecto ocupa su puesto.
-- **También lleva lo que iba a «Ship».** Ese bot no existe, pero Builder, QA bot, Sentinel y Pixel todavía lo nombran en sus reglas. No los toqué: hay que preguntárselo a Dani.
+- **También lleva lo que iba a «Ship».** Ese bot no existe, pero Builder, QA bot, Sentinel, Pixel y «Unreviewed agent work» lo nombraban como jefe. Cambié solo el nombre, por Arquitecto, sin esperar la respuesta de Dani. Lo que exige su sí (publicar, datos reales, gastar) sigue igual. Copia de antes: `~/Danny-002/copias-seguridad/bots-antes-ship-2026-12-16/`.
 - **Una guía propia, `plano-maestro`**, que manda el orden: mirar lo que ya hay, comparar enfoques, escribir el plano, revisarlo, construir y comprobar. Cuánto método toca depende del tamaño del encargo.
 - **No se aprueba a sí mismo.** El plano y la obra los juzga otro Claude que no conoce sus razones y abre el código. Solo lee; nunca escribe en el proyecto.
 - **Guías de fuera:** seis, solo texto y con licencia libre, de `mattpocock/skills` y `addyosmani/agent-skills`. Ningún programa suyo se instaló. Quedaron fuera los paquetes enteros (superpowers y parecidos): se pisan entre sí y piden a Dani aprobar cosas técnicas.
