@@ -224,3 +224,4 @@ Dani cerró el chat de un bot y no encontró cómo recuperarlo. El chat se guard
 - **Un clic y se abre.** Antes, al pulsar un chat cerrado en el panel «Chats» salía una ventana de historial donde había que buscarlo otra vez. Ahora se abre ese chat, en los dos sitios.
 - **Borrar sigue aparte:** solo con clic derecho → «Eliminar chat».
 - **Pendiente:** la app del iPhone no tiene todavía esta línea.
+- **«Pasar a otro agente» ya no lleva un globo** (16 dic): su botón, arriba a la derecha del chat, se confundía con la pestaña «Chats» que queda justo encima. Ahora son dos flechas.
