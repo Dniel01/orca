@@ -241,3 +241,18 @@ Pedido de Dani: un bot que sea el arquitecto e ingeniero, que planifique el desa
 - **Ojo con esa nota:** el revisor se ajustó después de verlo suspender. El cambio quita exigencia a los riesgos raros, no a los que pasan en uso normal. Falta verlo aprobar una obra grande.
 - **Coste:** cada plano gasta varias revisiones de Claude.
 - Pruebas en `~/Danny-002/Dev/pruebas-ingenieria/`.
+
+## Los bots siempre le contestan al remitente (16 dic 2026)
+
+Dani avisó de que Grok mandaba un trabajo, el bot terminaba y nadie se enteraba. La causa: Grok no decía quién era, así que Corner guardaba las respuestas en una terminal abierta de Dani que nadie lee. Decisiones que tomé yo:
+
+- **Cada uno tiene su buzón.** Grok tiene el suyo y cada conversación de Claude el suyo. Las respuestas ya no caen en la terminal de Dani.
+- **El aviso no depende de que el bot se acuerde.** Corner se lo recuerda al darle el trabajo y, si el bot no avisa, avisa Corner: al terminar, al fallar, al no poder arrancar o al quedarse esperando un permiso. Si el bot solo dijo «voy», se avisa otra vez al acabar.
+- **Grok y Claude tienen que quedarse esperando.** El conector trae la herramienta `wait_for_replies` y las instrucciones de no dar un trabajo por hecho sin leer la respuesta.
+- **Despertar a Grok cuando ya se fue** solo se puede con una rutina «Webhook» que Dani crea en Grok Bot. Está preparado y apagado hasta entonces. El aviso dice qué bot contestó, nunca el contenido. Cada aviso gasta cuota de Grok.
+- **Sin probar con Grok de verdad** hasta que esta versión esté instalada.
+
+## Los bots, más grandes (16 dic 2026)
+
+- En la lista, la cara pasa de 32 a 44 puntos y el nombre de 14 a 16. En la cabecera del bot, 48 y 18. También crecen los fijados, el buscador, los jefes, los grupos, las pestañas y los mensajes del chat.
+- En paneles muy estrechos la cara baja a 36, para que el nombre se lea.
