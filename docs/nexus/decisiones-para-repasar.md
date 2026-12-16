@@ -250,6 +250,7 @@ Dani avisó de que Grok mandaba un trabajo, el bot terminaba y nadie se enteraba
 - **El aviso no depende de que el bot se acuerde.** Corner se lo recuerda al darle el trabajo y, si el bot no avisa, avisa Corner: al terminar, al fallar, al no poder arrancar o al quedarse esperando un permiso. Si el bot solo dijo «voy», se avisa otra vez al acabar.
 - **Grok y Claude tienen que quedarse esperando.** El conector trae la herramienta `wait_for_replies` y las instrucciones de no dar un trabajo por hecho sin leer la respuesta.
 - **Despertar a Grok cuando ya se fue** solo se puede con una rutina «Webhook» que Dani crea en Grok Bot. Está preparado y apagado hasta entonces. El aviso dice qué bot contestó, nunca el contenido. Cada aviso gasta cuota de Grok.
+- **Dos huecos que salieron al probar, cerrados.** El aviso final llegaba sin decir qué hizo el bot, y si el bot recogía dos trabajos a la vez podía quedarse sin aviso uno de ellos.
 - **Sin probar con Grok de verdad** hasta que esta versión esté instalada.
 
 ## Los bots, más grandes (16 dic 2026)
