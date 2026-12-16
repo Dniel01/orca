@@ -225,3 +225,19 @@ Dani cerró el chat de un bot y no encontró cómo recuperarlo. El chat se guard
 - **Borrar sigue aparte:** solo con clic derecho → «Eliminar chat».
 - **Pendiente:** la app del iPhone no tiene todavía esta línea.
 - **«Pasar a otro agente» ya no lleva un globo** (16 dic): su botón, arriba a la derecha del chat, se confundía con la pestaña «Chats» que queda justo encima. Ahora son dos flechas.
+
+## El bot Arquitecto (16 dic 2026)
+
+Pedido de Dani: un bot que sea el arquitecto e ingeniero, que planifique el desarrollo, con sus guías y bien entrenado. Decisiones que tomé yo:
+
+- **Bot nuevo, no Dev.sr.** Dev.sr ya no existía como bot, solo quedaba su carpeta. El Arquitecto ocupa su puesto.
+- **También lleva lo que iba a «Ship».** Ese bot no existe, pero Builder, QA bot, Sentinel y Pixel todavía lo nombran en sus reglas. No los toqué: hay que preguntárselo a Dani.
+- **Una guía propia, `plano-maestro`**, que manda el orden: mirar lo que ya hay, comparar enfoques, escribir el plano, revisarlo, construir y comprobar. Cuánto método toca depende del tamaño del encargo.
+- **No se aprueba a sí mismo.** El plano y la obra los juzga otro Claude que no conoce sus razones y abre el código. Solo lee; nunca escribe en el proyecto.
+- **Guías de fuera:** seis, solo texto y con licencia libre, de `mattpocock/skills` y `addyosmani/agent-skills`. Ningún programa suyo se instaló. Quedaron fuera los paquetes enteros (superpowers y parecidos): se pisan entre sí y piden a Dani aprobar cosas técnicas.
+- **Si lo pedido ya existe o choca con algo que Dani decidió, para y se lo cuenta** antes de planificar.
+- **Prueba 1, lista de espera de Enigma (solo lectura).** Descubrió que ya existe y que Dani la cambió en noviembre. El plano que escribió no pasó la revisión y no se usa.
+- **Prueba 2, página de material prestado.** El primer intento no pasó en cuatro vueltas: el revisor exigía a una página pequeña lo mismo que a una app grande. Se cortó, se ajustó el revisor al tamaño de la obra y se repitió desde cero en un chat nuevo: plano aprobado y página construida.
+- **Ojo con esa nota:** el revisor se ajustó después de verlo suspender. El cambio quita exigencia a los riesgos raros, no a los que pasan en uso normal. Falta verlo aprobar una obra grande.
+- **Coste:** cada plano gasta varias revisiones de Claude.
+- Pruebas en `~/Danny-002/Dev/pruebas-ingenieria/`.
