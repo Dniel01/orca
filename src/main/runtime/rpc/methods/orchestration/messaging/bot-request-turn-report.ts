@@ -1,5 +1,6 @@
 // NeXus: the closing report a bot's turn gives, so a handoff never ends in silence.
 import { structuredAgentSessionTurnReply } from '../../../../../../shared/agent-session/requests/structured-agent-session-turn-reply'
+import { endedChatTurnRow } from '../../../../../external-conversations/external-conversation-turn-opener'
 import { quietBotResultText } from '../../../../../../shared/bot-quiet-result'
 import type { JournalSqlReads } from '../../../../../native-chat/agent-session-journal/journal-sql-reads'
 
@@ -13,7 +14,9 @@ export async function turnReport(reads: JournalSqlReads, turnId: string): Promis
       anchorsOnly: true,
       withoutToolOutput: true
     })
-    const { botProse, prose } = structuredAgentSessionTurnReply(snapshot.items, turnId)
+    // Rows name their turn by its journal item, which is not the provider's turn id a completion gives.
+    const turnItemId = endedChatTurnRow(snapshot.items, turnId)?.itemId ?? turnId
+    const { botProse, prose } = structuredAgentSessionTurnReply(snapshot.items, turnItemId)
     return quietBotResultText(botProse || prose).trim()
   } catch {
     return ''

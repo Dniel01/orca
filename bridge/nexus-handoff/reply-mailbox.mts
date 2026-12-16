@@ -49,13 +49,17 @@ async function readMail(mailbox: string, args: string[]): Promise<Mail[]> {
 }
 
 function toReply(mail: Mail, jobs: readonly SentJob[]): Reply {
-  const job = jobs.find((entry) => entry.kind === 'bot' && entry.id === mail.thread_id)
+  const bots = jobs.filter((entry) => entry.kind === 'bot')
+  // Corner's own notices start their own thread and name the job in their text.
+  const job =
+    bots.find((entry) => entry.id === mail.thread_id) ??
+    bots.find((entry) => mail.body?.includes(entry.id))
   return {
     id: mail.id,
     from: job?.to ?? 'Corner',
     ...(mail.subject ? { subject: mail.subject } : {}),
     text: mail.body ?? '',
-    ...(mail.created_at ? { at: `${mail.created_at.replace(' ', 'T')}Z` } : {}),
+    ...(mail.created_at ? { at: mail.created_at } : {}),
     ...(job ? { job: job.id } : {})
   }
 }

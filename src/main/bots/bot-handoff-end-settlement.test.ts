@@ -554,6 +554,36 @@ it('tells an outside sender how the work ended when the only reply came long bef
   expect(toldGrok()).toHaveLength(1)
 })
 
+/** The bot's words inside turn `turnId`. */
+function said(turnId: string, text: string): void {
+  transaction(() =>
+    applyJournalDomainItem(
+      journalDb,
+      target,
+      {
+        kind: 'item',
+        identity: { provider: 'codex', threadId: 'thread', turnId, ordinal: ordinal++ },
+        body: { kind: 'message', role: 'assistant', blocks: [{ type: 'text', text }] },
+        options: {
+          turnScope: { kind: 'turn', turnItemId: agentJournalItemKey(turnOf(turnId)) },
+          fence: 1
+        }
+      },
+      now++
+    )
+  )
+}
+
+it("sends the sender the bot's closing words when it ends without a reply", async () => {
+  const h = request('build it', GROK)
+  send('send-turn-a', [h], 'turn-a')
+  turn('turn-a', 'send-turn-a', 'running')
+  said('turn-a', 'The page is live.')
+  turn('turn-a', 'send-turn-a', 'success')
+  await settleBotRequestTurn(runtime(), 'chat', 'turn-a', SUCCESS)
+  expect(toldGrok()).toEqual([expect.stringContaining('The page is live.')])
+})
+
 it('tells the sender once when the work fails after a reply, and leaves it open', async () => {
   const h = request('build it', GROK)
   replied(h, 600)
