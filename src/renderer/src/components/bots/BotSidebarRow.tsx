@@ -24,8 +24,10 @@ export type BotSidebarRowProps = {
   /** The row's picture: a bot's avatar, or a group's member faces. */
   avatar: React.ReactNode
   name: string
-  /** A small label over the name, such as the area a lead coordinates. */
-  eyebrow?: string | null
+  /** The name's size; the list's own by default. */
+  nameClassName?: string
+  /** Leaves out the moon of a bot at rest. */
+  hideSleeping?: boolean
   /** A mark right after the name, such as a shared agent's people icon. */
   nameMark?: React.ReactNode
   /** Its home's key: the status and unread mark are the home's. */
@@ -95,7 +97,8 @@ export function BotSidebarRowPicture({
 export function BotSidebarRow({
   avatar,
   name,
-  eyebrow = null,
+  nameClassName = 'text-base leading-5.5',
+  hideSleeping = false,
   nameMark = null,
   workspaceId,
   hostId,
@@ -125,9 +128,10 @@ export function BotSidebarRow({
   const [keyboardFocus, setKeyboardFocus] = useState(false)
   // Working shows once, at the row's end, where every working row shows it.
   const badgeStatus = status === 'working' ? null : status
+  const sleeping = useBotAvatarBadgeSleeping(workspaceId, badgeStatus)
   const badge = {
     status: badgeStatus,
-    sleeping: useBotAvatarBadgeSleeping(workspaceId, badgeStatus),
+    sleeping: sleeping && !hideSleeping,
     stopTip
   }
   return (
@@ -188,20 +192,12 @@ export function BotSidebarRow({
                 onBlur={() => setKeyboardFocus(false)}
               >
                 <div className="flex min-w-0 flex-1 flex-col justify-center">
-                  {eyebrow ? (
-                    <span
-                      data-bot-area=""
-                      className="truncate text-2xs leading-3.5 font-medium tracking-wide text-muted-foreground uppercase"
-                    >
-                      {eyebrow}
-                    </span>
-                  ) : null}
                   <div className="flex min-w-0 items-center gap-1.5">
                     <WorktreeTitleInlineRename
                       displayName={name}
                       showUnreadEmphasis={isUnread}
                       dimReadTitle
-                      className="text-base leading-5.5"
+                      className={nameClassName}
                       editingClassName="flex-1"
                       onEditingChange={(editing) => {
                         setRenaming(editing)

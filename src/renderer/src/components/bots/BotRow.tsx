@@ -39,6 +39,8 @@ import { BotUpNextCount } from './BotUpNextCount'
 import { revealBotUpNext } from './bot-up-next-reveal'
 import { setBotPurpose } from './bot-purpose-cache'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
+import { BotFolderSignal } from './BotFolderSignal'
+import type { BotPreviewSignal } from '../../../../shared/bots/bot-collapsed-preview'
 import { BotShareMark, useBotShareLine } from './sharing/BotShareMark'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
@@ -51,6 +53,8 @@ type BotRowFold = {
   onToggle: () => void
 }
 
+export type BotBriefRow = { kind: 'lead' | 'pinned'; signal: BotPreviewSignal }
+
 type BotRowProps = {
   bot: Bot
   home: FolderWorkspace
@@ -62,8 +66,8 @@ type BotRowProps = {
   dragHandle?: boolean
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
-  /** In the Leads group: the area shows over the name and the group's header has the crown. */
-  asLead?: boolean
+  /** Above the list, a row is its picture and name alone: a lead with what it leads, a pinned bot smaller. */
+  brief?: BotBriefRow | null
 }
 
 export function BotRow({
@@ -75,7 +79,7 @@ export function BotRow({
   dragHandle = false,
   beginRename = false,
   onBeginRenameConsumed,
-  asLead = false
+  brief = null
 }: BotRowProps): React.JSX.Element {
   const t = useTranslate()
   const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(botSidebarEntryKey(bot)))
@@ -111,15 +115,20 @@ export function BotRow({
         avatar={
           <BotAvatar
             bot={bot}
-            className="size-11 rounded-lg text-lg @max-[13.5rem]/bot-row:size-9"
+            className={
+              brief?.kind === 'pinned'
+                ? 'size-8 rounded-md text-sm'
+                : 'size-11 rounded-lg text-lg @max-[13.5rem]/bot-row:size-9'
+            }
           />
         }
         name={bot.name}
-        eyebrow={asLead ? (bot.teamArea ?? null) : null}
+        hideSleeping={brief !== null}
+        nameClassName={brief?.kind === 'pinned' ? 'text-sm leading-5' : undefined}
         nameMark={
-          shareLine || (bot.teamLead && !asLead) ? (
+          shareLine || (bot.teamLead && !brief) ? (
             <>
-              {bot.teamLead && !asLead ? (
+              {bot.teamLead && !brief ? (
                 <Crown
                   aria-label={t('bots.row.teamLeadMark', 'Team lead')}
                   className="size-3.5 shrink-0 text-amber-500"
@@ -138,7 +147,7 @@ export function BotRow({
         stopTip={!offline && limit ? usageLimitStopBadgeTip(t, limit.stop, now, intlLocale) : null}
         isUnread={isUnread}
         isActive={isActive || opening}
-        pinned={pinned}
+        pinned={pinned && !brief}
         expanded={fold ? !fold.folded : undefined}
         dimmed={bot.paused || offline}
         actionsDisabled={offline || shared}
@@ -153,9 +162,13 @@ export function BotRow({
             throw new Error(botErrorMessage(error))
           }
         }}
-        age={age}
+        age={brief ? null : age}
         line={
-          // Time by the name, Up next count under it; both end where the fold strip starts.
+          brief ? (
+            brief.kind === 'lead' ? (
+              <BotLeadRole area={bot.teamArea} />
+            ) : null
+          ) : // Time by the name, Up next count under it; both end where the fold strip starts.
           line || description || fold || upNextNew > 0 || hostPill || offline || limit ? (
             <BotRowLineView
               line={line}
@@ -182,7 +195,11 @@ export function BotRow({
           ) : null
         }
         trailing={
-          fold ? (
+          brief ? (
+            <span className="flex shrink-0 items-center self-center pr-1">
+              <BotFolderSignal signal={brief.signal} />
+            </span>
+          ) : fold ? (
             <BotRowFoldToggle
               botName={bot.name}
               fold={fold}
@@ -214,6 +231,21 @@ export function BotRow({
         <BotTeamShareDialogHost bot={bot} onClose={() => setSharing(null)} />
       ) : null}
     </>
+  )
+}
+
+/** What a lead leads, under its name. */
+function BotLeadRole({ area }: { area: string | null | undefined }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <span className="flex min-w-0 items-center gap-1 text-xs leading-4.5 text-muted-foreground">
+      <Crown className="size-3 shrink-0 text-amber-500" aria-hidden />
+      <span className="truncate">
+        {area
+          ? t('bots.leads.leadOf', 'Leads {{area}}', { area })
+          : t('bots.row.teamLeadMark', 'Team lead')}
+      </span>
+    </span>
   )
 }
 

@@ -12,8 +12,8 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folde
 import { BotConversationFolderMenu } from './BotConversationFolderMenu'
 import { BotFolderList } from './BotFolderList'
 import { BotGroupRow } from './BotGroupRow'
-import { BotLeadsGroup } from './BotLeadsGroup'
-import { BotPinnedStrip } from './BotPinnedStrip'
+import { BotLeadsAndPins, type BotTopEntry } from './BotLeadsAndPins'
+import type { BotBriefRow } from './BotRow'
 import {
   BotSidebarDragFrame,
   BotSidebarEntry as BotSidebarBot,
@@ -40,7 +40,6 @@ type ListDrag = {
 export function BotSidebarListed({
   listBy,
   leads,
-  allLeads,
   leadsDraggable,
   pinnedBots,
   rest,
@@ -51,7 +50,6 @@ export function BotSidebarListed({
   getScrollContainer,
   folders,
   bots,
-  activeWorkspaceId,
   activeGroupId,
   isActiveHome,
   previewId,
@@ -66,9 +64,8 @@ export function BotSidebarListed({
   onBeginRenameConsumed
 }: {
   listBy: BotSidebarListBy
-  /** The Leads group's rows, and every lead its menu can show. */
+  /** The leads above the list. */
   leads: readonly Extract<Entry, { kind: 'bot' }>[]
-  allLeads: readonly Bot[]
   leadsDraggable: boolean
   pinnedBots: readonly Extract<Entry, { kind: 'bot' }>[]
   rest: readonly Entry[]
@@ -80,7 +77,6 @@ export function BotSidebarListed({
   getScrollContainer: () => HTMLElement | null
   folders: readonly BotFolder[]
   bots: readonly Bot[]
-  activeWorkspaceId: string | null
   activeGroupId: string | null
   /** Whether a bot's home is the open one; a held Previous/Next key previews another row instead. */
   isActiveHome: (bot: Bot, homeId: string) => boolean
@@ -104,33 +100,44 @@ export function BotSidebarListed({
     offset: drag.state.previewOffsetsById?.get(id) ?? 0,
     onPointerDown: (event) => drag.onHandlePointerDown(event, id)
   })
+  const hasTop = leads.length > 0 || pinnedBots.length > 0
+  const topRow = (
+    entry: BotTopEntry,
+    kind: BotBriefRow['kind'],
+    entryDrag?: BotSidebarEntryDrag
+  ): React.JSX.Element => (
+    <BotSidebarBot
+      key={entry.id}
+      bot={entry.bot}
+      home={entry.home}
+      isActive={isActiveHome(entry.bot, entry.home.id)}
+      onOpen={onOpen}
+      drag={entryDrag}
+      beginRename={pendingRenameKey === entry.id}
+      onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+      brief={{ kind, signal: signals.get(entry.id) ?? null }}
+    />
+  )
   return (
     <>
-      {allLeads.length > 0 ? (
-        <BotLeadsGroup leads={allLeads}>
-          {leads.map((entry, index) => (
-            <BotSidebarBot
-              key={entry.id}
-              bot={entry.bot}
-              home={entry.home}
-              isActive={isActiveHome(entry.bot, entry.home.id)}
-              onOpen={onOpen}
-              drag={leadsDraggable ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET) : undefined}
-              beginRename={pendingRenameKey === entry.id}
-              onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
-              asLead
-            />
-          ))}
-        </BotLeadsGroup>
-      ) : null}
-      {pinnedBots.length > 0 ? (
-        <BotPinnedStrip
-          entries={pinnedBots}
-          activeWorkspaceId={activeWorkspaceId}
-          onOpen={onOpen}
+      {hasTop ? (
+        <BotLeadsAndPins
+          leads={leads}
+          pinned={pinnedBots}
+          renderLead={(entry, index, pins) => (
+            <React.Fragment key={entry.id}>
+              {topRow(
+                entry,
+                'lead',
+                leadsDraggable ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET) : undefined
+              )}
+              {pins}
+            </React.Fragment>
+          )}
+          renderPinned={(entry) => topRow(entry, 'pinned')}
         />
       ) : null}
-      {pinnedBots.length > 0 && (listBy !== 'bots' || rest.length > 0) ? (
+      {hasTop && (listBy !== 'bots' || rest.length > 0) ? (
         <div data-bot-pin-divider="" className="mx-2 my-2 border-t border-sidebar-border" />
       ) : null}
       {listBy === 'folders' ? (

@@ -72,6 +72,22 @@ export function BotSidebarRowMenuContent({
   )
 }
 
+/** Pinned, a bot shows under the leads, above the list. */
+export function BotPinMenuItem({ bot }: { bot: Bot }): React.JSX.Element {
+  const t = useTranslate()
+  const pinKey = `${bot.hostId}/${bot.id}`
+  const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(pinKey))
+  const togglePinnedBot = useAppStore((s) => s.togglePinnedBot)
+  return (
+    <ContextMenuItem onSelect={() => togglePinnedBot(pinKey)}>
+      {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+      {pinned
+        ? t('auto.components.sidebar.WorktreeContextMenu.697d0f6e1b', 'Unpin')
+        : t('auto.components.sidebar.WorktreeContextMenu.3baa7d6507', 'Pin')}
+    </ContextMenuItem>
+  )
+}
+
 export function BotRowMenuItems({
   bot,
   home,
@@ -84,20 +100,12 @@ export function BotRowMenuItems({
   onShare?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const pinKey = `${bot.hostId}/${bot.id}`
-  const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(pinKey))
-  const togglePinnedBot = useAppStore((s) => s.togglePinnedBot)
   const run = (work: Promise<unknown>): void => {
     work.catch((error: unknown) => toast.error(botErrorMessage(error)))
   }
   return (
     <>
-      <ContextMenuItem onSelect={() => togglePinnedBot(pinKey)}>
-        {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
-        {pinned
-          ? t('auto.components.sidebar.WorktreeContextMenu.697d0f6e1b', 'Unpin')
-          : t('auto.components.sidebar.WorktreeContextMenu.3baa7d6507', 'Pin')}
-      </ContextMenuItem>
+      <BotPinMenuItem bot={bot} />
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => openBotSettings(bot.id)}>
         <Settings className="size-3.5" />

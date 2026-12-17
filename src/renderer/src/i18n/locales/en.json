@@ -34231,7 +34231,7 @@
     },
     "leads": {
       "title": "Leads",
-      "choose": "Choose who shows",
+      "leadOf": "Leads {{area}}",
       "name": "Name as lead…",
       "edit": "Area and team…",
       "show": "Show in Leads",

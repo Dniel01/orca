@@ -26,10 +26,7 @@ import type { BotFolder } from '../../../../shared/bots/bot-folder'
 import { botSidebarEntryKey, getHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
 import { readBotHostState } from '@/lib/bot-catalog-snapshot'
 import { SharedBotRequestRows } from './sharing/SharedBotRequestRows'
-import {
-  isSharedBotHost,
-  useSharedBotRequests
-} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { useSharedBotRequests } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotGroupDelete } from './use-bot-group-delete'
 import { findBotGroupRoom, type BotGroup } from '../../../../shared/bots/bot-group'
 import { BotFolderDialog } from './BotFolderDialog'
@@ -175,19 +172,6 @@ export function SidebarBotsSection({
       ...splitPinnedSidebarEntries(split.others, pinnedIds, listBy)
     }
   }, [entries, pinnedIds, listBy])
-  const showHiddenBots = sidebarView.showHiddenBots === true
-  const allLeads = useMemo(
-    () =>
-      savedEntries.flatMap((entry) =>
-        entry.kind === 'bot' &&
-        entry.bot.teamLead &&
-        (showHiddenBots || !entry.bot.hiddenInList) &&
-        !isSharedBotHost(entry.bot.hostId)
-          ? [entry.bot]
-          : []
-      ),
-    [savedEntries, showHiddenBots]
-  )
   const pinnedBots = useMemo(
     () => pinned.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
     [pinned]
@@ -407,7 +391,6 @@ export function SidebarBotsSection({
               <BotSidebarListed
                 listBy={listBy}
                 leads={leads}
-                allLeads={allLeads}
                 leadsDraggable={leadsDraggable}
                 pinnedBots={pinnedBots}
                 rest={rest}
@@ -418,7 +401,6 @@ export function SidebarBotsSection({
                 getScrollContainer={() => listRef.current}
                 folders={botFolders}
                 bots={bots}
-                activeWorkspaceId={activeWorkspaceId}
                 activeGroupId={keyboardPreview ? null : (activeGroupId ?? null)}
                 isActiveHome={isActiveHome}
                 previewId={keyboardPreview?.botEntryKey}

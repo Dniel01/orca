@@ -34870,7 +34870,7 @@
     },
     "leads": {
       "title": "Jefes",
-      "choose": "Elegir quién se ve",
+      "leadOf": "Jefe de {{area}}",
       "name": "Nombrar jefe…",
       "edit": "Área y equipo…",
       "show": "Mostrar en Jefes",
