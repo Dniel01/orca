@@ -168,7 +168,7 @@ export function LienzoCanvas({
   const docked = sidePanel !== null && (mode === 'comment' || pinned)
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="@container flex h-full min-h-0 flex-col">
       <LienzoToolbar
         viewport={viewport}
         onViewport={setViewport}
@@ -197,7 +197,7 @@ export function LienzoCanvas({
           })
         }}
       />
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 @max-[44rem]:flex-col">
         <div ref={roomRef} className="relative min-w-0 flex-1 overflow-hidden bg-muted">
           {frame.page === null ? null : (
             <div
@@ -229,12 +229,16 @@ export function LienzoCanvas({
             </div>
           )}
           {sidePanel && !docked ? (
-            <div className="absolute top-3 right-3 bottom-3 w-80 overflow-hidden rounded-md border border-border">
+            <div className="absolute top-3 right-3 bottom-3 w-80 max-w-[calc(100%-1.5rem)] overflow-hidden rounded-md border border-border">
               {sidePanel}
             </div>
           ) : null}
         </div>
-        {docked ? <div className="w-80 shrink-0 border-l border-border">{sidePanel}</div> : null}
+        {docked ? (
+          <div className="w-80 shrink-0 border-l border-border @max-[44rem]:h-2/5 @max-[44rem]:w-full @max-[44rem]:border-t @max-[44rem]:border-l-0">
+            {sidePanel}
+          </div>
+        ) : null}
       </div>
     </div>
   )

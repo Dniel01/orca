@@ -1,4 +1,8 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
+import {
+  showProjectOutsideBotFilter,
+  useBotProjectRepoIds
+} from '@/components/bots/bot-projects-filter'
 import { useAppStore } from '@/store'
 import {
   selectSidebarFilterState,
@@ -120,9 +124,18 @@ function getRevealTargetHostId(state: AppState, worktree: Worktree, repo: Repo |
 }
 
 export function useSidebarWorktreeFilters() {
-  const filterState = useAppStore(selectSidebarFilterState)
+  const ownFilterState = useAppStore(selectSidebarFilterState)
+  const filterRepoIds = useBotProjectRepoIds(ownFilterState.filterRepoIds)
+  const narrowedToBot = filterRepoIds !== ownFilterState.filterRepoIds
+  const filterState = useMemo(
+    () => (narrowedToBot ? { ...ownFilterState, filterRepoIds } : ownFilterState),
+    [ownFilterState, narrowedToBot, filterRepoIds]
+  )
 
   const revealWorkspaceFilters = useCallback((worktree: Worktree) => {
+    if (!worktree.id.startsWith('folder:')) {
+      showProjectOutsideBotFilter(worktree.repoId)
+    }
     const state = useAppStore.getState()
     const repo = state.repos.find((candidate) => candidate.id === worktree.repoId)
     const context = {
@@ -139,7 +152,9 @@ export function useSidebarWorktreeFilters() {
 
   return {
     filterState,
-    hasFilters: sidebarHasActiveFilters(filterState),
+    hasFilters: sidebarHasActiveFilters(ownFilterState),
+    /** The selected bot's projects narrow the list; not one of the person's filters, so clearing leaves it. */
+    narrowedToBot,
     clearFilters: clearSidebarFiltersKeepingActiveRow,
     revealWorkspaceFilters
   }

@@ -6,8 +6,6 @@ import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
-import { RepoIconGlyph } from '@/components/repo/repo-icon'
-import { RepoMark } from '@/components/repo/RepoMark'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 
 import '@/store/project-groups/project-group-owner-routing'
@@ -49,6 +47,8 @@ import {
   RepoHeaderProjectActionsMenu
 } from './repo-header-project-actions'
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
+import { SectionHeaderTitle } from './SectionHeaderTitle'
+import { SectionHeaderIcon } from './SectionHeaderIcon'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
 import { getWorktreeOptionId } from './option-dom'
 import type { SectionHeaderRowContext } from './section-header-row-context'
@@ -139,11 +139,10 @@ export function renderWorktreeSectionHeaderRow(
       ? getWorkspaceStatusFromGroupKey(row.key, ctx.workspaceStatuses)
       : null
   const isPinnedHeader = row.key === PINNED_GROUP_KEY
-  // Why: Pinned drops its glyph, so it gets its own inset and a muted, lighter title.
+  // Why: Pinned drops its glyph, so it gets its own inset.
   const sectionPaddingLeft = isPinnedHeader
     ? PINNED_SECTION_HEADER_PADDING_LEFT
     : WORKTREE_SECTION_HEADER_PADDING_LEFT
-  const headerTitleTone = isPinnedHeader ? 'font-medium text-muted-foreground' : 'font-semibold'
   const headerVisual = getSidebarHeaderVisual(row.icon, ctx.workspaceStatuses, t)
   const label = translateWorkspaceStatusHeaderLabel(
     headerWorkspaceStatus,
@@ -188,7 +187,7 @@ export function renderWorktreeSectionHeaderRow(
       className={cn(
         'left-0 right-0',
         // Why: drop the inter-group spacer once the header pins so it sits flush at top (see getActiveStickyHeaderIndexForScroll).
-        args.hasHeaderTopSpacing && !isActiveStickyHeader && 'pt-1',
+        args.hasHeaderTopSpacing && !isActiveStickyHeader && 'pt-3',
         isActiveStickyHeader
           ? cn(
               'sticky z-20 bg-worktree-sidebar',
@@ -239,7 +238,7 @@ export function renderWorktreeSectionHeaderRow(
           data-workspace-status={headerWorkspaceStatus ?? undefined}
           data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
           className={cn(
-            'group relative flex h-7 w-full items-center gap-1.5 pr-2 text-left transition-all',
+            'group relative flex h-8 w-full items-center gap-1.5 pr-2 text-left transition-all',
             (isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
             canToggle &&
               !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
@@ -321,32 +320,25 @@ export function renderWorktreeSectionHeaderRow(
             )}
           >
             {isPinnedHeader ? null : (
-              <div
-                className={cn(
-                  'flex size-4 shrink-0 items-center justify-center rounded-[4px]',
-                  repoHeaderColor ? 'text-muted-foreground' : headerVisual.tone
-                )}
-              >
-                {row.repo && repoHeaderColor ? (
-                  // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
-                  <RepoMark repo={row.repo} size="md" />
-                ) : row.repo ? (
-                  <RepoIconGlyph
-                    repoIcon={row.repo.repoIcon}
-                    className="size-4"
-                    iconClassName="size-3.5"
-                  />
-                ) : (
-                  <headerVisual.icon className="size-3" />
-                )}
-              </div>
+              <SectionHeaderIcon
+                repo={row.repo}
+                tinted={repoHeaderColor != null}
+                visual={headerVisual}
+              />
             )}
 
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">
-                <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
-                  {label}
-                </div>
+                <SectionHeaderTitle
+                  label={label}
+                  kind={
+                    isPinnedHeader
+                      ? 'pinned'
+                      : isRepoHeader || isProjectGroupHeader
+                        ? 'project'
+                        : 'section'
+                  }
+                />
                 {isPinnedHeader ? collapseAffordance : null}
                 {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                 <RepoForkIndicator upstream={row.repo?.upstream} />

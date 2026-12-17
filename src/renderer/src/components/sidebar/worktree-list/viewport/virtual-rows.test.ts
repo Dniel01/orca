@@ -48,7 +48,7 @@ describe('getActiveStickyIndexesForScroll', () => {
       hostIndex: 0,
       groupIndex: 1,
       hostPush: { start: 564, end: 600 },
-      groupPush: { start: 536, end: 600 }
+      groupPush: { start: 532, end: 600 }
     })
   })
 
@@ -66,7 +66,7 @@ describe('getActiveStickyIndexesForScroll', () => {
       hostIndex: null,
       groupIndex: 0,
       hostPush: null,
-      groupPush: { start: 272, end: 300 }
+      groupPush: { start: 268, end: 300 }
     })
   })
 

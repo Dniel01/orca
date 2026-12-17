@@ -3,6 +3,7 @@
 // folders and move them, never delete.
 import { basename, dirname, joinPath } from '@/lib/path'
 import { useAppStore } from '@/store/index'
+import type { OpenFileOptions } from '@/store/slices/editor/types/editor-files-slice'
 import {
   ARTIFACT_INDEX,
   ARTIFACT_ROOT,
@@ -44,6 +45,12 @@ async function freeFolder(parent: string, slug: string, connectionId?: string): 
   throw new Error('no free name')
 }
 
+/** Beside the open chat, even when the artifact belongs to another of the bot's projects. */
+function dockHere(): OpenFileOptions {
+  const { activeWorktreeId } = useAppStore.getState()
+  return { dock: true, ...(activeWorktreeId ? { placementWorkspaceId: activeWorktreeId } : {}) }
+}
+
 export async function createArtifact(input: {
   rootPath: string
   worktreeId: string
@@ -65,18 +72,16 @@ export async function createArtifact(input: {
     ...scope(input.connectionId)
   })
   const relativePath = indexPath.slice(input.rootPath.length).replace(/^[\\/]+/, '')
-  useAppStore
-    .getState()
-    .openFile(
-      {
-        filePath: indexPath,
-        relativePath,
-        worktreeId: input.worktreeId,
-        language: 'markdown',
-        mode: 'edit'
-      },
-      { preview: false, focusEditor: true }
-    )
+  useAppStore.getState().openFile(
+    {
+      filePath: indexPath,
+      relativePath,
+      worktreeId: input.worktreeId,
+      language: 'markdown',
+      mode: 'edit'
+    },
+    dockHere()
+  )
   return folder
 }
 
@@ -119,6 +124,6 @@ export function openArtifact(artifact: ArtifactRecord): void {
       language: artifact.pagePath ? 'html' : 'markdown',
       mode: 'edit'
     },
-    { preview: true }
+    dockHere()
   )
 }

@@ -2,6 +2,7 @@ import type { EditorViewState } from '../presentation/editor-view-state'
 import type { EditorDraftState } from '../buffers/editor-draft-state'
 import type { ExplorerDirState } from '../explorer/explorer-dir-state'
 import type { RightSidebarState } from '../../right-sidebar/right-sidebar-state'
+import type { ArtifactDockSlice } from '../docking/artifact-dock'
 import type { EditorFilesSlice } from './editor-files-slice'
 import type { EditorGitSlice } from './editor-git-slice'
 
@@ -10,4 +11,5 @@ export type EditorSlice = EditorDraftState &
   ExplorerDirState &
   RightSidebarState &
   EditorFilesSlice &
+  ArtifactDockSlice &
   EditorGitSlice

@@ -34282,6 +34282,12 @@
       "prefix": "返信は <code>[{{name}}]</code> で始まります。",
       "loginActive": "{{host}} をスリープさせず、{{name}} の Mac ログインを有効にしておいてください。",
       "listens": "{{host}} がスリープしていない間、待機します。"
+    },
+    "projectsFilter": {
+      "title": "{{bot}} のプロジェクト",
+      "showAll": "すべてのプロジェクトを表示",
+      "onlyBot": "{{bot}} のプロジェクトのみ表示",
+      "none": "{{bot}} はまだどのプロジェクトにも取り組んでいません"
     }
   },
   "speechModelUpdate": {

@@ -26,6 +26,11 @@ export const BotActivityRead = lazyZodSchema(() =>
   z.object({ botId: requiredString('Missing bot id') })
 )
 
+/** The projects a bot works on. */
+export const BotProjectsRead = lazyZodSchema(() =>
+  z.object({ botId: requiredString('Missing bot id') })
+)
+
 /** The bot's chats with their workers; with `chatId`, that chat's next finished workers after `finishedAfter`. */
 export const BotChatTreeRead = lazyZodSchema(() =>
   z.object({

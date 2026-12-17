@@ -1,3 +1,4 @@
+import { openDockedArtifact, shouldDockArtifact } from '../docking/artifact-dock'
 import { editorPlacementIntent } from '../tabs/editor-placement-intent'
 import { openWorkspaceEditorItem } from '../tabs/workspace-editor-item'
 import { editorTabContentTypeForMode } from '../tabs/editor-tab-content-type'
@@ -28,6 +29,22 @@ export function createOpenFileAction(
     onShown?: (result: EditorOpenResult | null) => void
   ): { fileId: string; result: EditorOpenResult | null } => {
     const editorItemWorktreeId = options?.placementWorkspaceId ?? file.worktreeId
+    if (
+      shouldDockArtifact(file, editorItemWorktreeId, {
+        dock: options?.dock,
+        link: onShown !== undefined
+      })
+    ) {
+      const dockedFileId = openDockedArtifact(set, get, file, options)
+      if (dockedFileId) {
+        onShown?.(null)
+        // No center view to reveal in, but the open itself succeeded.
+        return {
+          fileId: dockedFileId,
+          result: { fileId: dockedFileId, viewStateId: dockedFileId, groupId: '' }
+        }
+      }
+    }
     const intent = editorPlacementIntent(get, editorItemWorktreeId)
     const scratch: OpenFileApplyScratch = {
       editorItemFileId: file.filePath,

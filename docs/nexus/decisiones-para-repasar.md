@@ -57,7 +57,7 @@ Decisiones que tomé yo para no pararme; si alguna no te gusta, se cambia.
 - **Cada pestaña del navegador es una página aparte**, como en Chrome. La fila de pestañas del panel tiene un «+» para abrir otra y una «x» en cada una para cerrarla (también se cierra con el botón central del ratón).
 - **Todo lo nuevo abre en el panel derecho**: el botón de nueva pestaña de navegador, los enlaces y las vistas previas que abren los agentes. El chat del centro ya no se tapa nunca.
 - **Un solo navegador** (pedido por Dani el 14 dic): todo lo que abre una web o una vista previa cae en el panel derecho y lo muestra: nueva pestaña, abrir al lado del chat, enlaces, vistas previas de artefactos y lo que abren los agentes. Las pestañas de navegador que ya había en el centro o al lado del chat se mudan solas al panel al arrancar, y el hueco que dejaban se cierra.
-- **El lienzo de las maquetas sigue en el centro**: es un editor, no un navegador. Para ver la página en vivo, el agente la abre en el panel.
+- **El lienzo de las maquetas también abre en el panel derecho** (pedido por Dani el 17 dic; antes iba en el centro). Así se puede chatear con él al lado.
 - **Si un agente abre una página, el panel se abre y la muestra**, aunque la abra «en segundo plano».
 - **La opción «Navegador» de un hueco vacío al dividir la pantalla** se queda, pero abre en el panel.
 - A los agentes (instrucciones del bot, reglas de reparto y guías como la de maquetas) se les dice que hay un solo navegador, en el panel derecho, y que nunca lo abran al lado del chat.
@@ -267,3 +267,15 @@ Dani avisó de que Grok mandaba un trabajo, el bot terminaba y nadie se enteraba
 
 - En la lista, la cara pasa de 32 a 44 puntos y el nombre de 14 a 16. En la cabecera del bot, 48 y 18. También crecen los fijados, el buscador, los jefes, los grupos, las pestañas y los mensajes del chat.
 - En paneles muy estrechos la cara baja a 36, para que el nombre se lea.
+
+## Proyectos más claros y el lienzo al lado del chat (17 dic 2026)
+
+Pedido de Dani con capturas: ver solo los proyectos del bot elegido, proyectos grandes y ramas pequeñas, quitar el texto técnico y que el lienzo no tape el chat. Decisiones que tomé yo:
+
+- **De qué proyecto es cada bot se sabe por lo que hizo.** Cuenta un proyecto si el bot abrió o cambió archivos suyos en alguno de sus chats, si creó una rama en él o si lo tiene asignado. Nadie tiene que apuntarlo a mano.
+- **Al entrar en una rama de ese bot, la lista sigue siendo la suya.** Si abres algo de otro proyecto, vuelven a salir todos.
+- **Un icono al lado del título enseña todos** y otro toque vuelve a los del bot. Elegir otro bot filtra otra vez.
+- **Un bot que todavía no trabajó en nada** lo dice, con un botón para ver todos.
+- **El nombre técnico de la rama** solo sale al pasar el ratón por encima. Si lo quieres fijo, está en las opciones de la lista («Rama»).
+- **El modelo de cada chat** sale al pasar el ratón por su fila.
+- **El lienzo tiene una flecha para volver** a la lista de artefactos. Si estaba abierto como pestaña del chat, se muda al panel. Se guarda solo.

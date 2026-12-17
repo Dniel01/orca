@@ -50,6 +50,8 @@ export type OpenFileOptions = {
   selection?: EditorTabSelection
   /** Where in its group a reopened tab goes back to, when the open makes a new tab. */
   groupIndex?: number
+  /** NeXus: true opens the file in the right sidebar; unset lets its path decide. */
+  dock?: boolean
 }
 
 export type EditorFilesSlice = {

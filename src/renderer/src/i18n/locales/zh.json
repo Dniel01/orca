@@ -34137,6 +34137,12 @@
       "prefix": "回复将以 <code>[{{name}}]</code> 开头。",
       "loginActive": "保持 {{host}} 处于唤醒状态，并使 {{name}} 的 Mac 登录保持活跃。",
       "listens": "在 {{host}} 处于唤醒状态时监听。"
+    },
+    "projectsFilter": {
+      "title": "{{bot}} 的项目",
+      "showAll": "显示所有项目",
+      "onlyBot": "仅显示 {{bot}} 的项目",
+      "none": "{{bot}} 尚未参与任何项目"
     }
   },
   "speechModelUpdate": {

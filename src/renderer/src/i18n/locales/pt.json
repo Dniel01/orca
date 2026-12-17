@@ -34743,6 +34743,12 @@
       "prefix": "As respostas começam com <code>[{{name}}]</code>.",
       "loginActive": "Mantenha {{host}} ativo e o login do Mac de {{name}} conectado.",
       "listens": "Fica ouvindo enquanto {{host}} estiver ativo."
+    },
+    "projectsFilter": {
+      "title": "Projetos de {{bot}}",
+      "showAll": "Ver todos os projetos",
+      "onlyBot": "Ver só os projetos de {{bot}}",
+      "none": "{{bot}} ainda não trabalha em nenhum projeto"
     }
   },
   "speechModelUpdate": {
@@ -35362,6 +35368,7 @@
     }
   },
   "artifacts": {
+    "back": "Voltar aos artefatos",
     "title": "Artifacts",
     "kind": {
       "decision": "Decisions"

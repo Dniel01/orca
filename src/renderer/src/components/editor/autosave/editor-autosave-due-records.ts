@@ -11,12 +11,14 @@ export function editorAutoSaveDueRecords(
   isHeld: (state: AppState, file: OpenFile) => boolean
 ): Map<string, EditorAutoSaveDue> {
   const due = new Map<string, EditorAutoSaveDue>()
-  if (!state.settings?.editorAutoSave) {
-    return due
-  }
+  const autoSaveAll = state.settings?.editorAutoSave === true
   const decided = new Set<string>()
   for (const file of state.openFiles) {
     const key = editorBufferIdOfView(state, file.id)
+    // A sidebar artifact has no tab to show a dirty mark or ask on close, so it always saves itself.
+    if (!autoSaveAll && file.dock !== 'right-sidebar') {
+      continue
+    }
     if (decided.has(key) || !canAutoSaveOpenFile(file)) {
       continue
     }

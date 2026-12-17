@@ -1332,7 +1332,13 @@
     "workspacePorts.probePage",
     "worktree.persistSortOrder",
     "worktree.releaseBotHome",
-    "worktree.resolveCallerParent"
+    "worktree.resolveCallerParent",
+    "bots.folders.list",
+    "bots.folders.place",
+    "bots.projects",
+    "guide.clear",
+    "guide.list",
+    "guide.steps"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],

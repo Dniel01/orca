@@ -29,6 +29,7 @@ import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishButton'
 import { HtmlMockupPickerButton } from '../../rich-markdown/code-blocks/html-mockup-picker-button'
+import { DockedArtifactTitle } from './DockedArtifactTitle'
 import { editorArtifactSourceKey } from '../editor-artifact-upload'
 import { useEditorHeaderReloadControls } from '../../external-changes/reload-from-disk/EditorHeaderReloadControls'
 import type { EditorReloadUi } from '../../external-changes/reload-from-disk/editor-reload-from-disk-feedback'
@@ -166,13 +167,17 @@ export function EditorPanelHeader({
 
   return (
     <div className="editor-header" ref={headerRef}>
-      <EditorPanelHeaderPath
-        activeFile={activeFile}
-        copiedPathVisible={copiedPathVisible}
-        canShowMarkdownPreview={canShowMarkdownPreview}
-        onCopyPath={onCopyPath}
-        onOpenMarkdownPreview={onOpenMarkdownPreview}
-      />
+      {activeFile.dock ? (
+        <DockedArtifactTitle file={activeFile} />
+      ) : (
+        <EditorPanelHeaderPath
+          activeFile={activeFile}
+          copiedPathVisible={copiedPathVisible}
+          canShowMarkdownPreview={canShowMarkdownPreview}
+          onCopyPath={onCopyPath}
+          onOpenMarkdownPreview={onOpenMarkdownPreview}
+        />
+      )}
       {isSingleDiff && (
         <SendNotesSlot className="ml-1">
           {/* Mount the menu only for a file with unsent notes; most diff headers have none. */}

@@ -56,6 +56,8 @@ export type JournalSqlReads = AgentSessionJournalReads & {
   botMemorySources(after: number | null): Promise<BotMemorySources>
   /** The chat's newest `limit` asks, newest first. */
   botAsks(limit: number): Promise<JournalBotAsk[]>
+  /** Which of these folders the chat's tool calls and file changes name, by index. */
+  touchedFolders(folders: readonly string[]): Promise<number[]>
   /** Automation-result notes since the last clear, with the sends that read them. */
   automationResultNotes(): Promise<AgentJournalSnapshot>
   /** The rows and sends that place these anchors' turns, never the whole conversation. */

@@ -34083,6 +34083,12 @@
       "prefix": "Antworten beginnen mit <code>[{{name}}]</code>.",
       "loginActive": "Verhindere den Ruhezustand auf {{host}} und halte die Mac-Anmeldung von {{name}} aktiv.",
       "listens": "Lauscht, solange {{host}} aktiv ist."
+    },
+    "projectsFilter": {
+      "title": "Projekte von {{bot}}",
+      "showAll": "Alle Projekte anzeigen",
+      "onlyBot": "Nur Projekte von {{bot}} anzeigen",
+      "none": "{{bot}} arbeitet noch an keinem Projekt"
     }
   },
   "plugins": {

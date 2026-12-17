@@ -34883,6 +34883,12 @@
       "team": "Su equipo",
       "withOther": "Ahora con {{name}}",
       "confirm": "Nombrar jefe"
+    },
+    "projectsFilter": {
+      "title": "Proyectos de {{bot}}",
+      "showAll": "Ver todos los proyectos",
+      "onlyBot": "Ver solo los proyectos de {{bot}}",
+      "none": "{{bot}} todavía no trabaja en ningún proyecto"
     }
   },
   "plugins": {
@@ -35326,6 +35332,7 @@
     "filterByStatusActive": "Filtro: {{status}}"
   },
   "artifacts": {
+    "back": "Volver a los artefactos",
     "emptyBot": "Este bot no tiene artefactos.",
     "noBot": "Selecciona un bot para ver sus artefactos.",
     "kind": {

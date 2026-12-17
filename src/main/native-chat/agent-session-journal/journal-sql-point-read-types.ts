@@ -71,6 +71,7 @@ export type JournalSqlPointRead = {
     | { kind: 'rewind-cut'; target: JournalRewindSelection }
     | { kind: 'history-source-items'; clientMessageIds: readonly string[] }
     | { kind: 'bot-asks'; limit: number }
+    | { kind: 'touched-folders'; folders: readonly string[] }
     | { kind: 'provider-turn-in-namespace'; namespace: string; sinceFence?: number }
     | { kind: 'saved-item-ids'; itemIds: readonly string[] }
     | {
@@ -129,6 +130,7 @@ export type JournalSqlPointReadResult =
   | { kind: 'rewind-target'; target: JournalRewindTarget }
   | { kind: 'history-source-items'; items: AgentJournalRenderItem[] }
   | { kind: 'bot-asks'; asks: JournalBotAsk[] }
+  | { kind: 'touched-folders'; touched: number[] }
   | { kind: 'provider-turn-in-namespace'; present: boolean }
   | { kind: 'saved-item-ids'; itemIds: string[] }
   | { kind: 'turn-answers-conversation'; answered: boolean }

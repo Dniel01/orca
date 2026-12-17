@@ -33999,6 +33999,12 @@
       "prefix": "Yanıtlar <code>[{{name}}]</code> ile başlar.",
       "loginActive": "{{host}} aygıtını uyanık ve {{name}} için Mac oturumunu etkin tutun.",
       "listens": "{{host}} uyanıkken dinler."
+    },
+    "projectsFilter": {
+      "title": "{{bot}} projeleri",
+      "showAll": "Tüm projeleri göster",
+      "onlyBot": "Yalnızca {{bot}} projelerini göster",
+      "none": "{{bot}} henüz bir projede çalışmıyor"
     }
   },
   "plugins": {

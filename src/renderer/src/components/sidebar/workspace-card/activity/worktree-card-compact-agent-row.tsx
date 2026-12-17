@@ -213,7 +213,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     showModel && model ? (
       <span
         className={cn(
-          'min-w-0 max-w-24 truncate font-mono text-3xs',
+          // Only under the pointer: at rest the row is its chat's name and its age.
+          'hidden min-w-0 max-w-24 truncate font-mono text-3xs group-hover/compact-agent-row:inline',
           highlighted ? 'text-foreground/80' : 'text-muted-foreground'
         )}
         title={model}

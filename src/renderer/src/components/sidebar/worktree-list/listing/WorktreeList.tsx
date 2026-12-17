@@ -141,7 +141,7 @@ const WorktreeList = React.memo(function WorktreeList({
   )
 
   const agentSendTargetWorktreeId = useAgentSendTargetWorktreeId()
-  const { filterState, hasFilters, clearFilters, revealWorkspaceFilters } =
+  const { filterState, hasFilters, narrowedToBot, clearFilters, revealWorkspaceFilters } =
     useSidebarWorktreeFilters()
   const { visibleWorktrees, visibleScope, externalWorktreeCards, rowModel } = useSidebarListModel({
     filterState,
@@ -261,12 +261,12 @@ const WorktreeList = React.memo(function WorktreeList({
     worktreeMap,
     worktrees: allWorktrees,
     folderWorkspaces,
-    hasFilters,
+    hasFilters: hasFilters || narrowedToBot,
     revealWorkspaceFilters
   })
 
   const filtersHideAllRows = shouldFiltersHideAllRows({
-    hasFilters,
+    hasFilters: hasFilters || narrowedToBot,
     visibleWorktreeCount: visibleWorktrees.length,
     visibleFolderWorkspaceCount: visibleScope.visibleFolderWorkspacesForRows.length,
     placeholderRepoCount: rowModel.placeholderRepoIds.size,

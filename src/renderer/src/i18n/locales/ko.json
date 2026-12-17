@@ -34224,6 +34224,12 @@
       "prefix": "답장은 <code>[{{name}}]</code>(으)로 시작합니다.",
       "loginActive": "{{host}}을(를) 깨어 있게 유지하고 {{name}}의 Mac 로그인을 활성 상태로 두세요.",
       "listens": "{{host}}이(가) 깨어 있는 동안 수신 대기합니다."
+    },
+    "projectsFilter": {
+      "title": "{{bot}}의 프로젝트",
+      "showAll": "모든 프로젝트 보기",
+      "onlyBot": "{{bot}}의 프로젝트만 보기",
+      "none": "{{bot}}은(는) 아직 작업 중인 프로젝트가 없습니다"
     }
   },
   "plugins": {

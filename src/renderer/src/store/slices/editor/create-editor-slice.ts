@@ -5,6 +5,7 @@ import type { EditorSlice } from './types/editor-slice'
 import { createEditorDraftState } from './buffers/editor-draft-state'
 import { createRightSidebarState } from '../right-sidebar/right-sidebar-state'
 import { createExplorerDirState } from './explorer/explorer-dir-state'
+import { createArtifactDockSlice } from './docking/artifact-dock'
 import { createOpenFileState } from './opening/open-file-state'
 import { createOpenFileAction } from './opening/open-file-action'
 import { createMarkdownPreviewActions } from './markdown/markdown-preview-actions'
@@ -38,6 +39,7 @@ export const createEditorSlice: StateCreator<AppState, [], [], EditorSlice> = (s
   ...createRightSidebarState(set, get),
   ...createExplorerDirState(set, get),
   ...createOpenFileState(set, get),
+  ...createArtifactDockSlice(set),
   ...createOpenFileAction(set, get),
   ...createMarkdownPreviewActions(set, get),
   ...createPluginNewFileActions(set, get),

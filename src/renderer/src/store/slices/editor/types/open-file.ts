@@ -67,6 +67,8 @@ export type OpenFile = {
   skippedConflicts?: CombinedDiffSkippedConflict[]
   conflictReview?: ConflictReviewState
   isPreview?: boolean
+  /** NeXus: shown in the right sidebar's Artifacts panel, with no center tab. */
+  dock?: 'right-sidebar'
   isUntitled?: boolean
   deleteUntouchedOnClose?: boolean
   // Why: external delete/rename of an open file keeps the tab (strikethrough label); 'changed' = rewritten on disk under unsaved edits → changed-on-disk banner (#7265).

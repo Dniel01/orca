@@ -1,4 +1,5 @@
 import type { WorkspaceVisibleTabType } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+import { isSavedWithSession } from '@/store/slices/editor/docking/artifact-dock'
 import type {
   PersistedOpenFile,
   WorkspaceSessionState
@@ -139,7 +140,7 @@ export function buildEditorSessionData(
   | 'activeTabTypeByWorktree'
   | 'markdownFrontmatterVisible'
 > {
-  const editFiles = openFiles.filter((f) => f.mode === 'edit')
+  const editFiles = openFiles.filter((f) => f.mode === 'edit' && isSavedWithSession(f))
   const byWorktree: Record<string, PersistedOpenFile[]> = {}
   const editFileIdsByWorktree: Record<string, Set<string>> = {}
   for (const f of editFiles) {

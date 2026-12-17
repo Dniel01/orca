@@ -8,6 +8,7 @@ import {
 import { readJournalSqlRequestFailure } from './journal-sql-request-failure-read'
 import { readJournalDomainConsumer } from './journal-domain-consumer-reads'
 import { readJournalDomainBotAsks } from './journal-domain-bot-asks'
+import { readJournalDomainTouchedFolders } from './journal-domain-touched-folders'
 import { readJournalDomainTurnAnswersConversation } from './journal-domain-turn-attribution'
 import { readJournalDomainRewindTarget } from './journal-domain-rewind-target'
 import { readJournalGeneration } from './journal-generation-read'
@@ -125,6 +126,11 @@ function read(
       return readJournalDomainConsumer(scope, operation)
     case 'bot-asks':
       return { kind: operation.kind, asks: readJournalDomainBotAsks(scope, operation.limit) }
+    case 'touched-folders':
+      return {
+        kind: operation.kind,
+        touched: readJournalDomainTouchedFolders(scope, operation.folders)
+      }
     case 'history-source-items':
       return {
         kind: operation.kind,

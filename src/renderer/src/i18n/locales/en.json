@@ -34244,6 +34244,12 @@
       "team": "Its team",
       "withOther": "Now with {{name}}",
       "confirm": "Name lead"
+    },
+    "projectsFilter": {
+      "title": "Projects of {{bot}}",
+      "showAll": "Show all projects",
+      "onlyBot": "Show only the projects of {{bot}}",
+      "none": "{{bot}} isn’t working on any project yet"
     }
   },
   "plugins": {
@@ -34885,6 +34891,7 @@
     "noteForAgent": "Element {{names}} on {{file}}: {{text}}"
   },
   "artifacts": {
+    "back": "Back to artifacts",
     "tab": "Artifacts",
     "kind": {
       "plan": "Plan",

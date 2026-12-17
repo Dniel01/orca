@@ -12,6 +12,8 @@ import { LienzoIconAction } from '@/components/editor/lienzo/LienzoIconAction'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { artifactBelongsToBot, nestArtifacts, type ArtifactKind } from './artifact-index'
 import { createArtifact, moveArtifact } from './artifact-actions'
+import { dockedArtifactOf } from '@/store/slices/editor/docking/artifact-dock'
+import { DockedArtifactEditor } from './DockedArtifactEditor'
 import { ArtifactCreateForm } from './ArtifactCreateForm'
 import { ArtifactRow, type ArtifactTreeActions } from './ArtifactTree'
 import {
@@ -96,6 +98,13 @@ function useArtifactSources(): {
 }
 
 export default function ArtifactsPanel(): React.JSX.Element {
+  const dockedFileId = useAppStore(
+    (state) => dockedArtifactOf(state, state.activeWorktreeId)?.id ?? null
+  )
+  return dockedFileId ? <DockedArtifactEditor fileId={dockedFileId} /> : <ArtifactList />
+}
+
+function ArtifactList(): React.JSX.Element {
   const t = useTranslate()
   const { sources, botName, bot } = useArtifactSources()
   const [artifacts, setArtifacts] = useState<ArtifactRecord[]>([])

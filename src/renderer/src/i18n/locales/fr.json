@@ -34808,6 +34808,12 @@
       "prefix": "Les réponses commencent par <code>[{{name}}]</code>.",
       "loginActive": "Gardez {{host}} éveillé et la session Mac de {{name}} active.",
       "listens": "À l’écoute tant que {{host}} est éveillé."
+    },
+    "projectsFilter": {
+      "title": "Projets de {{bot}}",
+      "showAll": "Afficher tous les projets",
+      "onlyBot": "Afficher seulement les projets de {{bot}}",
+      "none": "{{bot}} ne travaille encore sur aucun projet"
     }
   },
   "plugins": {

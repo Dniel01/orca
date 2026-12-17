@@ -161,18 +161,21 @@ export function NativeChatMockupPiece({
           label={openLabel}
           onClick={() => {
             if (filePath) {
-              useAppStore
-                .getState()
-                .openFile(
-                  {
-                    filePath,
-                    relativePath: file,
-                    worktreeId: owner.worktreeId,
-                    language: 'html',
-                    mode: 'edit'
-                  },
-                  { preview: false, focusEditor: true }
-                )
+              const state = useAppStore.getState()
+              state.openFile(
+                {
+                  filePath,
+                  relativePath: file,
+                  worktreeId: owner.worktreeId,
+                  language: 'html',
+                  mode: 'edit'
+                },
+                {
+                  preview: false,
+                  focusEditor: true,
+                  placementWorkspaceId: state.activeWorktreeId ?? owner.worktreeId
+                }
+              )
             }
           }}
         >

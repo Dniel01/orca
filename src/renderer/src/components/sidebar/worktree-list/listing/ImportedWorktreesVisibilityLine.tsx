@@ -137,11 +137,11 @@ export default function ImportedWorktreesVisibilityLine({
   return (
     <section
       aria-busy={pending}
-      className={cn('mx-1 my-0.5 ml-3 text-worktree-sidebar-foreground', className)}
+      className={cn('group/hidden-line mx-1 ml-7 text-worktree-sidebar-foreground', className)}
     >
       <div
         className={cn(
-          'flex min-h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[11px] leading-none text-muted-foreground transition-colors',
+          'flex min-h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-[11px] leading-none text-muted-foreground/70 transition-colors',
           'hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-accent-foreground'
         )}
       >
@@ -201,7 +201,7 @@ export default function ImportedWorktreesVisibilityLine({
                     disabled={pending}
                     aria-label={keepHiddenAriaLabel}
                     onClick={onKeepHidden}
-                    className="shrink-0 rounded-md text-muted-foreground hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-accent-foreground"
+                    className="shrink-0 rounded-md text-muted-foreground can-hover:opacity-0 can-hover:group-hover/hidden-line:opacity-100 focus-visible:opacity-100 hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-accent-foreground"
                   >
                     <X className="size-3" aria-hidden="true" />
                   </Button>

@@ -3,6 +3,7 @@ import { CircleX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
+import { useBotProjectsFilter } from '@/components/bots/bot-projects-filter'
 import { everyUserProjectHidden } from '../../../../../../shared/project/catalog/hidden-projects'
 import { WorktreeListShortcutKeyboard } from '../navigation/WorktreeListShortcutKeyboard'
 
@@ -16,6 +17,8 @@ export function SidebarWorktreeListEmptyState({
   const t = useTranslate()
   const discoveryCompleted = useAppStore((s) => s.startupWorktreeRefreshCompleted)
   const repos = useAppStore((s) => s.repos)
+  const botFilter = useBotProjectsFilter()
+  const narrowedBot = botFilter && !botFilter.lifted ? botFilter : null
   const everyProjectHidden = useMemo(() => everyUserProjectHidden(repos), [repos])
   return (
     <div
@@ -27,7 +30,24 @@ export function SidebarWorktreeListEmptyState({
       <WorktreeListShortcutKeyboard />
       <div className="worktree-sidebar-scrollbar flex h-full flex-col overflow-y-auto overflow-x-hidden pl-1 pt-px">
         <div className="flex flex-col items-center gap-2 px-4 py-6 text-center text-[11px] text-muted-foreground">
-          {discoveryCompleted && (
+          {narrowedBot && (
+            <>
+              <span>
+                {t('bots.projectsFilter.none', '{{bot}} isn’t working on any project yet', {
+                  bot: narrowedBot.bot.name
+                })}
+              </span>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => narrowedBot.setLifted(true)}
+                className="border border-border/80 text-[11px]"
+              >
+                {t('bots.projectsFilter.showAll', 'Show all projects')}
+              </Button>
+            </>
+          )}
+          {discoveryCompleted && !narrowedBot && (
             <span>
               {t('auto.components.sidebar.WorktreeList.b7acbf038b', 'No workspaces found')}
             </span>

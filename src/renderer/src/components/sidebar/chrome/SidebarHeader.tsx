@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Bell } from 'lucide-react'
+import { useBotProjectsFilter, useFollowSelectedBot } from '@/components/bots/bot-projects-filter'
+import { BotProjectsFilterToggle } from '@/components/bots/BotProjectsFilterToggle'
 import { cn } from '@/lib/class-names'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
@@ -73,11 +75,15 @@ const SidebarHeader = React.memo(function SidebarHeader({
   )
   const toggleCollapsedGroup = appStoreActions.toggleCollapsedGroup
   const inboxShowing = activityInbox && agentsViewActive
+  useFollowSelectedBot()
+  const botFilter = useBotProjectsFilter()
   const sidebarTitle = inboxShowing
     ? t('appRail.activity', 'Activity')
-    : groupBy === 'repo'
-      ? t('dashboard.sidebar.projects', 'Projects')
-      : t('dashboard.sidebar.workspaces', 'Workspaces')
+    : botFilter && !botFilter.lifted
+      ? t('bots.projectsFilter.title', 'Projects of {{bot}}', { bot: botFilter.bot.name })
+      : groupBy === 'repo'
+        ? t('dashboard.sidebar.projects', 'Projects')
+        : t('dashboard.sidebar.workspaces', 'Workspaces')
   const activityLabel = t(
     agentsViewActive ? 'dashboard.sidebar.closeActivity' : 'dashboard.sidebar.openActivity',
     agentsViewActive ? 'Turn off activity view' : 'View activity'
@@ -104,10 +110,13 @@ const SidebarHeader = React.memo(function SidebarHeader({
       tourTarget={groupBy === 'repo' && !inboxShowing ? 'projects-collapse-all' : undefined}
       // WorktreeList portals the collapse-all toggle here; it owns the rendered project rows.
       titleAccessory={
-        <div
-          ref={projectsCollapseTarget}
-          className="relative flex shrink-0 items-center empty:hidden"
-        />
+        <>
+          {botFilter && !inboxShowing ? <BotProjectsFilterToggle filter={botFilter} /> : null}
+          <div
+            ref={projectsCollapseTarget}
+            className="relative flex shrink-0 items-center empty:hidden"
+          />
+        </>
       }
       summary={
         inboxShowing ? (
