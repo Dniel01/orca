@@ -39,6 +39,20 @@ function serialize(doc: Document, source: string): string {
   return `${doctype}\n${doc.documentElement.outerHTML}\n`
 }
 
+// Placed before the mockup's own styles, so a scrollbar the mockup designs wins.
+const THIN_SCROLLBAR_CSS = `::-webkit-scrollbar{width:8px;height:8px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:rgb(128 128 128 / 40%);border:2px solid transparent;background-clip:padding-box;border-radius:8px;min-height:28px}
+::-webkit-scrollbar-thumb:hover{background-color:rgb(128 128 128 / 65%)}
+html::-webkit-scrollbar{background:var(--nx-scroll-track,transparent)}`
+
+function addThinScrollbars(doc: Document): void {
+  const style = doc.createElement('style')
+  style.setAttribute('data-nx-bridge', '')
+  style.textContent = THIN_SCROLLBAR_CSS
+  doc.head.prepend(style)
+}
+
 const ASSET_ATTRIBUTES = ['src', 'poster'] as const
 
 function isRelativeAsset(url: string): boolean {
@@ -143,6 +157,7 @@ export async function lienzoPage(
     applyEdit(element, edits.get(index))
   })
   await inlineAssets(doc, readAsset)
+  addThinScrollbars(doc)
   const bridge = doc.createElement('script')
   bridge.setAttribute('data-nx-bridge', '')
   bridge.textContent = LIENZO_BRIDGE_SCRIPT
@@ -197,6 +212,7 @@ export async function lienzoPreviewPage(
 ): Promise<string> {
   const doc = parse(source)
   await inlineAssets(doc, readAsset)
+  addThinScrollbars(doc)
   const helper = doc.createElement('script')
   helper.setAttribute('data-nx-bridge', '')
   helper.textContent = script
