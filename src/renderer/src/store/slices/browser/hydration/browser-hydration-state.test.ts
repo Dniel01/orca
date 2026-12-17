@@ -50,22 +50,21 @@ describe('restoring a session a server saved for its paired desktops', () => {
   })
 })
 
-describe('NeXus: one browser, in the right sidebar', () => {
-  it('moves tabs saved in the center or a split into the sidebar, and the center does not show them', () => {
+describe('NeXus: the right sidebar browser', () => {
+  it('restores the tabs saved in the sidebar there, and leaves the ones main lays out in the center', () => {
     const session: WorkspaceSessionState = {
       activeRepoId: null,
       activeWorktreeId: WT,
       activeTabId: null,
       tabsByWorktree: {},
       terminalLayoutsByTabId: {},
-      browserTabsByWorktree: { [WT]: [savedTab('center'), savedTab('split')] },
-      activeBrowserTabIdByWorktree: { [WT]: 'center' },
-      activeTabTypeByWorktree: { [WT]: 'browser' }
+      browserTabsByWorktree: { [WT]: [savedTab('center')] },
+      dockedBrowserTabsByWorktree: { [WT]: [{ ...savedTab('side'), dock: 'right-sidebar' }] }
     }
     const restored = projectHydratedBrowserSession(
       {
         activeWorktreeId: WT,
-        activeTabType: 'browser',
+        activeTabType: 'terminal',
         activeTabTypeByWorktree: {},
         openFiles: [],
         tabsByWorktree: {}
@@ -73,10 +72,10 @@ describe('NeXus: one browser, in the right sidebar', () => {
       session,
       new Set([WT])
     )
-    expect(restored.browserTabsByWorktree[WT]?.map((tab) => tab.dock)).toEqual([
-      'right-sidebar',
-      'right-sidebar'
+    expect(restored.browserTabsByWorktree[WT]?.map((tab) => [tab.id, tab.dock])).toEqual([
+      ['center', undefined],
+      ['side', 'right-sidebar']
     ])
-    expect(restored.activeTabType).not.toBe('browser')
+    expect(restored.browserPagesByWorkspace.side).toHaveLength(1)
   })
 })

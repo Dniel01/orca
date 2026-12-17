@@ -89,6 +89,10 @@ export const workspaceSessionStateSchema: z.ZodType<WorkspaceSessionState> = laz
       'browserTabsByWorktree',
       salvagingRecord(worktreeIdSchema, salvagingArray(browserWorkspaceSchema))
     ),
+    dockedBrowserTabsByWorktree: salvagedOptional(
+      'dockedBrowserTabsByWorktree',
+      salvagingRecord(worktreeIdSchema, salvagingArray(browserWorkspaceSchema))
+    ),
     browserPagesByWorkspace: salvagedOptional(
       'browserPagesByWorkspace',
       salvagingRecord(z.string(), salvagingArray(browserPageSchema))

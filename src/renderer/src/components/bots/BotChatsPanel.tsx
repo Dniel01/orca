@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostDown, useBotHostOffline } from '@/lib/bot-host-views'
 import { callBotRpc } from '@/lib/bot-hosts'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   botChatListView,
@@ -106,7 +106,7 @@ function OlderChatsPaging({
 }
 
 export default function BotChatsPanel(): React.JSX.Element | null {
-  const workspaceId = useAppStore((s) => s.activeWorktreeId)
+  const workspaceId = useAppStoreKey('activeWorktreeId')
   const bot = useBotForWorkspace(workspaceId)
   return bot ? <BotChatsTab key={bot.id} bot={bot} workspaceId={workspaceId ?? undefined} /> : null
 }

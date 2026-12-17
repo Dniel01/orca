@@ -3,6 +3,13 @@ import {
   showProjectOutsideBotFilter,
   useBotProjectRepoIds
 } from '@/components/bots/bot-projects-filter'
+import {
+  canHidePoppedOut,
+  isProjectWindow,
+  isSingleWorkspaceWindow,
+  isTabWindow
+} from '@/lib/workspace/ownership/window-ownership-client'
+import { getWorkspaceMarkerWindowKey } from '@/lib/workspace/ownership/window-ownership-index'
 import { useAppStore } from '@/store'
 import {
   selectSidebarFilterState,
@@ -124,35 +131,58 @@ function getRevealTargetHostId(state: AppState, worktree: Worktree, repo: Repo |
 }
 
 export function useSidebarWorktreeFilters() {
+  const tabWindow = isTabWindow()
+  const projectScoped = isProjectWindow() || isSingleWorkspaceWindow()
+  const ignorePoppedOut = !canHidePoppedOut()
   const ownFilterState = useAppStore(selectSidebarFilterState)
-  const filterRepoIds = useBotProjectRepoIds(ownFilterState.filterRepoIds)
+  // A window of its own lists what it was opened for, so the selected bot never narrows it.
+  const botRepoIds = useBotProjectRepoIds(ownFilterState.filterRepoIds)
+  const filterRepoIds = tabWindow || projectScoped ? ownFilterState.filterRepoIds : botRepoIds
   const narrowedToBot = filterRepoIds !== ownFilterState.filterRepoIds
   const filterState = useMemo(
     () => (narrowedToBot ? { ...ownFilterState, filterRepoIds } : ownFilterState),
     [ownFilterState, narrowedToBot, filterRepoIds]
   )
 
-  const revealWorkspaceFilters = useCallback((worktree: Worktree) => {
-    if (!worktree.id.startsWith('folder:')) {
-      showProjectOutsideBotFilter(worktree.repoId)
-    }
-    const state = useAppStore.getState()
-    const repo = state.repos.find((candidate) => candidate.id === worktree.repoId)
-    const context = {
-      state,
-      statuses: readRuntimeStatuses(),
-      worktree,
-      repo,
-      targetHostId: getRevealTargetHostId(state, worktree, repo)
-    }
-    for (const key of activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state))) {
-      REVEAL_WORKSPACE[key](context)
-    }
-  }, [])
+  const revealWorkspaceFilters = useCallback(
+    (worktree: Worktree) => {
+      if (!worktree.id.startsWith('folder:')) {
+        showProjectOutsideBotFilter(worktree.repoId)
+      }
+      const state = useAppStore.getState()
+      const repo = state.repos.find((candidate) => candidate.id === worktree.repoId)
+      const targetHostId = getRevealTargetHostId(state, worktree, repo)
+      const context = {
+        state,
+        statuses: readRuntimeStatuses(),
+        worktree,
+        repo,
+        targetHostId
+      }
+      for (const key of activeWorkspaceRowFilterKeys(
+        sidebarWorkspaceRowFilters(state, { ignoreProjectAndHost: projectScoped })
+      )) {
+        REVEAL_WORKSPACE[key](context)
+      }
+      if (
+        !ignorePoppedOut &&
+        state.hidePoppedOutWorkspaces &&
+        getWorkspaceMarkerWindowKey(worktree.id, targetHostId) !== null
+      ) {
+        state.setHidePoppedOutWorkspaces(false)
+      }
+    },
+    [ignorePoppedOut, projectScoped]
+  )
 
   return {
     filterState,
-    hasFilters: sidebarHasActiveFilters(ownFilterState),
+    hasFilters: tabWindow
+      ? false
+      : sidebarHasActiveFilters(ownFilterState, {
+          ignoreProjectAndHost: projectScoped,
+          ignorePoppedOut
+        }),
     /** The selected bot's projects narrow the list; not one of the person's filters, so clearing leaves it. */
     narrowedToBot,
     clearFilters: clearSidebarFiltersKeepingActiveRow,

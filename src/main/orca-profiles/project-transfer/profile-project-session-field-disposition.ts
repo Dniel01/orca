@@ -107,6 +107,11 @@ export const WORKSPACE_SESSION_FIELD_DISPOSITION = {
     onTransfer: 'copiedByBespokeRule',
     onWorkspaceRemoval: 'bespoke'
   },
+  dockedBrowserTabsByWorktree: {
+    onRepoRemoval: 'prunedByBespokeRule',
+    onTransfer: 'copiedByBespokeRule',
+    onWorkspaceRemoval: 'bespoke'
+  },
   // Follow browser workspace IDs resolved above.
   browserPagesByWorkspace: {
     onRepoRemoval: 'prunedByBespokeRule',

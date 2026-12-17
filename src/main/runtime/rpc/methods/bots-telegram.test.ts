@@ -66,6 +66,7 @@ describe('bots.telegram.* RPCs', () => {
   let bot: Bot
 
   beforeEach(async () => {
+    process.env.ORCA_TELEGRAM_CONNECTOR = '1'
     clearActiveTelegramPairings()
     dir = await mkdtemp(join(tmpdir(), 'orca-tg-rpc-'))
     fake = new FakeTelegramServer()
@@ -115,6 +116,7 @@ describe('bots.telegram.* RPCs', () => {
     host.stop()
     await fake.close()
     delete process.env.ORCA_TELEGRAM_API_BASE_URL
+    delete process.env.ORCA_TELEGRAM_CONNECTOR
     await rm(dir, { recursive: true, force: true })
   })
 

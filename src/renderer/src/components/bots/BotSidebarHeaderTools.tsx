@@ -11,12 +11,14 @@ export function BotSidebarHeaderTools({
   entries,
   searchOpen,
   searchButtonRef,
-  onToggleSearch
+  onToggleSearch,
+  showSearch = true
 }: {
   entries: readonly HostedEntry[]
   searchOpen: boolean
   searchButtonRef: React.Ref<HTMLButtonElement>
   onToggleSearch: () => void
+  showSearch?: boolean
 }): React.JSX.Element {
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false)
   return (
@@ -31,11 +33,13 @@ export function BotSidebarHeaderTools({
         <BotSidebarOptionsMenu entries={entries} onMenuOpenChange={setOptionsMenuOpen} />
       </div>
       <BotSidebarSortMenu />
-      <BotSidebarSearchButton
-        open={searchOpen}
-        buttonRef={searchButtonRef}
-        onToggle={onToggleSearch}
-      />
+      {showSearch ? (
+        <BotSidebarSearchButton
+          open={searchOpen}
+          buttonRef={searchButtonRef}
+          onToggle={onToggleSearch}
+        />
+      ) : null}
     </div>
   )
 }

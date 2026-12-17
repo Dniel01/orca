@@ -1,15 +1,24 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LAYOUT_CACHE_ORACLE_ENV } from '../../../../../shared/workspace-layout/layout-cache-oracle-diff'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import {
   buildLayoutFrameStorePatch,
   type LayoutFrameStoreState
 } from './workspace-layout-frame-store-patch'
-import type { LayoutFrameSlices } from './workspace-layout-frame-slices'
+import { buildLayoutFrameSlices, type LayoutFrameSlices } from './workspace-layout-frame-slices'
+import type { PublishedWorkspaceLayout } from '../../../../../shared/workspace-layout/published-layout/workspace-layout-published'
 import type { DroppedTabRecordsState } from './frame-dropped-terminal-tab-records'
 import {
   readRecordChanges,
   readTabMapChanges
 } from '../../record-transitions/keyed-record-change-reads'
+
+beforeEach(() => {
+  vi.stubEnv(LAYOUT_CACHE_ORACLE_ENV, '1')
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 const tab = (id: string, worktreeId: string): TerminalTab =>
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only id and worktreeId are read by the patch's binding retirement.
@@ -57,6 +66,24 @@ describe('buildLayoutFrameStorePatch', () => {
 
     expect(patch.ptyIdsByTabId).toEqual({ kept: ['pty-kept'], moved: ['pty-moved'] })
     expect(patch.localOnlyScrollbackByTabId).toEqual({})
+  })
+
+  it('keeps the right sidebar browser tab main never holds, with its pages', () => {
+    const page = { id: 'page', workspaceId: 'docked', worktreeId: 'a', url: 'https://example.com' }
+    const docked = { id: 'docked', worktreeId: 'a', dock: 'right-sidebar', activePageId: 'page' }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: browser records with only the fields the patch reads.
+    const state = {
+      ...storeState({ a: [tab('kept', 'a'), tab('closed', 'a')] }),
+      browserTabsByWorktree: { a: [docked] },
+      browserPagesByWorkspace: { docked: [page] }
+    } as unknown as LayoutFrameStoreState & DroppedTabRecordsState
+    const shown = {
+      ...state,
+      ...buildLayoutFrameStorePatch(state, frame({ a: [tab('kept', 'a')] }), ['a'])
+    }
+
+    expect(shown.browserTabsByWorktree.a).toEqual([docked])
+    expect(shown.browserPagesByWorkspace.docked).toEqual([page])
   })
 
   // Order matters: a flush builds the destination ([to], new) before the source ([from], shown).
@@ -133,5 +160,148 @@ describe('buildLayoutFrameStorePatch', () => {
     expect(active?.kind === 'addressed' && [...active.keys]).toEqual(['a'])
     const layouts = readRecordChanges(patch.terminalLayoutsByTabId!, state.terminalLayoutsByTabId)
     expect(layouts?.kind === 'addressed' && [...layouts.keys]).toEqual(['a2'])
+  })
+})
+
+describe('buildLayoutFrameSlices group fallback selection', () => {
+  const layoutWithTwoSurvivingTabs = (worktreeId: string): PublishedWorkspaceLayout => ({
+    worktreeId,
+    groups: [
+      { id: 'group-a', tabIds: ['tab-chat', 'tab-term-1'] },
+      { id: 'group-b', tabIds: ['tab-term-2'] }
+    ],
+    groupLayout: {
+      type: 'split',
+      direction: 'horizontal',
+      ratio: 0.5,
+      first: { type: 'leaf', groupId: 'group-a' },
+      second: { type: 'leaf', groupId: 'group-b' }
+    },
+    tabs: [
+      {
+        id: 'tab-chat',
+        kind: 'agent-session',
+        entityId: 'tab-chat',
+        executionHostId: 'local',
+        createdAt: 1,
+        customTitle: null,
+        color: null,
+        isPinned: false,
+        isPreview: false
+      },
+      {
+        id: 'tab-term-1',
+        kind: 'terminal',
+        entityId: 'tab-term-1',
+        executionHostId: 'local',
+        createdAt: 2,
+        customTitle: null,
+        color: null,
+        isPinned: false,
+        isPreview: false,
+        terminal: {
+          root: { type: 'leaf', leafId: '00000000-0000-4000-8000-000000000001' },
+          panes: [{ leafId: '00000000-0000-4000-8000-000000000001' }]
+        }
+      },
+      {
+        id: 'tab-term-2',
+        kind: 'terminal',
+        entityId: 'tab-term-2',
+        executionHostId: 'local',
+        createdAt: 3,
+        customTitle: null,
+        color: null,
+        isPinned: false,
+        isPreview: false,
+        terminal: {
+          root: { type: 'leaf', leafId: '00000000-0000-4000-8000-000000000002' },
+          panes: [{ leafId: '00000000-0000-4000-8000-000000000002' }]
+        }
+      }
+    ],
+    editorFiles: [],
+    browserTabs: []
+  })
+
+  it('picks the most recently active surviving tab instead of tabOrder[0] when a group loses its active tab', () => {
+    const wt = 'repo::/wt'
+    const slices = buildLayoutFrameSlices({
+      layouts: { [wt]: layoutWithTwoSurvivingTabs(wt) },
+      facts: {
+        tabLabels: { [wt]: { 'tab-chat': 'Chat' } },
+        terminalRows: {},
+        scrollback: {},
+        browserTabs: {},
+        browserPagesByWorkspace: {},
+        localOnlyScrollbackByTabId: {}
+      },
+      view: {
+        activeRepoId: null,
+        activeWorktreeId: wt,
+        activeTabId: 'tab-term-2',
+        activeTabIdByWorktree: { [wt]: 'tab-term-2' },
+        activeGroupIdByWorktree: { [wt]: 'group-b' },
+        activeFileIdByWorktree: {},
+        activeBrowserTabIdByWorktree: {},
+        activeTabTypeByWorktree: { [wt]: 'terminal' },
+        markdownFrontmatterVisible: {},
+        groups: {
+          [wt]: {
+            'group-a': {
+              activeTabId: 'tab-term-2',
+              recentTabIds: ['tab-chat', 'tab-term-1', 'tab-term-2']
+            },
+            'group-b': {
+              activeTabId: 'tab-term-2',
+              recentTabIds: ['tab-term-2']
+            }
+          }
+        },
+        lastFocusedAt: {},
+        panes: {},
+        editorDrafts: {}
+      }
+    })
+    const groupA = slices.groupsByWorktree[wt]?.find((group) => group.id === 'group-a')
+    expect(groupA?.activeTabId).toBe('tab-term-1')
+    expect(groupA?.recentTabIds).toEqual(['tab-chat', 'tab-term-1'])
+  })
+
+  it('falls back to tabOrder[0] when a group has no surviving recentTabIds', () => {
+    const wt = 'repo::/wt'
+    const slices = buildLayoutFrameSlices({
+      layouts: { [wt]: layoutWithTwoSurvivingTabs(wt) },
+      facts: {
+        tabLabels: { [wt]: { 'tab-chat': 'Chat' } },
+        terminalRows: {},
+        scrollback: {},
+        browserTabs: {},
+        browserPagesByWorkspace: {},
+        localOnlyScrollbackByTabId: {}
+      },
+      view: {
+        activeRepoId: null,
+        activeWorktreeId: wt,
+        activeTabId: 'tab-term-2',
+        activeTabIdByWorktree: { [wt]: 'tab-term-2' },
+        activeGroupIdByWorktree: { [wt]: 'group-b' },
+        activeFileIdByWorktree: {},
+        activeBrowserTabIdByWorktree: {},
+        activeTabTypeByWorktree: { [wt]: 'terminal' },
+        markdownFrontmatterVisible: {},
+        groups: {
+          [wt]: {
+            'group-a': { activeTabId: 'tab-term-2', recentTabIds: ['tab-term-2'] },
+            'group-b': { activeTabId: 'tab-term-2', recentTabIds: ['tab-term-2'] }
+          }
+        },
+        lastFocusedAt: {},
+        panes: {},
+        editorDrafts: {}
+      }
+    })
+    const groupA = slices.groupsByWorktree[wt]?.find((group) => group.id === 'group-a')
+    expect(groupA?.activeTabId).toBe('tab-chat')
   })
 })

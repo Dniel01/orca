@@ -5,6 +5,10 @@ import type {
 } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { BrowserPageAnnotation } from '../../../../../shared/browser/element-grab/browser-grab-types'
 import type { WorkspaceSessionState } from '../../../../../shared/workspace-session/workspace-session-state-types'
+import {
+  dockedBrowserTabsByWorktreeOf,
+  layoutBrowserTabsByWorktreeOf
+} from '../../../../../shared/workspace-session/docked-browser-tabs'
 import type { RemoteBrowserPageHandle } from '../../../store/slices/browser/browser-slice-contract'
 
 export function buildBrowserSessionData(
@@ -15,11 +19,15 @@ export function buildBrowserSessionData(
   browserAnnotationsByPageId: Record<string, BrowserPageAnnotation[]>
 ): Pick<
   WorkspaceSessionState,
-  'browserTabsByWorktree' | 'browserPagesByWorkspace' | 'activeBrowserTabIdByWorktree'
+  | 'browserTabsByWorktree'
+  | 'dockedBrowserTabsByWorktree'
+  | 'browserPagesByWorkspace'
+  | 'activeBrowserTabIdByWorktree'
 > {
   return {
     // Why: guest webContents are recreated on restore, so persist only lightweight chrome state (loading reset to false).
     browserTabsByWorktree: buildPersistedBrowserTabsByWorktree(browserTabsByWorktree),
+    dockedBrowserTabsByWorktree: buildPersistedDockedBrowserTabsByWorktree(browserTabsByWorktree),
     browserPagesByWorkspace: buildPersistedBrowserPagesByWorkspace(
       browserPagesByWorkspace,
       remoteBrowserPageHandlesByPageId,
@@ -29,9 +37,22 @@ export function buildBrowserSessionData(
   }
 }
 
+/** The tabs main's layout holds; the right sidebar's go in their own field. */
 export function buildPersistedBrowserTabsByWorktree(
   browserTabsByWorktree: Record<string, BrowserWorkspace[]>
 ): WorkspaceSessionState['browserTabsByWorktree'] {
+  return persistedBrowserTabs(layoutBrowserTabsByWorktreeOf(browserTabsByWorktree))
+}
+
+export function buildPersistedDockedBrowserTabsByWorktree(
+  browserTabsByWorktree: Record<string, BrowserWorkspace[]>
+): Record<string, BrowserWorkspace[]> {
+  return persistedBrowserTabs(dockedBrowserTabsByWorktreeOf(browserTabsByWorktree))
+}
+
+function persistedBrowserTabs(
+  browserTabsByWorktree: Record<string, BrowserWorkspace[]>
+): Record<string, BrowserWorkspace[]> {
   return Object.fromEntries(
     Object.entries(browserTabsByWorktree).map(([worktreeId, tabs]) => [
       worktreeId,

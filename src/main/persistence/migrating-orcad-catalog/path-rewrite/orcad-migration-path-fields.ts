@@ -74,6 +74,20 @@ export const ORCAD_MIGRATION_PATH_FIELDS: readonly {
     at: 'dormantState.workspaceSession.browserTabsByWorktree{}[].docLocation.filePath',
     kind: 'absolute'
   },
+  { at: 'dormantState.workspaceSession.dockedBrowserTabsByWorktree{key}', kind: 'owner-key' },
+  {
+    at: 'dormantState.workspaceSession.dockedBrowserTabsByWorktree{}[].worktreeId',
+    kind: 'worktree-id'
+  },
+  { at: 'dormantState.workspaceSession.dockedBrowserTabsByWorktree{}[].url', kind: 'url' },
+  {
+    at: 'dormantState.workspaceSession.dockedBrowserTabsByWorktree{}[].docLocation.worktreeId',
+    kind: 'worktree-id'
+  },
+  {
+    at: 'dormantState.workspaceSession.dockedBrowserTabsByWorktree{}[].docLocation.filePath',
+    kind: 'absolute'
+  },
   {
     at: 'dormantState.workspaceSession.browserPagesByWorkspace{}[].worktreeId',
     kind: 'worktree-id'

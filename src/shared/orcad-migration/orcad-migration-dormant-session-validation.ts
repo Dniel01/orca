@@ -1,4 +1,5 @@
 import type { WorkspaceSessionState } from '../workspace-session/workspace-session-state-types'
+import { savedBrowserTabsByWorktreeOf } from '../workspace-session/docked-browser-tabs'
 import { parseWorkspaceSession } from '../workspace-session/workspace-session-schema'
 import {
   ownedEditorFileId,
@@ -67,7 +68,7 @@ export function assertOrcadMigrationDormantWorkspaceSessionReferences(args: {
       throw new Error('orcad_migration_dormant_workspace_session_markdown_scope_invalid')
     }
   }
-  for (const [ownerKey, workspaces] of Object.entries(session.browserTabsByWorktree ?? {})) {
+  for (const [ownerKey, workspaces] of Object.entries(savedBrowserTabsByWorktreeOf(session))) {
     assertOwner(args.owns, ownerKey)
     for (const workspace of workspaces) {
       assertOwner(args.owns, workspace.worktreeId)

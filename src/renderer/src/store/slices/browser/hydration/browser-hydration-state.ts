@@ -3,7 +3,6 @@ import type {
   BrowserWorkspace
 } from '../../../../../../shared/browser/workspaces/browser-workspace-types'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 import '../../../../../../shared/orca-profiles/constants'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import type {
@@ -19,7 +18,8 @@ import {
   buildRestoredRemoteBrowserPageHandles,
   getFallbackTabTypeForWorktree
 } from '../hosts/browser-host-state'
-import { isDockedBrowserTab, shouldDockNewBrowserTab } from '../docking/right-sidebar-browser-dock'
+import { savedBrowserTabsByWorktreeOf } from '../../../../../../shared/workspace-session/docked-browser-tabs'
+import { isDockedBrowserTab } from '../docking/right-sidebar-browser-dock'
 
 /** The browser state a stored session restores, given what the earlier hydration steps wrote. */
 export function projectHydratedBrowserSession(
@@ -40,7 +40,7 @@ export function projectHydratedBrowserSession(
     skipsHostedTabs?: true
   } = {}
 ) {
-  const persistedTabsByWorktree = session.browserTabsByWorktree ?? {}
+  const persistedTabsByWorktree = savedBrowserTabsByWorktreeOf(session)
   const persistedPagesByWorkspace = session.browserPagesByWorkspace ?? {}
   const persistedActiveBrowserTabIdByWorktree = session.activeBrowserTabIdByWorktree ?? {}
   const persistedActiveTabTypeByWorktree = session.activeTabTypeByWorktree ?? {}
@@ -63,10 +63,8 @@ export function projectHydratedBrowserSession(
         ? storedPages
         : [
             {
-              // Switch point: a frame names the page before its record lands; keep that id stable.
-              id:
-                (ORCA_LAYOUT_OWNER_IS_MAIN ? (tab.activePageId ?? tab.pageIds?.[0]) : undefined) ??
-                createBrowserUuid(),
+              // A frame names the page before its record lands; keep that id stable.
+              id: tab.activePageId ?? tab.pageIds?.[0] ?? createBrowserUuid(),
               workspaceId: tab.id,
               worktreeId,
               url: normalizeUrl(tab.url),
@@ -106,10 +104,6 @@ export function projectHydratedBrowserSession(
         mirrorWorkspaceFromActivePage(
           {
             ...tab,
-            // NeXus: one browser, in the right sidebar; tabs saved in the center or a split move there.
-            ...(!tab.clientHost && shouldDockNewBrowserTab(worktreeId, undefined)
-              ? { dock: 'right-sidebar' as const }
-              : {}),
             activePageId: nextPages.some((page) => page.id === tab.activePageId)
               ? (tab.activePageId ?? nextPages[0]?.id ?? null)
               : (nextPages[0]?.id ?? null),

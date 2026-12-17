@@ -27,6 +27,8 @@ export type BotSidebarView = {
   hideSleepingBots: boolean
   /** Agents shared with this account drop off; its own stay. */
   hideSharedBots: boolean
+  /** Bots and bot groups owned by another window drop off. */
+  hidePoppedOutBots: boolean
   /** A bot's worker lines with nothing running drop off, as the projects' Hide sleeping. */
   hideSleepingWorkers: boolean
   listBy?: BotSidebarListBy
@@ -39,6 +41,7 @@ export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
   hidePausedBots: false,
   hideSleepingBots: false,
   hideSharedBots: false,
+  hidePoppedOutBots: false,
   hideSleepingWorkers: false
 }
 
@@ -52,6 +55,7 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
     hidePausedBots: saved.hidePausedBots === true,
     hideSleepingBots: saved.hideSleepingBots === true,
     hideSharedBots: saved.hideSharedBots === true,
+    hidePoppedOutBots: saved.hidePoppedOutBots === true,
     hideSleepingWorkers: saved.hideSleepingWorkers === true,
     ...(saved.showHiddenBots === true ? { showHiddenBots: true } : {}),
     ...(saved.listBy === 'folders' || saved.listBy === 'conversations' || saved.listBy === 'bots'
@@ -66,6 +70,7 @@ export function countActiveBotSidebarFilters(view: BotSidebarView): number {
     Number(view.hidePausedBots) +
     Number(view.hideSleepingBots) +
     Number(view.hideSharedBots) +
+    Number(view.hidePoppedOutBots) +
     Number(view.hideSleepingWorkers) +
     Number(view.listBy === 'folders' || view.listBy === 'conversations')
   )
@@ -80,6 +85,15 @@ export function withoutSharedBots<E extends { kind: 'bot' | 'group' }>(
   return view.hideSharedBots
     ? entries.filter((entry) => entry.kind !== 'bot' || !isShared(entry))
     : entries
+}
+
+/** Hide popped-out bots leaves out bots and bot groups owned by another window. */
+export function withoutPoppedOutBots<E extends { kind: 'bot' | 'group' }>(
+  entries: readonly E[],
+  view: BotSidebarView,
+  isPoppedOut: (entry: E) => boolean
+): readonly E[] {
+  return view.hidePoppedOutBots ? entries.filter((entry) => !isPoppedOut(entry)) : entries
 }
 
 type ArrangedEntry =

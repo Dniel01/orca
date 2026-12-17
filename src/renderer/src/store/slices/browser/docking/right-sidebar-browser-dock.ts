@@ -1,6 +1,5 @@
 import type { BrowserWorkspace } from '../../../../../../shared/browser/workspaces/browser-workspace-types'
 import { isFloatingWorkspaceId } from '../../../../../../shared/workspace/identity/floating-workspace-worktree'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 import type { AppState } from '../../../types'
 import type { CreateBrowserTabOptions } from '../browser-slice-contract'
 
@@ -17,17 +16,13 @@ export function isDockedBrowserTab(
 }
 
 /** Which new browser tabs open in the sidebar: every one in a normal workspace. The floating
- *  workspace has no right sidebar, and a layout-owner build draws tabs from main's frame. */
+ *  workspace has no right sidebar. Main never holds a sidebar tab: its frames leave them alone. */
 export function shouldDockNewBrowserTab(
   worktreeId: string,
-  options: Pick<CreateBrowserTabOptions, 'namedByPage' | 'placement'> | undefined,
-  layoutOwnerIsMain: boolean = ORCA_LAYOUT_OWNER_IS_MAIN
+  options: Pick<CreateBrowserTabOptions, 'namedByPage' | 'placement'> | undefined
 ): boolean {
   return (
-    !layoutOwnerIsMain &&
-    !options?.namedByPage &&
-    options?.placement !== 'center' &&
-    !isFloatingWorkspaceId(worktreeId)
+    !options?.namedByPage && options?.placement !== 'center' && !isFloatingWorkspaceId(worktreeId)
   )
 }
 

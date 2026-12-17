@@ -1,4 +1,13 @@
 import { selectAgentSessionCurrentRequests } from '../../../../../../src/shared/agent-session/requests/agent-session-current-requests'
+import { isStructuredAgentId } from '../../../../../../src/shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
+import {
+  structuredAgentSessionSendSwitchesAgent,
+  structuredAgentSessionSendWire
+} from '../../../../../../src/shared/agent-session/requests/structured-agent-session-send-delivery'
+import type {
+  StructuredAgentSessionSendControl,
+  StructuredAgentSessionTargetSelection
+} from '../../../../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { StructuredAgentSessionState } from '../../../../../../src/shared/agent-session/view/live-read/structured-agent-session-reducer'
 import {
   structuredAgentSessionFollowUpsQueue,
@@ -45,4 +54,54 @@ export function mobileStructuredSendQueues(
       selectAgentSessionCurrentRequests(state)
     )
   )
+}
+
+export function resolveMobileStructuredSendControl(args: {
+  agent: string | null
+  switchCapable: boolean
+  preserveHostStagedTarget?: boolean
+  queueCapable: boolean
+  queueFollowUps: boolean
+  state: Pick<StructuredAgentSessionState, 'items' | 'currentRequests' | 'queuedMessages'>
+  alternate?: boolean
+  isWorking: boolean
+  stopping: boolean
+  isOrdinaryComposerSend: boolean
+  /** What goes out: plain text joins the running turn. Absent, the queue rule alone decides. */
+  content?: { text: string; imageCount: number; continuesUsageLimit?: boolean }
+  pinActiveAgent?: boolean
+  explicitTarget?: StructuredAgentSessionTargetSelection
+  stagedTarget?: StructuredAgentSessionTargetSelection
+  captureSelection: () => Pick<StructuredAgentSessionSendControl, 'options' | 'selection'>
+}) {
+  const { agent, queueCapable, queueFollowUps, state } = args
+  const validAgent = agent && isStructuredAgentId(agent) ? agent : undefined
+  const fallback = args.preserveHostStagedTarget || !validAgent ? undefined : { agent: validAgent }
+  const targetSelection = args.switchCapable
+    ? (args.explicitTarget ??
+      (args.pinActiveAgent && validAgent
+        ? { agent: validAgent }
+        : args.isOrdinaryComposerSend
+          ? (args.stagedTarget ?? fallback)
+          : undefined))
+    : undefined
+  const switches = structuredAgentSessionSendSwitchesAgent(
+    targetSelection?.agent,
+    agent ?? undefined
+  )
+  const queues = mobileStructuredSendQueues(queueCapable, queueFollowUps, state, args)
+  const requested = mobileStructuredSendDelivery(queues, {
+    alternate: args.alternate,
+    ...(args.content ?? { text: '', imageCount: 0 })
+  })
+  return {
+    ...structuredAgentSessionSendWire({
+      requested,
+      queueSupported: queueCapable,
+      targetSelection,
+      currentAgent: agent ?? ''
+    }),
+    ...(switches ? {} : args.captureSelection()),
+    ...(args.switchCapable && !switches && validAgent && { optionsAgent: validAgent })
+  }
 }

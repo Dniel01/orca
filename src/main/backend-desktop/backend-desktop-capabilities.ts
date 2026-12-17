@@ -14,6 +14,7 @@ import { readUsageWorktreeCatalog } from '../usage/worktree-attribution/usage-wo
 import { isTelemetryEnabled } from '../telemetry/client'
 import { captureAgentTokenUsageDaily } from '../telemetry/agent-token-usage-capture'
 import type { UsageWorktreeSource } from '../usage/worktree-attribution/usage-worktree-metadata'
+import { windowOfSender } from '../window/app-window-registry'
 import { desktopRendererHtmlPath } from '../window/desktop-bundle-paths'
 import { packagedRendererPageUrl } from '../window/packaged-renderer-asset'
 import { isRendererDocumentNavigation } from '../window/security/renderer-document-navigation'
@@ -126,6 +127,10 @@ export function admitBackendPortRequest(
   sender: WebContents
   senderFrame: WebFrameMain
   role: BackendDocumentRole
+  webContentsId: number
+  windowKey: string
+  trust: 'full' | 'companion'
+  isRegistered(): boolean
   token: string
   purpose: BackendConnectionPurpose
 } {
@@ -138,10 +143,28 @@ export function admitBackendPortRequest(
   }
   const { sender, senderFrame } = event
   const role = senderFrame && senderFrame === sender.mainFrame && backendDocumentRole(sender)
-  if (!senderFrame || !role) {
+  const entry = role && windowOfSender(sender)
+  if (
+    !senderFrame ||
+    !role ||
+    !entry ||
+    entry.window.webContents !== sender ||
+    role !== (entry.trust === 'full' ? 'main' : entry.kind === 'space' ? 'space' : 'popout')
+  ) {
     throw new Error('This document cannot connect to Orca.')
   }
-  return { sender, senderFrame, role, token, purpose }
+  const { webContentsId, windowKey, trust } = entry
+  return {
+    sender,
+    senderFrame,
+    role,
+    token,
+    purpose,
+    webContentsId,
+    windowKey,
+    trust,
+    isRegistered: () => windowOfSender(sender) === entry && backendDocumentRole(sender) === role
+  }
 }
 
 export const BACKEND_IDLE_STOP_MS = 2 * 60_000

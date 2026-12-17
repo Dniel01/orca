@@ -1,3 +1,4 @@
+import { savedBrowserTabsByWorktreeOf } from './docked-browser-tabs'
 import type { WorkspaceSessionState } from './workspace-session-state-types'
 import { isStructuredTab } from '../agent-session/view/structured-agent-session-tab'
 import {
@@ -6,7 +7,10 @@ import {
 } from '../agent-session/view/agent-session-status-slept-at'
 import { normalizeWorkspaceSessionKeyToWorkspaceId } from '../workspace/identity/workspace-scope'
 
-type SessionTabs = Pick<WorkspaceSessionState, 'browserTabsByWorktree' | 'unifiedTabs'>
+type SessionTabs = Pick<
+  WorkspaceSessionState,
+  'browserTabsByWorktree' | 'dockedBrowserTabsByWorktree' | 'unifiedTabs'
+>
 type ChatStatusLookup = (sessionId: string) => AgentSessionSleepFields | undefined
 
 /** Client sessions report browser/native-chat sidebar activity; hosts report live terminals/agents. Read saved session keys, matching renderer getWorktreeIdsWithStructuredChat.
@@ -20,7 +24,7 @@ export function getWorkspaceSessionTabActivity(
 } {
   const browser = new Set<string>()
   const structuredChat = new Set<string>()
-  for (const [key, tabs] of Object.entries(session?.browserTabsByWorktree ?? {})) {
+  for (const [key, tabs] of Object.entries(session ? savedBrowserTabsByWorktreeOf(session) : {})) {
     if (tabs.length > 0) {
       browser.add(normalizeWorkspaceSessionKeyToWorkspaceId(key))
     }

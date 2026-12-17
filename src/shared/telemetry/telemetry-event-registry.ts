@@ -14,7 +14,7 @@ import {
 } from './schemas/telemetry-onboarding-language-schemas'
 import { agentTokenUsageDailySchema } from './schemas/telemetry-agent-token-usage-schema'
 import { codexLegacyHistoryImportSchema } from './schemas/telemetry-codex-legacy-history-event-schemas'
-import { legacyJournalRetirementSchema } from './schemas/telemetry-legacy-journal-retirement-schema'
+import { legacyJournalRetirementTelemetrySchema } from './schemas/telemetry-legacy-journal-retirement-schema'
 import {
   chatHistoryCleanupRunSchema,
   deletedChatsDiscardSchema
@@ -128,6 +128,7 @@ import {
   addRepoNestedImportResultSchema,
   addRepoNestedScanResultSchema,
   addRepoSetupStepActionEventSchema,
+  multiRepoProjectChangedSchema,
   setupScriptPromptActionSchema,
   setupScriptPromptShownSchema,
   workspaceCreateFailedSchema
@@ -145,7 +146,10 @@ import {
   worktreeCardStyleChangedSchema
 } from './schemas/telemetry-worktree-card-event-schemas'
 import { workspaceCreateMoreSchema } from './schemas/telemetry-workspace-create-schemas'
-import { appRailAutoHideToggledSchema } from './schemas/telemetry-app-rail-event-schemas'
+import {
+  appRailAutoHideToggledSchema,
+  appRailIntroActionSchema
+} from './schemas/telemetry-app-rail-event-schemas'
 import {
   sshHostServerConversionSchema,
   sshHostServerDecidedSchema,
@@ -179,6 +183,7 @@ export const eventSchemas = {
   add_repo_nested_scan_result: addRepoNestedScanResultSchema,
   add_repo_nested_import_action: addRepoNestedImportActionSchema,
   add_repo_nested_import_result: addRepoNestedImportResultSchema,
+  multi_repo_project_changed: multiRepoProjectChangedSchema,
   workspace_created: workspaceCreatedSchema,
   workspace_create_failed: workspaceCreateFailedSchema,
   workspace_create_more: workspaceCreateMoreSchema,
@@ -218,6 +223,7 @@ export const eventSchemas = {
   worktree_card_style_changed: worktreeCardStyleChangedSchema,
   worktree_cards_intro_action: worktreeCardsIntroActionSchema,
   app_rail_auto_hide_toggled: appRailAutoHideToggledSchema,
+  app_rail_intro_action: appRailIntroActionSchema,
 
   native_chat_toggled: nativeChatToggledSchema,
   native_chat_message_sent: nativeChatMessageSentSchema,
@@ -299,7 +305,7 @@ export const eventSchemas = {
   wsl_usage_snapshot: wslUsageSnapshotSchema,
 
   codex_legacy_history_import: codexLegacyHistoryImportSchema,
-  legacy_journal_retirement: legacyJournalRetirementSchema,
+  legacy_journal_retirement: legacyJournalRetirementTelemetrySchema,
   chat_history_cleanup_run: chatHistoryCleanupRunSchema,
   deleted_chats_discard: deletedChatsDiscardSchema,
 

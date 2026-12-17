@@ -1,13 +1,11 @@
 // The Projects list follows the selected bot: it lists only the projects that bot works on.
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import { botRefKey } from '@/lib/bot-hosts'
-import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import { BOT_WORK_KINDS } from '../../../../shared/bots/bot-change-scope'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
-import { useBotForWorkspace } from './bot-workspace'
 import { createBotHostRead, useBotHostRead } from './use-bot-host-read'
 
 /** The host reads the bot's whole saved chats for this, so a working bot asks at most this often. */
@@ -34,25 +32,19 @@ const botProjectsStore = createStore<{
 const setLifted = (lifted: boolean): void =>
   botProjectsStore.setState(({ bot }) => ({ liftedFor: lifted && bot ? botRefKey(bot) : null }))
 
-/** Follows the bot in front. Opening a branch of one of its projects keeps it; anything else lets go. */
-export function useFollowSelectedBot(): void {
-  const workspaceKey = useAppStore((s) => s.activeWorkspaceKey)
-  const worktreeId = useAppStore((s) => s.activeWorktreeId)
-  const selected = useBotForWorkspace(workspaceKey ?? worktreeId)
-  useEffect(() => {
-    const { bot, liftedFor } = botProjectsStore.getState()
-    if (selected) {
-      botProjectsStore.setState({
-        bot: selected,
-        liftedFor: liftedFor === botRefKey(selected) ? liftedFor : null
-      })
-      return
-    }
-    const repoIds = bot && projectsRead.snapshot(botRefKey(bot))
-    if (worktreeId && !repoIds?.includes(getRepoIdFromWorktreeId(worktreeId))) {
-      botProjectsStore.setState({ bot: null, liftedFor: null })
-    }
-  }, [selected, worktreeId])
+/** The bot in front is `bot`; a lifted filter stays lifted only for the same bot. */
+export function followBotProjects(bot: Bot): void {
+  const { liftedFor } = botProjectsStore.getState()
+  botProjectsStore.setState({ bot, liftedFor: liftedFor === botRefKey(bot) ? liftedFor : null })
+}
+
+/** Lets go of the followed bot, unless `worktreeId` is a branch of one of its projects. */
+export function leaveBotProjectsFor(worktreeId: string): void {
+  const { bot } = botProjectsStore.getState()
+  const repoIds = bot && projectsRead.snapshot(botRefKey(bot))
+  if (!repoIds?.includes(getRepoIdFromWorktreeId(worktreeId))) {
+    botProjectsStore.setState({ bot: null, liftedFor: null })
+  }
 }
 
 export type BotProjectsFilter = {

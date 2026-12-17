@@ -8,6 +8,7 @@ import {
   normalizeProjectRows
 } from '../../../../shared/project/catalog/project-catalog-row-normalization'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
+import { withDockedBrowserTabsApart } from '../../../../shared/workspace-session/docked-browser-tabs'
 import { parseWorkspaceSessionSalvaging } from '../../../../shared/workspace-session/workspace-session-salvage'
 import { dedupeWorkspaceSessionBrowserWorkspaces } from '../../../../shared/workspace-session/workspace-session-browser-dedupe'
 import {
@@ -48,7 +49,9 @@ export function normalizeLoadedLocalSession(
   }
   const decoded = decodeSavedLocalTerminalIds(result.value)
   // Older builds could save a viewed teammate's workspace here; it is dropped once and saved clean.
-  const session = dedupeWorkspaceSessionBrowserWorkspaces(withoutTeammateWorkspaces(decoded))
+  const session = withDockedBrowserTabsApart(
+    dedupeWorkspaceSessionBrowserWorkspaces(withoutTeammateWorkspaces(decoded))
+  )
   if (session !== result.value) {
     markNeedsSave()
   }

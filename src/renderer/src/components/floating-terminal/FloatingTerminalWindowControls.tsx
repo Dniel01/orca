@@ -1,6 +1,6 @@
 import { Minimize2, Minus } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   useFloatingWorkspaceShortcutLabel,
@@ -28,8 +28,9 @@ export function FloatingTerminalWindowControls({
   const t = useTranslate()
   const restoreShortcutLabel = useFloatingWorkspaceShortcutLabel('floatingWorkspace.maximize')
   const minimizeShortcutLabel = useFloatingWorkspaceShortcutLabel('floatingWorkspace.minimize')
-  const hasBottomBar = useAppStore(
-    (state) => state.settings?.floatingTerminalTriggerLocation === 'status-bar'
+  const hasBottomBar = useAppStoreKey(
+    'settings',
+    (settings) => settings?.floatingTerminalTriggerLocation === 'status-bar'
   )
   if (!maximized && hasBottomBar) {
     return null

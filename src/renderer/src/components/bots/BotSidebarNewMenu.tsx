@@ -31,6 +31,7 @@ export function BotSidebarNewMenu({
   open,
   onOpenChange,
   canCreateGroup,
+  hideNewGroupWhenUnavailable = false,
   onNewBot,
   onImport,
   onNewFolder,
@@ -39,10 +40,11 @@ export function BotSidebarNewMenu({
   open: boolean
   onOpenChange: (open: boolean) => void
   canCreateGroup: boolean
+  hideNewGroupWhenUnavailable?: boolean
   onNewBot: () => void
   onImport: () => void
-  /** A folder that classifies bots. */
-  onNewFolder: () => void
+  /** A folder that classifies bots; absent where there are none. */
+  onNewFolder?: () => void
   /** A room where bots talk to each other. */
   onNewGroup: () => void
 }): React.JSX.Element {
@@ -117,19 +119,23 @@ export function BotSidebarNewMenu({
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        <DropdownMenuItem onSelect={onNewFolder}>
-          <span className={BOT_MENU_ROW}>
-            <FolderPlus className="size-3.5" />
-            {t('bots.folders.new', 'New group')}
-          </span>
-        </DropdownMenuItem>
+        {onNewFolder ? (
+          <DropdownMenuItem onSelect={onNewFolder}>
+            <span className={BOT_MENU_ROW}>
+              <FolderPlus className="size-3.5" />
+              {t('bots.folders.new', 'New group')}
+            </span>
+          </DropdownMenuItem>
+        ) : null}
         {/* A conversation needs two bots to talk to each other. */}
-        <DropdownMenuItem disabled={!canCreateGroup} onSelect={onNewGroup}>
-          <span className={BOT_MENU_ROW}>
-            <Users className="size-3.5" />
-            {t('bots.groups.newConversation', 'Group conversation')}
-          </span>
-        </DropdownMenuItem>
+        {hideNewGroupWhenUnavailable && !canCreateGroup ? null : (
+          <DropdownMenuItem disabled={!canCreateGroup} onSelect={onNewGroup}>
+            <span className={BOT_MENU_ROW}>
+              <Users className="size-3.5" />
+              {t('bots.groups.newConversation', 'Group conversation')}
+            </span>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

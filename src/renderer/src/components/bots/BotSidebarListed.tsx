@@ -19,20 +19,20 @@ import {
   BotSidebarEntry as BotSidebarBot,
   type BotSidebarEntryDrag
 } from './BotSidebarEntry'
+import type { BotSidebarRowSelection } from './BotSidebarRow'
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
+import type { BotWindowEntryWorkersHandler } from './bot-window-scope'
+import { BOT_LEADS_DRAG_BUCKET } from './use-bot-sidebar-reorder'
 
 type Entry = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
-
-/** The Leads group reorders on its own: a drag never carries a lead into the list below. */
-export const BOT_LEADS_DRAG_ID = 'leads'
-export const BOT_LEADS_DRAG_BUCKET = `parent:${BOT_LEADS_DRAG_ID}`
 
 type ListDrag = {
   state: {
     draggingGroupId: string | null
     dropIndicatorY: number | null
-    previewOffsetsById?: ReadonlyMap<string, number>
   }
+  /** Absent while a drag can only leave for another window. */
+  offsets?: ReadonlyMap<string, number>
   onHandlePointerDown: (event: React.PointerEvent<HTMLElement>, id: string) => void
 }
 
@@ -41,6 +41,7 @@ export function BotSidebarListed({
   listBy,
   leads,
   leadsDraggable,
+  windowDrag,
   pinnedBots,
   rest,
   savedEntries,
@@ -57,6 +58,10 @@ export function BotSidebarListed({
   drag,
   revealId,
   pendingRenameKey,
+  selectionForEntry,
+  alwaysExpanded,
+  ignoreSleepingWorkers,
+  onShortcutWorkersChange,
   onOpen,
   onEditFolder,
   onManageGroup,
@@ -67,6 +72,8 @@ export function BotSidebarListed({
   /** The leads above the list. */
   leads: readonly Extract<Entry, { kind: 'bot' }>[]
   leadsDraggable: boolean
+  /** A bot can be dragged out to a window of its own, whatever the order. */
+  windowDrag: boolean
   pinnedBots: readonly Extract<Entry, { kind: 'bot' }>[]
   rest: readonly Entry[]
   savedEntries: readonly Entry[]
@@ -85,6 +92,11 @@ export function BotSidebarListed({
   drag: ListDrag
   revealId: string | undefined
   pendingRenameKey: string | null
+  selectionForEntry: (entry: Entry) => BotSidebarRowSelection | undefined
+  /** A popped-out window's only bot stays open. */
+  alwaysExpanded: boolean
+  ignoreSleepingWorkers: boolean
+  onShortcutWorkersChange?: BotWindowEntryWorkersHandler
   onOpen: () => void
   onEditFolder: (folder: BotFolder) => void
   onManageGroup: (group: BotGroup) => void
@@ -97,7 +109,7 @@ export function BotSidebarListed({
     bucket,
     dragging: drag.state.draggingGroupId === id,
     settling: drag.state.draggingGroupId !== null,
-    offset: drag.state.previewOffsetsById?.get(id) ?? 0,
+    offset: drag.offsets?.get(id) ?? 0,
     onPointerDown: (event) => drag.onHandlePointerDown(event, id)
   })
   const hasTop = leads.length > 0 || pinnedBots.length > 0
@@ -115,10 +127,13 @@ export function BotSidebarListed({
                     isActive={isActiveHome(entry.bot, entry.home.id)}
                     onOpen={onOpen}
                     drag={
-                      leadsDraggable ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET) : undefined
+                      leadsDraggable || windowDrag
+                        ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET)
+                        : undefined
                     }
                     beginRename={pendingRenameKey === entry.id}
                     onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+                    selection={selectionForEntry(entry)}
                     asLead={{ signal: signals.get(entry.id) ?? null }}
                   />
                 ))
@@ -163,7 +178,11 @@ export function BotSidebarListed({
           revealId={revealId}
           previewId={previewId}
           renderEntry={(entry, index) => {
-            const entryDrag = draggable ? dragOf(entry.id, index) : undefined
+            const entryDrag =
+              draggable || (windowDrag && entry.kind === 'bot')
+                ? dragOf(entry.id, index)
+                : undefined
+            const entrySelection = selectionForEntry(entry)
             return entry.kind === 'group' ? (
               <BotSidebarDragFrame id={entry.id} drag={entryDrag}>
                 <BotGroupRow
@@ -175,6 +194,9 @@ export function BotSidebarListed({
                   onManageMembers={() => onManageGroup(entry.group)}
                   onDelete={() => onDeleteGroup(entry.group)}
                   dragHandle={draggable}
+                  beginRename={pendingRenameKey === entry.id}
+                  onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+                  selection={entrySelection}
                   folderMenu={<BotConversationFolderMenu conversationId={entry.id} />}
                 />
               </BotSidebarDragFrame>
@@ -185,8 +207,12 @@ export function BotSidebarListed({
                 isActive={isActiveHome(entry.bot, entry.home.id)}
                 onOpen={onOpen}
                 drag={entryDrag}
+                alwaysExpanded={alwaysExpanded}
+                ignoreSleepingWorkers={ignoreSleepingWorkers}
+                onShortcutWorkersChange={onShortcutWorkersChange}
                 beginRename={pendingRenameKey === entry.id}
                 onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+                selection={entrySelection}
               />
             )
           }}

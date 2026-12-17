@@ -76,6 +76,12 @@ export function migrateWorkspaceSessionWorktreeIdentity(
       workspaces.map(withNewBrowserWorktreeId)
     )
   )
+  setField(
+    'dockedBrowserTabsByWorktree',
+    moveSessionKey(session.dockedBrowserTabsByWorktree, (workspaces) =>
+      workspaces.map(withNewBrowserWorktreeId)
+    )
+  )
   if (session.browserPagesByWorkspace) {
     let pagesChanged = false
     const nextPagesByWorkspace = { ...session.browserPagesByWorkspace }

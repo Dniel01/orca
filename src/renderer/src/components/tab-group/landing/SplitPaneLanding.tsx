@@ -1,4 +1,5 @@
 import { openNewLienzoMockup } from '@/components/editor/lienzo/lienzo-new-mockup'
+import { workspaceFileRoot } from '@/lib/files/search/workspace-file-root'
 import { shallow } from '@/store/shallow'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useCallback, useRef, useState } from 'react'
@@ -42,13 +43,16 @@ export function SplitPaneLanding({
   worktreeId,
   groupId,
   autoFocus,
-  onClosePane
+  onClosePane,
+  header
 }: {
   worktreeId: string
   groupId: string
   autoFocus: boolean
   /** Absent when this is the workspace's only pane. */
   onClosePane: (() => void) | undefined
+  /** Context shown above the card, e.g. that this workspace's tabs are in other windows. */
+  header?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const listRef = useRef<HTMLDivElement>(null)
@@ -67,7 +71,7 @@ export function SplitPaneLanding({
       []
     )
   )
-  const worktreePath = useFileListWorktree(worktreeId)?.path ?? null
+  const worktreePath = workspaceFileRoot(useFileListWorktree(worktreeId))
   // Why: paired web clients without host streaming hide these, as the tab bar's + menu does.
   const [browserEnabled, emulatorEnabled] = useAppStoreWithHostStatuses((state, statuses) => {
     const policy = getWorkspaceClientCreationActionPolicy(state, worktreeId, statuses)
@@ -232,10 +236,11 @@ export function SplitPaneLanding({
         <div
           className={
             onClosePane
-              ? 'flex min-h-full w-full flex-col items-center justify-center px-4 pt-4 pb-10'
-              : 'flex min-h-full w-full flex-col items-center justify-center px-4 py-10'
+              ? 'flex min-h-full w-full flex-col items-center justify-center gap-6 px-4 pt-4 pb-10'
+              : 'flex min-h-full w-full flex-col items-center justify-center gap-6 px-4 py-10'
           }
         >
+          {header}
           <div ref={measureCard} className="split-pane-landing @container w-full max-w-[380px]">
             <Command
               density="card"
@@ -260,6 +265,7 @@ export function SplitPaneLanding({
               />
               <CommandList
                 ref={listRef}
+                data-focus-behavior="page"
                 onPointerMoveCapture={() => {
                   selectionDuringGestureRef.current = selected
                 }}

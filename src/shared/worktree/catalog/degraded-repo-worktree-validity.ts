@@ -1,3 +1,4 @@
+import { savedBrowserTabsByWorktreeOf } from '../../workspace-session/docked-browser-tabs'
 import type { Repo } from '../../repository/repo-types'
 import type { WorkspaceSessionState } from '../../workspace-session/workspace-session-state-types'
 import type { DetectedWorktreeListResult, Worktree } from '../types'
@@ -26,7 +27,7 @@ export function collectPersistedWorktreeIdsForSessionHydration(
   for (const worktreeId of Object.keys(session.openFilesByWorktree ?? {})) {
     persistedWorktreeIds.add(worktreeId)
   }
-  for (const worktreeId of Object.keys(session.browserTabsByWorktree ?? {})) {
+  for (const worktreeId of Object.keys(savedBrowserTabsByWorktreeOf(session))) {
     persistedWorktreeIds.add(worktreeId)
   }
   return persistedWorktreeIds

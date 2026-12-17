@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { getDefaultWorkspaceSession } from '../../../../../shared/orca-profiles/constants'
-import { buildPersistedBrowserPagesByWorkspace } from './workspace-session-browser-tabs'
+import {
+  buildPersistedBrowserPagesByWorkspace,
+  buildPersistedBrowserTabsByWorktree,
+  buildPersistedDockedBrowserTabsByWorktree
+} from './workspace-session-browser-tabs'
 import { fetchWorkspaceSessionWithRuntimeHostOwners } from './workspace-session-host-hydration'
-import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import type {
+  BrowserPage,
+  BrowserWorkspace
+} from '../../../../../shared/browser/workspaces/browser-workspace-types'
 
 const savedPage: BrowserPage = {
   id: 'p1',
@@ -21,6 +28,18 @@ const savedPage: BrowserPage = {
   remoteBrowserPageClientHosted: true,
   remoteBrowserPagePlacedHere: true
 }
+
+describe('right-sidebar browser tabs', () => {
+  it('are saved in their own field, apart from the tabs main lays out', () => {
+    const center: BrowserWorkspace = { ...savedPage, id: 'center', activePageId: null }
+    const side: BrowserWorkspace = { ...center, id: 'side', dock: 'right-sidebar' }
+    const tabs = { wt: [center, side] }
+    const ids = (saved: Record<string, BrowserWorkspace[]> | undefined) =>
+      saved?.wt?.map((entry) => entry.id)
+    expect(ids(buildPersistedBrowserTabsByWorktree(tabs))).toEqual(['center'])
+    expect(ids(buildPersistedDockedBrowserTabsByWorktree(tabs))).toEqual(['side'])
+  })
+})
 
 describe('buildPersistedBrowserPagesByWorkspace', () => {
   it('saves placed-here only while the live handle still carries it', () => {

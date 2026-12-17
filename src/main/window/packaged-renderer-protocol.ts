@@ -9,7 +9,7 @@ import {
   resolveRendererAsset
 } from './packaged-renderer-asset'
 
-type RendererPage = 'index.html' | 'space.html' | 'popout.html'
+export type RendererPage = 'index.html' | 'space.html' | 'popout.html'
 
 export const PACKAGED_RENDERER_CUSTOM_SCHEME: Electron.CustomScheme = {
   scheme: PACKAGED_RENDERER_SCHEME,

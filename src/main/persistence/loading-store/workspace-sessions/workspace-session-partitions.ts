@@ -1,5 +1,6 @@
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { withDockedBrowserTabsApart } from '../../../../shared/workspace-session/docked-browser-tabs'
 import { parseWorkspaceSessionSalvaging } from '../../../../shared/workspace-session/workspace-session-salvage'
 import { dedupeWorkspaceSessionBrowserWorkspaces } from '../../../../shared/workspace-session/workspace-session-browser-dedupe'
 import { withoutRedundantGlobalFields } from '../../../../shared/workspace-session/workspace-session-host-field-ownership'
@@ -67,7 +68,7 @@ export function parseWorkspaceSessionsByHostId(
     const cleaned = isExecutionHostPartition(hostId)
       ? withoutTeammateWorkspaces(result.value)
       : result.value
-    const deduped = dedupeWorkspaceSessionBrowserWorkspaces(cleaned)
+    const deduped = withDockedBrowserTabsApart(dedupeWorkspaceSessionBrowserWorkspaces(cleaned))
     if (deduped !== result.value) {
       repaired = true
     }

@@ -30,6 +30,7 @@ export const WORKSPACE_SESSION_FIELD_OWNERSHIP = {
   activeTabTypeByWorktree: 'worktreeKeyed',
   activeTabIdByWorktree: 'worktreeKeyed',
   browserTabsByWorktree: 'worktreeKeyed',
+  dockedBrowserTabsByWorktree: 'worktreeKeyed',
   // Runtime-authored rows still need owner routing on merged reads, even though the renderer never writes them.
   clientHostedBrowserPagesByWorktree: 'worktreeKeyed',
   unifiedTabs: 'worktreeKeyed',

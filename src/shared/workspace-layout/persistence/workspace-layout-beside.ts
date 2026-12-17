@@ -27,6 +27,8 @@ export const SESSION_FIELD_OWNERS = {
   activeFileIdByWorktree: 'view',
   markdownFrontmatterVisible: 'view',
   browserTabsByWorktree: 'layout',
+  // NeXus: no layout record names these, so the Loader and Serializer pass them through.
+  dockedBrowserTabsByWorktree: 'carried',
   browserPagesByWorkspace: 'fact',
   activeBrowserTabIdByWorktree: 'view',
   clientHostedBrowserPagesByWorktree: 'layout',

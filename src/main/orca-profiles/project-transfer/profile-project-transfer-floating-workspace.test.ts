@@ -17,6 +17,7 @@ import { installFakeAppEnvironment } from '../../../../config/scripts/test-runti
 import { getOrcaProfileDataFile, getOrcaProfileIndexPath } from '../profile-storage-paths'
 import { writeProfileIndex } from '../profile-index-store'
 import { transferOrcaProfileProject } from './profile-project-transfer'
+import { CORNER_OFFERS_APP_RAIL } from '../../../shared/corner/corner-feature-defaults'
 
 vi.mock('electron', () => ({
   app: { getPath: () => testState.dir },
@@ -145,8 +146,8 @@ describe('project transfer into a profile keeps its floating workspace choice', 
       experimentalNewWorktreeCardStyle: true,
       experimentalWorktreeCardV2: true,
       worktreeCardStyleInSettings: false,
-      experimentalAppRail: true,
-      experimentalActivityCenter: true,
+      experimentalAppRail: CORNER_OFFERS_APP_RAIL,
+      experimentalActivityCenter: CORNER_OFFERS_APP_RAIL,
       showMobileButton: false,
       nativeChatMarkNewMessages: false,
       floatingWorkspaceInSettings: false,

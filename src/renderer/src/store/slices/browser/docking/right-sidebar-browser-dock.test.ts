@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import {
+  drawTabsFromMain,
+  type TabsDrawnFromMain
+} from '@/store/slices/tabs/tabs-drawn-from-main.test-fixture'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import {
@@ -9,10 +13,22 @@ import {
   shouldDockNewBrowserTab
 } from './right-sidebar-browser-dock'
 
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) =>
+  (
+    await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
+  ).runtimeRpcClientWithLayoutApply(await importOriginal())
+)
+vi.mock('@/runtime/workspace-layout/frames/runtime-layout-client', async (importOriginal) =>
+  (
+    await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
+  ).runtimeLayoutClientWithTestFrames(await importOriginal())
+)
+
 const WT = 'wt-1'
 const OTHER_WT = 'wt-2'
+let main: TabsDrawnFromMain
 
-beforeEach(() => {
+beforeEach(async () => {
   useAppStore.setState({
     activeWorktreeId: WT,
     activeWorkspaceExecutionHostId: 'local',
@@ -23,9 +39,11 @@ beforeEach(() => {
         ? makeWorktree({ id, repoId: 'repo-1', path: `/repo/${id}` })
         : undefined
   })
+  main = await drawTabsFromMain(useAppStore)
 })
 
 afterEach(() => {
+  main.close()
   const { remoteBrowserPageHandlesByPageId } = useAppStore.getState()
   useAppStore.setState({ ...useAppStore.getInitialState(), remoteBrowserPageHandlesByPageId }, true)
 })
@@ -37,12 +55,11 @@ function centerBrowserTabs(worktreeId: string): number {
 }
 
 describe('shouldDockNewBrowserTab', () => {
-  it('docks ordinary tabs and leaves explicit center, floating and layout-owner tabs alone', () => {
-    expect(shouldDockNewBrowserTab(WT, undefined, false)).toBe(true)
-    expect(shouldDockNewBrowserTab(WT, { placement: 'center' }, false)).toBe(false)
-    expect(shouldDockNewBrowserTab(WT, { namedByPage: true }, false)).toBe(false)
-    expect(shouldDockNewBrowserTab(FLOATING_TERMINAL_WORKTREE_ID, undefined, false)).toBe(false)
-    expect(shouldDockNewBrowserTab(WT, undefined, true)).toBe(false)
+  it('docks ordinary tabs and leaves explicit center and floating tabs alone', () => {
+    expect(shouldDockNewBrowserTab(WT, undefined)).toBe(true)
+    expect(shouldDockNewBrowserTab(WT, { placement: 'center' })).toBe(false)
+    expect(shouldDockNewBrowserTab(WT, { namedByPage: true })).toBe(false)
+    expect(shouldDockNewBrowserTab(FLOATING_TERMINAL_WORKTREE_ID, undefined)).toBe(false)
   })
 })
 
@@ -73,13 +90,24 @@ describe('right sidebar browser', () => {
     expect(dockedBrowserTabsOf(next)).toHaveLength(2)
   })
 
-  it('keeps the old center tab when asked for it explicitly', () => {
+  it('keeps the old center tab when asked for it explicitly', async () => {
     const tab = useAppStore
       .getState()
       .createBrowserTab(WT, 'https://example.test/', { placement: 'center' })
+    await main.settle()
     expect(tab.dock).toBeUndefined()
     expect(centerBrowserTabs(WT)).toBe(1)
     expect(useAppStore.getState().rightSidebarTab).toBe('explorer')
+  })
+
+  it('keeps the sidebar page and its content when main redraws the workspace', async () => {
+    const side = useAppStore.getState().createBrowserTab(WT, 'https://side.test/')
+    useAppStore.getState().createBrowserTab(WT, 'https://center.test/', { placement: 'center' })
+    await main.settle()
+    const state = useAppStore.getState()
+    expect(centerBrowserTabs(WT)).toBe(1)
+    expect(dockedBrowserTabsOf(state.browserTabsByWorktree[WT]).map((t) => t.id)).toEqual([side.id])
+    expect(state.browserPagesByWorkspace[side.id]).toHaveLength(1)
   })
 
   it('stages a tab for a background workspace without opening the sidebar', () => {
@@ -156,7 +184,7 @@ describe('every way of opening a page lands in the sidebar', () => {
     expect(resolveActiveDockedBrowserTabId(state, WT)).toBe(tab.id)
   })
 
-  it('restoring a saved session gives no center tab to a page that moved to the sidebar', () => {
+  it('restoring a saved session gives no center tab to a sidebar page', () => {
     useAppStore.setState({
       worktreesByRepo: {
         'repo-1': [makeWorktree({ id: WT, repoId: 'repo-1', path: `/repo/${WT}` })]
@@ -168,7 +196,7 @@ describe('every way of opening a page lands in the sidebar', () => {
       activeTabId: null,
       tabsByWorktree: {},
       terminalLayoutsByTabId: {},
-      browserTabsByWorktree: {
+      dockedBrowserTabsByWorktree: {
         [WT]: [
           {
             id: 'saved-page',
@@ -190,23 +218,5 @@ describe('every way of opening a page lands in the sidebar', () => {
       'saved-page'
     ])
     expect(centerBrowserTabs(WT)).toBe(0)
-  })
-
-  it('drops a saved center entry for a tab that moved to the sidebar', () => {
-    const tab = useAppStore
-      .getState()
-      .createBrowserTab(WT, 'https://old.test/', { placement: 'center' })
-    expect(centerBrowserTabs(WT)).toBe(1)
-    useAppStore.setState((s) => ({
-      browserTabsByWorktree: {
-        ...s.browserTabsByWorktree,
-        [WT]: (s.browserTabsByWorktree[WT] ?? []).map((t) =>
-          t.id === tab.id ? { ...t, dock: 'right-sidebar' as const } : t
-        )
-      }
-    }))
-    useAppStore.getState().reconcileWorktreeTabModel(WT)
-    expect(centerBrowserTabs(WT)).toBe(0)
-    expect(dockedBrowserTabsOf(useAppStore.getState().browserTabsByWorktree[WT])).toHaveLength(1)
   })
 })

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: one installer wires every assist key; splitting it would hide the order they run in. */
 import { createRoot } from 'react-dom/client'
 import type { Terminal } from '@xterm/xterm'
 import {

@@ -1,6 +1,5 @@
 import React from 'react'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -24,20 +23,16 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import type { BotGroup } from '../../../../../shared/bots/bot-group'
 import type { TabBarNewTabMenuContentProps } from '../create-menu/TabBarNewTabMenuContent'
+import {
+  LazyTabBarNewTabMenuContent,
+  warmTabBarNewTabMenu
+} from '../create-menu/tab-bar-new-tab-menu-preload'
 import { PinnedHomeTabSlot } from './PinnedHomeTabSlot'
 import {
   newTabButtonHideClassName,
   type RenderedTabStrip,
   stripSizeClassName
 } from './rendered-tab-strip'
-
-const LazyTabBarNewTabMenuContent = lazyWithPreload(
-  () =>
-    import('../create-menu/TabBarNewTabMenuContent').then((module) => ({
-      default: module.TabBarNewTabMenuContent
-    })),
-  { reloadKey: 'tab-bar-new-tab-menu-content' }
-)
 
 function TabBarNewTabMenuContentHost(
   menuProps: TabBarNewTabMenuContentProps
@@ -249,8 +244,18 @@ export function renderTabBarSurface(
               aria-label={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
               data-guide-id="top-new-tab"
               data-contextual-tour-target="tab-create-menu"
-              onPointerEnter={LazyTabBarNewTabMenuContent.preload}
-              onFocus={LazyTabBarNewTabMenuContent.preload}
+              onPointerEnter={() =>
+                warmTabBarNewTabMenu({
+                  worktreeId: props.worktreeId,
+                  showAgentLaunchItems: props.showAgentLaunchItems
+                })
+              }
+              onFocus={() =>
+                warmTabBarNewTabMenu({
+                  worktreeId: props.worktreeId,
+                  showAgentLaunchItems: props.showAgentLaunchItems
+                })
+              }
             >
               <Plus className="w-3.5 h-3.5" />
             </button>

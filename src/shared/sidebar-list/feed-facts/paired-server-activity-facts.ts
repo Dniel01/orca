@@ -22,7 +22,10 @@ export function buildPairedServerActivityFacts(
   >[],
   sessionOf: (
     hostId: ExecutionHostId
-  ) => Pick<WorkspaceSessionState, 'browserTabsByWorktree' | 'unifiedTabs'> | null
+  ) => Pick<
+    WorkspaceSessionState,
+    'browserTabsByWorktree' | 'dockedBrowserTabsByWorktree' | 'unifiedTabs'
+  > | null
 ): Record<HostScopedWorktreeKey, WorkspaceActivityFacts> {
   const facts: Record<HostScopedWorktreeKey, WorkspaceActivityFacts> = {}
   for (const server of servers) {

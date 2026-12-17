@@ -2,7 +2,6 @@
 // A docked artifact is a normal OpenFile with `dock: 'right-sidebar'` and no center tab.
 import { isLienzoPath } from '@/components/editor/lienzo/lienzo-document'
 import { isFloatingWorkspaceId } from '../../../../../../shared/workspace/identity/floating-workspace-worktree'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 import type { AppState } from '../../../types'
 import { applyOpenFileToState, type OpenFileApplyScratch } from '../opening/open-file-apply'
 import { editorPlacementIndex } from '../tabs/workspace-editor-files'
@@ -47,7 +46,6 @@ export function shouldDockArtifact(
   opener: { dock?: boolean; link: boolean }
 ): boolean {
   return (
-    !ORCA_LAYOUT_OWNER_IS_MAIN &&
     file.mode === 'edit' &&
     !isFloatingWorkspaceId(workspaceId) &&
     (opener.dock ??
@@ -158,9 +156,4 @@ export function createArtifactDockSlice(set: EditorSet): ArtifactDockSlice {
         return { ...withoutDockedRecord(state, fileId), dockedArtifactByWorkspace: rest }
       })
   }
-}
-
-/** A sidebar artifact has no tab to restore; only its unsaved text is worth keeping. */
-export function isSavedWithSession(file: Pick<OpenFile, 'dock' | 'isDirty'>): boolean {
-  return file.dock !== 'right-sidebar' || file.isDirty
 }

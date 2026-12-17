@@ -12,7 +12,8 @@ import {
 import type {
   BrowserLinkDestination,
   BrowserLinkOpenContext,
-  BrowserOpenOutcome
+  BrowserOpenOutcome,
+  BrowserOpenResult
 } from './browser-link-destination'
 import { isLiveLinkOpenGroup } from '../../links/placement/link-open-intent'
 import {
@@ -21,6 +22,7 @@ import {
 } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
 import { captureBrowserLinkReveal } from './browser-link-reveal'
 import type { AppState } from '@/store/types'
+import { isDockedBrowserTab } from '@/store/slices/browser/docking/right-sidebar-browser-dock'
 import type { CreateBrowserTabOptions } from '@/store/slices/browser/browser-slice-contract'
 
 export class BrowserLinkPlacementRefused extends Error {}
@@ -132,6 +134,25 @@ export async function openLocalBrowserLink(params: {
       createRejected = false
       createdTabId = created.id
       createdPageId = created.activePageId ?? undefined
+      // NeXus: a right-sidebar tab is drawn already and has no center tab to wait for or activate.
+      if (isDockedBrowserTab(created) && createdPageId) {
+        const docked: BrowserOpenResult = {
+          worktreeId: destination.worktreeId,
+          executionHostId: destination.executionHostId,
+          browserWorkspaceId: created.id,
+          browserPageId: createdPageId,
+          unifiedTabId: created.id,
+          groupId: ''
+        }
+        retainCreatedTab = true
+        if (params.options?.activate !== false && reveal.canReveal()) {
+          context.onBeforeReveal?.()
+          params.reveal?.()
+          useAppStore.getState().setActiveBrowserTab(created.id)
+          focusOpenedBrowserLink(docked)
+        }
+        return { status: 'opened', result: docked }
+      }
       if (hasPendingEntityTab(destination.worktreeId, created.id)) {
         await new Promise<void>((resolve) =>
           afterPendingEntityTabs(destination.worktreeId, created.id, resolve)

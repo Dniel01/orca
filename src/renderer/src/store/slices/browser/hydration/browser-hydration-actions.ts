@@ -5,11 +5,11 @@ import type { BrowserSlice, BrowserSliceGet, BrowserSliceSet } from '../browser-
 import { addAdditionalValidWorkspaceKeys } from '@/lib/workspace/persistence/workspace-session-hydration-keys'
 import { buildValidWorktreeIdsForSessionHydration } from '../../../../../../shared/worktree/catalog/degraded-repo-worktree-validity'
 import { destroyWorkspaceWebviews } from '../cleanup/browser-webview-cleanup'
+import { savedBrowserTabsByWorktreeOf } from '../../../../../../shared/workspace-session/docked-browser-tabs'
 import { projectHydratedBrowserSession } from './browser-hydration-state'
 import { isDockedBrowserTab } from '../docking/right-sidebar-browser-dock'
+import { mergeScopedBrowserHydration } from './browser-hydration-scoped-merge'
 import { ensureBrowserClientHostsForRestoredPages } from '@/runtime/browser/client-hosting/restored-client-hosted-browser-host-attach'
-
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 
 import { selectFolderWorkspaces } from '../../../workspaces/catalog/workspace-record-fields'
 import { runtimeEnvironmentIdUnlessTwin } from '@/lib/workspace/ownership/resolve-owner'
@@ -20,7 +20,10 @@ export function createBrowserHydrationActions(
 ): Pick<BrowserSlice, 'hydrateBrowserSession'> {
   return {
     hydrateBrowserSession: (session, options) => {
-      const persistedTabsByWorktree = session.browserTabsByWorktree ?? {}
+      const persistedTabsByWorktree = savedBrowserTabsByWorktreeOf(session)
+      const replaceKeys = options?.replaceWorkspaceKeys
+        ? new Set(options.replaceWorkspaceKeys)
+        : null
       const currentState = get()
       const validWorktreeIdsForCleanup = buildValidWorktreeIdsForSessionHydration(
         currentState,
@@ -34,10 +37,21 @@ export function createBrowserHydrationActions(
 
       // Why: destroy dropped workspaces' webviews before the pure reducer; no-op today (boot registry empty), defends future re-hydration callers.
       const droppedWorkspaceIds: string[] = []
-      for (const [worktreeId, tabs] of Object.entries(persistedTabsByWorktree)) {
-        if (!validWorktreeIdsForCleanup.has(worktreeId)) {
-          for (const tab of tabs) {
-            droppedWorkspaceIds.push(tab.id)
+      if (replaceKeys) {
+        for (const worktreeId of replaceKeys) {
+          const nextTabIds = new Set((persistedTabsByWorktree[worktreeId] ?? []).map((t) => t.id))
+          for (const existingTab of currentState.browserTabsByWorktree[worktreeId] ?? []) {
+            if (!nextTabIds.has(existingTab.id)) {
+              droppedWorkspaceIds.push(existingTab.id)
+            }
+          }
+        }
+      } else {
+        for (const [worktreeId, tabs] of Object.entries(persistedTabsByWorktree)) {
+          if (!validWorktreeIdsForCleanup.has(worktreeId)) {
+            for (const tab of tabs) {
+              droppedWorkspaceIds.push(tab.id)
+            }
           }
         }
       }
@@ -55,17 +69,13 @@ export function createBrowserHydrationActions(
           validWorktreeIds.add(folderWorkspaceKey(workspace.id))
         }
         addAdditionalValidWorkspaceKeys(validWorktreeIds, options)
-        const restored = projectHydratedBrowserSession(
-          s,
-          session,
-          validWorktreeIds,
-          ORCA_LAYOUT_OWNER_IS_MAIN
-            ? {
-                // Saved by a server for its paired desktops: this window never draws them.
-                skipsHostedTabs: true
-              }
-            : undefined
-        )
+        const projected = projectHydratedBrowserSession(s, session, validWorktreeIds, {
+          // Saved by a server for its paired desktops: this window never draws them.
+          skipsHostedTabs: true
+        })
+        const restored = replaceKeys
+          ? mergeScopedBrowserHydration(s, projected, replaceKeys)
+          : projected
         if (restored.remoteBrowserPageHandlesByPageId !== s.remoteBrowserPageHandlesByPageId) {
           markHydratedBrowserPageHandles(restored.remoteBrowserPageHandlesByPageId)
         }
@@ -76,8 +86,11 @@ export function createBrowserHydrationActions(
       // Seeded handles alone prove prior desktop hosting; attach is required for runtime to hand those pages back.
       void ensureBrowserClientHostsForRestoredPages(state)
       for (const [worktreeId, browserTabs] of Object.entries(state.browserTabsByWorktree)) {
-        // Switch point: main's layout load gives a tabless record its tab; its frame draws it.
-        if (ORCA_LAYOUT_OWNER_IS_MAIN && !runtimeEnvironmentIdUnlessTwin(state, worktreeId)) {
+        if (replaceKeys && !replaceKeys.has(worktreeId)) {
+          continue
+        }
+        // Main's layout load gives a tabless record its tab; its frame draws it.
+        if (!runtimeEnvironmentIdUnlessTwin(state, worktreeId)) {
           continue
         }
         for (const bt of browserTabs) {

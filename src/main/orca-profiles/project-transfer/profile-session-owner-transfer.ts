@@ -79,12 +79,14 @@ export function extractSessionOwnersForTransfer(
     source.openFilesByWorktree,
     projection
   )
-  transferred.browserTabsByWorktree = mapOwnerRecord(source.browserTabsByWorktree, (tabs) =>
-    tabs.map((tab) => {
-      browserWorkspaceIds.add(tab.id)
-      return mapBrowserWorkspace(tab, projection)
-    })
-  )
+  for (const field of ['browserTabsByWorktree', 'dockedBrowserTabsByWorktree'] as const) {
+    transferred[field] = mapOwnerRecord(source[field], (tabs) =>
+      tabs.map((tab) => {
+        browserWorkspaceIds.add(tab.id)
+        return mapBrowserWorkspace(tab, projection)
+      })
+    )
+  }
   transferred.browserPagesByWorkspace = copyBrowserPages(
     source.browserPagesByWorkspace,
     browserWorkspaceIds,

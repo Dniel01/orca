@@ -5,6 +5,7 @@ import {
   normalizeExecutionHostId,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
+import { savedBrowserTabsByWorktreeOf } from '../../../../shared/workspace-session/docked-browser-tabs'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import type { WorkspaceSessionWriteListener } from '../../../persistence/loading-store/workspace-sessions/workspace-session-write-listeners'
 import type {
@@ -21,6 +22,7 @@ import {
 import { getBrowserExtensionMainWindow } from './browser-extension-window-model'
 import {
   forgetBrowserPageGuestsGone,
+  noteBrowserPageGuestEvicted,
   noteBrowserPageGuestGone,
   unloadedPageIds
 } from './browser-extension-unloaded-pages'
@@ -75,7 +77,7 @@ function visitSavedPages(
 ): void {
   for (const hostId of from.getWorkspaceSessionHostIds()) {
     const state = from.getWorkspaceSession(hostId)
-    for (const tabs of Object.values(state.browserTabsByWorktree ?? {})) {
+    for (const tabs of Object.values(savedBrowserTabsByWorktreeOf(state))) {
       for (const tab of tabs) {
         const session = extensionSessionFor(tab)
         if (!session) {
@@ -238,4 +240,4 @@ export function takeDiscardedBrowserTabId(
   return assigned
 }
 
-export { forgetBrowserPageGuestsGone, noteBrowserPageGuestGone }
+export { forgetBrowserPageGuestsGone, noteBrowserPageGuestEvicted, noteBrowserPageGuestGone }

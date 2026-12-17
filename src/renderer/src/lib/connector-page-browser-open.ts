@@ -84,6 +84,18 @@ async function openInBotWorkspace(
   }
   const current = useAppStore.getState()
   const { worktreeId, groupId, unifiedTabId } = opened.result
+  // NeXus: a right-sidebar page is on screen when the sidebar shows it beside its workspace.
+  const sidebarTab = current.browserTabsByWorktree[worktreeId]?.find(
+    (tab) => tab.id === opened.result.browserWorkspaceId
+  )
+  if (sidebarTab?.dock === 'right-sidebar') {
+    return current.activeView === 'terminal' &&
+      current.activeWorktreeId === worktreeId &&
+      current.rightSidebarOpen &&
+      current.rightSidebarTab === 'browser'
+      ? opened.result
+      : null
+  }
   const group = current.groupsByWorktree[worktreeId]?.find((entry) => entry.id === groupId)
   return current.activeView === 'terminal' &&
     current.activeWorktreeId === worktreeId &&
