@@ -246,6 +246,7 @@ export function BrowserGuestAnnotateOverlays({
                     }}
                     sendOpen={annotationBannerSendOpen}
                     onSendOpenChange={handleAnnotationBannerSendOpenChange}
+                    onSendToOpenChat={annotationSend.sendBrowserAnnotationsToOpenChat}
                     sendDisabled={!browserAnnotationsPrompt}
                     sendMenu={
                       <BrowserAnnotationSendMenuContent
@@ -356,6 +357,7 @@ export function BrowserGuestAnnotateOverlays({
           handleBrowserAnnotationsSentToAgent={handleBrowserAnnotationsSentToAgent}
           handleBrowserAnnotationsHandedOff={handleBrowserAnnotationsHandedOff}
           canSendBrowserAnnotations={canSendBrowserAnnotations}
+          sendBrowserAnnotationsToOpenChat={annotationSend.sendBrowserAnnotationsToOpenChat}
           handleCopyBrowserAnnotations={handleCopyBrowserAnnotations}
           browserAnnotationsCopied={browserAnnotationsCopied}
           createBrowserAnnotationsClearRequest={createBrowserAnnotationsClearRequest}

@@ -14,7 +14,7 @@ function scrollbarCss(viewportTrack: string): string {
     min-height: 28px;
   }
   ::-webkit-scrollbar-thumb:hover { background-color: rgb(128 128 128 / 65%) }
-  html::-webkit-scrollbar-track { background: ${viewportTrack} }
+  html::-webkit-scrollbar { background: ${viewportTrack} }
 }`
 }
 

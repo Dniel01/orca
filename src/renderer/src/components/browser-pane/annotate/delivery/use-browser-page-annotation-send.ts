@@ -7,32 +7,13 @@ import type {
   BrowserPageAnnotation
 } from '../../../../../../shared/browser/element-grab/browser-grab-types'
 import { formatBrowserAnnotationsAsMarkdown } from '../../../../../../shared/browser/annotations/browser-annotation-output'
+import { browserAnnotationsStillSendable } from './browser-annotations-still-sendable'
 import { EMPTY_BROWSER_ANNOTATIONS } from '../../describe-page/browser-annotation-geometry'
+import { sendNotesToOpenChat } from '@/components/editor/review-note-delivery/send-notes-to-target'
 import { holdNotesForSend, isNoteInFlight } from '@/components/notes/delivery/notes-send-in-flight'
 import { useNotesInFlightVersion } from '@/components/notes/delivery/use-notes-in-flight-version'
 import { recomputeOn } from '@/lib/recompute-on'
 import { appStoreActions } from '@/store/actions'
-
-/** The annotations a prompt was built from can still go: unchanged, not already on their way, and their page still showing in this workspace. */
-export function browserAnnotationsStillSendable(
-  state: {
-    browserTabsByWorktree: Readonly<Record<string, readonly { activePageId?: string | null }[]>>
-    browserAnnotationsByPageId: Readonly<Record<string, readonly BrowserPageAnnotation[]>>
-  },
-  worktreeId: string,
-  pageId: string,
-  sendable: readonly BrowserPageAnnotation[]
-): boolean {
-  const pageActive = (state.browserTabsByWorktree[worktreeId] ?? []).some(
-    (workspace) => workspace.activePageId === pageId
-  )
-  const current = new Set(state.browserAnnotationsByPageId[pageId])
-  return (
-    pageActive &&
-    sendable.length > 0 &&
-    sendable.every((annotation) => current.has(annotation) && !isNoteInFlight(annotation))
-  )
-}
 
 export type BrowserAnnotationsClearRequest = {
   description: string
@@ -70,6 +51,8 @@ export function useBrowserPageAnnotationSend({
   handleBrowserAnnotationsSentToAgent: () => void
   handleBrowserAnnotationsHandedOff: (delivered: Promise<unknown>) => void
   canSendBrowserAnnotations: () => boolean
+  /** Sends to the chat on screen; false when there is none to send to. */
+  sendBrowserAnnotationsToOpenChat: () => boolean
   activeGroupId: string | undefined
 } {
   const browserAnnotations = useAppStore(
@@ -197,6 +180,23 @@ export function useBrowserPageAnnotationSend({
     [browserTabId, sendableAnnotations, worktreeId]
   )
 
+  const sendBrowserAnnotationsToOpenChat = useCallback(
+    (): boolean =>
+      sendNotesToOpenChat(worktreeId, {
+        prompt: browserAnnotationsPrompt,
+        canSendPrompt: canSendBrowserAnnotations,
+        onPromptDelivered: handleBrowserAnnotationsSentToAgent,
+        onPromptHandedOff: handleBrowserAnnotationsHandedOff
+      }),
+    [
+      browserAnnotationsPrompt,
+      canSendBrowserAnnotations,
+      handleBrowserAnnotationsHandedOff,
+      handleBrowserAnnotationsSentToAgent,
+      worktreeId
+    ]
+  )
+
   const openAnnotationSendTargetMode = useCallback(
     (modeId: string, prompt: string): void => {
       openAgentSendPopoverTargetMode({
@@ -322,6 +322,7 @@ export function useBrowserPageAnnotationSend({
     handleBrowserAnnotationsSentToAgent,
     handleBrowserAnnotationsHandedOff,
     canSendBrowserAnnotations,
+    sendBrowserAnnotationsToOpenChat,
     activeGroupId
   }
 }

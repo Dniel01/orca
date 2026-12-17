@@ -33,6 +33,7 @@ export function BrowserGuestGrabBanner({
     handleBrowserAnnotationsSentToAgent,
     handleBrowserAnnotationsHandedOff,
     canSendBrowserAnnotations,
+    sendBrowserAnnotationsToOpenChat,
     handleCopyBrowserAnnotations,
     sendableAnnotationCount,
     createBrowserAnnotationsClearRequest
@@ -105,6 +106,7 @@ export function BrowserGuestGrabBanner({
             sendableCount={sendableAnnotationCount}
             open={annotationBannerSendOpen}
             onOpenChange={handleAnnotationBannerSendOpenChange}
+            onSendToOpenChat={sendBrowserAnnotationsToOpenChat}
             worktreeId={worktreeId}
             groupId={activeGroupId ?? worktreeId}
             prompt={browserAnnotationsPrompt}
