@@ -1,0 +1,15 @@
+# Icono de Corner
+
+El icono es la C hexagonal blanca con la O naranja, sobre fondo oscuro. Dani lo eligió el 17 dic 2026.
+
+El dibujo de origen es `resources/icon-source/corner-icon-mac.svg`.
+
+Para qué sirve cada archivo:
+
+- `resources/build/icon.icns` es el icono de la app en Mac.
+- `resources/build/icon.ico` es el icono de la app en Windows.
+- `resources/build/icon.png` es el icono grande, de 1024 px, para el empaquetado.
+- `resources/icon.png` es el icono de 256 px.
+- `resources/icon-source/corner-icon-mac.svg` es el dibujo de origen.
+
+En 16 y 32 px el icono llena todo el cuadro. Desde 64 px lleva el margen de Apple: el dibujo ocupa 824 de 1024.
