@@ -138,13 +138,13 @@ const createRoomStatusesSelector = () =>
   })
 
 /** The Bots section's entries as Bot options list them, held still while the pointer is on the list.
- *  `sortSignals` is each bot's Agent Activity rank: what its row shows, so a down host ranks quiet. */
+ *  `rankedIds` is Sort's own order, before leads and pins go first. `sortSignals` is each bot's Agent Activity rank: what its row shows, so a down host ranks quiet. */
 export function useBotSidebarArrangement(
   entries: readonly Entry[],
   homeWorkers: readonly BotHomeWorkersEntry[],
   asleepIds: ReadonlySet<string>,
   sortSignals: ReadonlyMap<string, BotPreviewSignal>
-): Entry[] {
+): { entries: Entry[]; rankedIds: readonly string[] } {
   const view = useAppStore((s) => s.botSidebarView)
   // Read so a share coming or going re-arranges the list.
   const anyShared = useSharedBotHosts().length > 0
@@ -220,7 +220,7 @@ export function useBotSidebarArrangement(
   ).map(({ id }) => id)
   const shownIds = useOrderHeldWhileEngaged(ranked, view.sortBy, 'bots')
   const pinnedIds = useAppStore((s) => s.pinnedBotIds ?? NO_PINS)
-  return useMemo(() => {
+  const listed = useMemo(() => {
     const byId = new Map(entries.map((entry) => [entry.id, entry]))
     // Leads come first, as the list draws them; a shared agent leads only its owner's bots.
     const { leads, others } = splitListedLeads(
@@ -229,4 +229,5 @@ export function useBotSidebarArrangement(
     )
     return [...leads, ...liftPinnedBots(others, pinnedIds)]
   }, [entries, shownIds, pinnedIds])
+  return { entries: listed, rankedIds: shownIds }
 }

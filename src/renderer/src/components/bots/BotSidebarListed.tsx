@@ -6,6 +6,7 @@ import type { BotFolder } from '../../../../shared/bots/bot-folder'
 import type { BotSidebarListBy } from '../../../../shared/bots/bot-sidebar-view'
 import type { BotSidebarEntry } from '../../../../shared/bots/bot-sidebar-entries'
 import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
+import type { BotPreviewSignal } from '../../../../shared/bots/bot-collapsed-preview'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { BotConversationFolderMenu } from './BotConversationFolderMenu'
@@ -44,6 +45,10 @@ export function BotSidebarListed({
   pinnedBots,
   rest,
   savedEntries,
+  rankedIds,
+  signals,
+  foldersDraggable,
+  getScrollContainer,
   folders,
   bots,
   activeWorkspaceId,
@@ -68,6 +73,11 @@ export function BotSidebarListed({
   pinnedBots: readonly Extract<Entry, { kind: 'bot' }>[]
   rest: readonly Entry[]
   savedEntries: readonly Entry[]
+  /** Sort's own order, and what each bot has for its owner: folders list their bots by them. */
+  rankedIds: readonly string[]
+  signals: ReadonlyMap<string, BotPreviewSignal>
+  foldersDraggable: boolean
+  getScrollContainer: () => HTMLElement | null
   folders: readonly BotFolder[]
   bots: readonly Bot[]
   activeWorkspaceId: string | null
@@ -127,6 +137,10 @@ export function BotSidebarListed({
         <BotFolderList
           folders={folders}
           entries={savedEntries}
+          ranked={rankedIds}
+          signals={signals}
+          draggable={foldersDraggable}
+          getScrollContainer={getScrollContainer}
           onOpen={onOpen}
           onEdit={onEditFolder}
         />

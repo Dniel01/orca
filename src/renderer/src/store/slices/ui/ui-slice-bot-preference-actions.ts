@@ -3,6 +3,8 @@ import { normalizeSidebarBotsHeight } from '../../../../../shared/sidebar-bots-h
 import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../../../../shared/bots/bot-sidebar-view'
 import {
   normalizeBotFolders,
+  withBotFolderBotOrder,
+  withBotFolderOrder,
   withConversationPlacement,
   withSavedBotFolder,
   withoutBotFolder
@@ -37,6 +39,16 @@ export function createUiBotPreferenceActions(set: UISliceSet, get: UISliceGet): 
     },
     deleteBotFolder: (id) => {
       const botFolders = normalizeBotFolders(withoutBotFolder(get().botFolders ?? [], id))
+      set({ botFolders })
+      window.api.ui.set({ botFolders }).catch(console.error)
+    },
+    reorderBotFolders: (ids) => {
+      const botFolders = withBotFolderOrder(get().botFolders ?? [], ids)
+      set({ botFolders })
+      window.api.ui.set({ botFolders }).catch(console.error)
+    },
+    reorderBotFolderBots: (folderId, botIds) => {
+      const botFolders = withBotFolderBotOrder(get().botFolders ?? [], folderId, botIds)
       set({ botFolders })
       window.api.ui.set({ botFolders }).catch(console.error)
     },

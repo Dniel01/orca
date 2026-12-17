@@ -120,6 +120,7 @@ export function BotFolderDialog({
             disabled={trimmed === ''}
             onClick={() => {
               saveBotFolder({
+                ...folder,
                 id: folder?.id ?? `folder-${createNonSecureContextUuid()}`,
                 name: trimmed,
                 botIds,

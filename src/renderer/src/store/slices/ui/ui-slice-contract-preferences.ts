@@ -76,6 +76,9 @@ export type UISlicePreferences = {
   botFolders: BotFolder[]
   saveBotFolder: (folder: BotFolder) => void
   deleteBotFolder: (id: string) => void
+  /** The order the owner dragged the folders, or one folder's bots, into. */
+  reorderBotFolders: (ids: readonly string[]) => void
+  reorderBotFolderBots: (folderId: string, botIds: readonly string[]) => void
   placeBotConversation: (conversationId: string, folderId: string | null) => void
   /** The Bots section's host filter, this client's own; null lists every host's bots. */
   botsVisibleHostIds: VisibleWorkspaceHostIds

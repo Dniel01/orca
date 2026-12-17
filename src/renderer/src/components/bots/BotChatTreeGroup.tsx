@@ -29,7 +29,12 @@ import { CONNECTOR_SOURCE_NAMES } from '../../../../shared/connectors/external-c
 import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatPaging, FOLD_TOGGLE_CLASS, MENU_TAKES_PLACE } from './BotChatRowControls'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
-import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
+import {
+  BotChatContextMenu,
+  BotChatDeleteButton,
+  BotChatMoreButton,
+  botChatHasMenu
+} from './BotChatRowMenu'
 import { BotChatTitle, useBotChatRenameRequest } from './BotChatTitle'
 import { botChatCanRename } from '@/lib/bot-chat-rename'
 import { openWorkspaceChatRow } from './bot-session-open'
@@ -209,12 +214,15 @@ export function BotChatTreeGroup({
   unfolded,
   onFold,
   loadMore,
-  hidePerson = false
+  hidePerson = false,
+  closed = false
 }: {
   bot: Bot
   workspaceId?: string
   chat: BotChatTreeChat
   hidePerson?: boolean
+  /** Listed under Closed chats: its Delete shows on the row in place of the ⋯. */
+  closed?: boolean
   /** The panel's own fold, apart from the sidebar's; null for a search's chat hit, which lists no workers. */
   unfolded: boolean | null
   onFold: (open: boolean) => void
@@ -330,27 +338,33 @@ export function BotChatTreeGroup({
                   {t('bots.chats.newTag', 'New')}
                 </span>
               ) : null}
-              <span className="flex-1" />
               {/* The ⋯ takes the time's place on hover, flush to the same edge, so nothing moves. */}
               <span className="group/chat-end relative flex h-5 min-w-6 shrink-0 items-center justify-end">
                 {chat.lastActiveAt > 0 ? (
                   <span
                     className={cn(
                       'text-2xs text-muted-foreground tabular-nums',
-                      botChatHasMenu(chat) && MENU_TAKES_PLACE
+                      !closed && botChatHasMenu(chat) && MENU_TAKES_PLACE
                     )}
                   >
                     {formatUiShortTimeAgo(chat.lastActiveAt, intlLocale)}
                   </span>
                 ) : null}
-                <BotChatMoreButton
-                  bot={bot}
-                  chat={chat}
-                  onOpen={() => openWorkspaceChatRow(bot, chat, workspaceId)}
-                  onRename={botChatCanRename(chat) ? rename.request : undefined}
-                  className="absolute top-1/2 right-0 -translate-y-1/2"
-                />
+                {closed ? null : (
+                  <BotChatMoreButton
+                    bot={bot}
+                    chat={chat}
+                    onOpen={() => openWorkspaceChatRow(bot, chat, workspaceId)}
+                    onRename={botChatCanRename(chat) ? rename.request : undefined}
+                    className="absolute top-1/2 right-0 -translate-y-1/2"
+                  />
+                )}
               </span>
+              {closed ? (
+                <span className="-mr-1 flex h-5 shrink-0 items-center">
+                  <BotChatDeleteButton bot={bot} chat={chat} />
+                </span>
+              ) : null}
             </span>
             <span className="flex min-w-0 items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground">

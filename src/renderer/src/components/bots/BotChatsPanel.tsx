@@ -19,6 +19,7 @@ import {
   type BotChatSearchAsk
 } from '../../../../shared/bots/use-bot-chat-search'
 import type { BotChatSearchResult } from '../../../../shared/bots/bot-chat-search'
+import { botSidebarClosedChats } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import { BotChatTreeGroup } from './BotChatTreeGroup'
 import {
   BotUsageLimitStopsContext,
@@ -47,6 +48,8 @@ import {
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
 const NOTE = 'px-2 pt-1 text-2xs text-muted-foreground'
+const CLOSED_HEADING =
+  'mt-3 border-t border-border px-2 pt-3 pb-1 text-3xs font-semibold tracking-wider text-muted-foreground uppercase'
 const HEADING = 'px-2 pt-2.5 pb-1 text-xs font-medium text-muted-foreground'
 
 /** Activity's header, for a bot whose server is down: it says why the tab's actions are off. */
@@ -69,6 +72,36 @@ function ChatsReadNote({ retry }: { retry: () => void }): React.JSX.Element {
         {t('bots.chats.searchRetry', 'Try again')}
       </Button>
     </p>
+  )
+}
+
+function OlderChatsPaging({
+  older,
+  steps,
+  onSteps
+}: {
+  older: number
+  steps: number
+  onSteps: (steps: number) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <BotChatPaging
+      more={
+        older > 0
+          ? [
+              {
+                label: botChatTreeStepIsPartial(older)
+                  ? t('bots.chats.olderStep', 'Show 8 more · {{count}} older', { count: older })
+                  : t('bots.chats.older', 'Show {{count}} older', { count: older }),
+                onClick: () => onSteps(steps + 1)
+              }
+            ]
+          : []
+      }
+      onFewer={steps > 0 ? () => onSteps(0) : null}
+      className="px-2 py-1 text-xs"
+    />
   )
 }
 
@@ -115,6 +148,7 @@ export function BotChatsTab({
   const stops = useBotUsageLimitStops(bot, stopWorkspaces)
   const stopIndex = useMemo(() => indexUsageLimitStops(stops), [stops])
   const [steps, setSteps] = useState(0)
+  const [closedSteps, setClosedSteps] = useState(0)
   const [query, setQuery] = useState('')
   // The panel's own folds, apart from the sidebar's: every chat starts folded here.
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set())
@@ -145,15 +179,29 @@ export function BotChatsTab({
     [hostId, botId, person]
   )
   const search = useBotChatSearch(ask, chats, query)
+  const searching = query.trim() !== ''
+  // Chats without a tab list apart, under their own heading; a search looks through them all.
+  const { openChats, closedChats } = useMemo(() => {
+    const closedChats = botSidebarClosedChats(chats)
+    const closed = new Set(closedChats)
+    return { openChats: chats.filter((chat) => !closed.has(chat)), closedChats }
+  }, [chats])
   const { found, older, onlyHome, noMatch, searchFailed, moreMatches, noneFromPick } =
-    botChatListView(chats, { steps, query, search, pick })
+    botChatListView(searching ? chats : openChats, { steps, query, search, pick })
+  const closedView = botChatListView(closedChats, {
+    steps: closedSteps,
+    query: '',
+    search: null,
+    pick
+  })
+  const closedFound = searching ? [] : closedView.found
+  const closedTotal = closedFound.length + closedView.older
   const searchLabel = own
     ? t('bots.chats.searchOwn', 'Search your chats')
     : pickName
       ? t('bots.chats.searchPerson', "Search {{name}}'s chats", { name: pickName })
       : t('bots.chats.search', 'Search chats and workers')
 
-  const searching = query.trim() !== ''
   // A search lists the chats it found by their own words, then the workers it found by title.
   const chatHits = found.filter((hit) => hit.matches === null)
   const workerHits = found.flatMap(({ chat, matches }) =>
@@ -191,6 +239,7 @@ export function BotChatsTab({
                 onPick={(next) => {
                   setPick(next)
                   setSteps(0)
+                  setClosedSteps(0)
                 }}
               />
             ) : null}
@@ -208,7 +257,7 @@ export function BotChatsTab({
           {searching && chatHits.length > 0 ? (
             <div className={HEADING}>{t('bots.chats.title', 'Chats')}</div>
           ) : null}
-          {noneFromPick && tree.state === 'ready' ? (
+          {noneFromPick && closedFound.length === 0 && tree.state === 'ready' ? (
             <p className={NOTE}>
               {pickName
                 ? t('bots.chats.noneFromPerson', 'No chats from {{name}}.', { name: pickName })
@@ -255,7 +304,7 @@ export function BotChatsTab({
           {moreMatches > 0 ? (
             <p className={NOTE}>{botChatMoreMatchesNote(t, moreMatches)}</p>
           ) : null}
-          {onlyHome ? (
+          {onlyHome && closedFound.length === 0 ? (
             <p className={NOTE}>
               {t(
                 'bots.chats.empty',
@@ -263,24 +312,32 @@ export function BotChatsTab({
               )}
             </p>
           ) : null}
-          <BotChatPaging
-            more={
-              older > 0
-                ? [
-                    {
-                      label: botChatTreeStepIsPartial(older)
-                        ? t('bots.chats.olderStep', 'Show 8 more · {{count}} older', {
-                            count: older
-                          })
-                        : t('bots.chats.older', 'Show {{count}} older', { count: older }),
-                      onClick: () => setSteps(steps + 1)
-                    }
-                  ]
-                : []
-            }
-            onFewer={steps > 0 ? () => setSteps(0) : null}
-            className="px-2 py-1 text-xs"
-          />
+          <OlderChatsPaging older={older} steps={steps} onSteps={setSteps} />
+          {closedFound.length > 0 ? (
+            <section aria-label={t('bots.chats.closedTitle', 'Closed chats')} data-closed-chats="">
+              <h3 className={CLOSED_HEADING}>
+                {t('bots.chats.closedCount', 'Closed chats · {{total}}', { total: closedTotal })}
+              </h3>
+              {closedFound.map(({ chat }) => (
+                <BotChatTreeGroup
+                  key={chat.chatId}
+                  bot={bot}
+                  workspaceId={workspaceId}
+                  chat={chat}
+                  hidePerson={!entries || pick.kind !== 'everyone'}
+                  unfolded={unfolded.has(chat.chatId)}
+                  onFold={(open) => fold(chat.chatId, open)}
+                  loadMore={tree.loadMore}
+                  closed
+                />
+              ))}
+              <OlderChatsPaging
+                older={closedView.older}
+                steps={closedSteps}
+                onSteps={setClosedSteps}
+              />
+            </section>
+          ) : null}
         </fieldset>
       </div>
     </BotUsageLimitStopsContext.Provider>

@@ -49,8 +49,13 @@ const BOTS = [
 
 const key = (id: string): string => `local/${id}`
 
-function listed(listBy: BotSidebarListBy, dialogFor?: string) {
+function listed(
+  listBy: BotSidebarListBy,
+  dialogFor?: string,
+  interact?: (frame: HTMLElement) => Promise<void>
+) {
   return defineFixture({
+    interact,
     width: dialogFor ? 460 : 280,
     store: {
       botSidebarView: { ...DEFAULT_BOT_SIDEBAR_VIEW, listBy },
@@ -106,3 +111,16 @@ export const naming = listed('folders', 'video')
 
 /** A lead's area and team. */
 export const editing = listed('folders', 'ada')
+
+/** An open group, its bots under its name. */
+export const openFolder = listed('folders', undefined, async (frame) => {
+  frame.querySelectorAll<HTMLElement>('[data-bot-folder]')[0]?.click()
+})
+
+/** The header's Sort, open. */
+export const sorting = listed('folders', undefined, async (frame) => {
+  frame
+    .querySelector<HTMLElement>('[data-bot-sidebar-sort]')
+    ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
+  await new Promise((resolve) => setTimeout(resolve, 300))
+})

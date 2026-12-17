@@ -87,15 +87,15 @@ export function mapSidebarProjectGroupDropIndexToSiblingInsertIndex(args: {
   return Math.max(0, Math.min(args.siblingCount, adjustedDropIndex))
 }
 
-export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
+/** The headers as the drop leaves them, or null when it moves nothing. */
+export function getProjectGroupHeaderIdsAfterSidebarDrop(args: {
   sidebarProjectGroupHeaderIds: readonly string[]
   draggedGroupId: string
   sidebarDropIndex: number
-  projectGroupById: ReadonlyMap<string, ProjectGroupHeaderDragItem>
-}): ProjectGroupTabOrderUpdate[] {
+}): string[] | null {
   const sourceIndex = args.sidebarProjectGroupHeaderIds.indexOf(args.draggedGroupId)
   if (sourceIndex === -1) {
-    return []
+    return null
   }
   const siblingIds = args.sidebarProjectGroupHeaderIds.filter(
     (groupId) => groupId !== args.draggedGroupId
@@ -107,12 +107,21 @@ export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
   })
   const sourceIndexInSiblings = Math.min(sourceIndex, siblingIds.length)
   if (siblingDropIndex === sourceIndexInSiblings) {
-    return []
+    return null
   }
 
   const orderedIds = siblingIds.slice()
   orderedIds.splice(siblingDropIndex, 0, args.draggedGroupId)
+  return orderedIds
+}
 
+export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
+  sidebarProjectGroupHeaderIds: readonly string[]
+  draggedGroupId: string
+  sidebarDropIndex: number
+  projectGroupById: ReadonlyMap<string, ProjectGroupHeaderDragItem>
+}): ProjectGroupTabOrderUpdate[] {
+  const orderedIds = getProjectGroupHeaderIdsAfterSidebarDrop(args) ?? []
   const updates: ProjectGroupTabOrderUpdate[] = []
   for (const [index, groupId] of orderedIds.entries()) {
     const group = args.projectGroupById.get(groupId)

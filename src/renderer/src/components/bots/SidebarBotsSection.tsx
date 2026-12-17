@@ -158,7 +158,12 @@ export function SidebarBotsSection({
       ),
     [savedFacts, activeWorkspaceId, homeWorkersByHostIdentity]
   )
-  const entries = useBotSidebarArrangement(savedEntries, savedHomeWorkers, asleepIds, sortSignals)
+  const { entries, rankedIds } = useBotSidebarArrangement(
+    savedEntries,
+    savedHomeWorkers,
+    asleepIds,
+    sortSignals
+  )
   const sidebarView = useAppStore((s) => s.botSidebarView)
   const listBy = botSidebarListBy(sidebarView)
   const pinnedIds = useAppStore((s) => s.pinnedBotIds ?? NO_IDS)
@@ -407,6 +412,10 @@ export function SidebarBotsSection({
                 pinnedBots={pinnedBots}
                 rest={rest}
                 savedEntries={savedEntries}
+                rankedIds={rankedIds}
+                signals={sortSignals}
+                foldersDraggable={leadsDraggable}
+                getScrollContainer={() => listRef.current}
                 folders={botFolders}
                 bots={bots}
                 activeWorkspaceId={activeWorkspaceId}

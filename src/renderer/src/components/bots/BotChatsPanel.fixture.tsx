@@ -220,13 +220,6 @@ const ACTIVITY: BotActivity = {
   upNext: { state: { running: false, seenAt: 1 }, items: [] }
 }
 
-const click = (frame: HTMLElement, label: string): void => {
-  const button = [...frame.querySelectorAll('button')].find(
-    (entry) => entry.textContent?.trim() === label
-  )
-  button?.click()
-}
-
 export const normalDay = defineFixture({
   width: 350,
   store: chatsTab('working'),
@@ -246,16 +239,12 @@ export const unfolded = defineFixture({
   }
 })
 
-/** The older page: the oldest chats, closed ones among them by when they were last used. */
-export const olderChats = defineFixture({
+/** The end of the tab: the older open chats, then the closed ones under their own heading. */
+export const closedChats = defineFixture({
   width: 350,
   store: chatsTab('working'),
-  setup: stubBotPanel(ACTIVITY, bot, CHATS),
-  render: () => <BotPanelFrame />,
-  interact: async (frame) => {
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    click(frame, 'Show 4 older')
-  }
+  setup: stubBotPanel(ACTIVITY, bot, [home, draft, rollout, ...closed]),
+  render: () => <BotPanelFrame />
 })
 
 export const searchRelay = defineFixture({

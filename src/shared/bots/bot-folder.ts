@@ -1,4 +1,5 @@
-import type { BotSidebarView } from './bot-sidebar-view'
+import { splitListedLeads } from './bot-leads'
+import type { BotSidebarSortBy, BotSidebarView } from './bot-sidebar-view'
 
 /** How the Bots section lists what is not pinned. */
 export type BotSidebarListBy = 'bots' | 'folders' | 'conversations'
@@ -11,6 +12,8 @@ export type BotFolder = {
   botIds: string[]
   /** `hostId/groupId`. A conversation sits in one folder, or in none. */
   conversationIds: string[]
+  /** Its owner dragged its bots into place, so a lead no longer goes first on its own. */
+  arranged?: boolean
 }
 
 const FOLDER_LIMIT = 40
@@ -69,7 +72,8 @@ export function normalizeBotFolders(value: unknown): BotFolder[] {
       id,
       name,
       botIds: keyedIds(botIdValue),
-      conversationIds: keyedIds(conversationIdValue)
+      conversationIds: keyedIds(conversationIdValue),
+      ...(row.arranged === true ? { arranged: true } : {})
     })
     if (folders.length >= FOLDER_LIMIT) {
       break
@@ -132,6 +136,55 @@ export function withBotsPlaced(
         : folder.botIds.filter((id) => !placed.has(id))
   }))
   return next.some((folder) => folder.botIds.length > MEMBER_LIMIT) ? null : next
+}
+
+/** `ids` in the given order, then what `ids` leaves out (a bot whose computer is off) as it was. */
+function inOrder(current: readonly string[], ids: readonly string[]): string[] {
+  const known = new Set(current)
+  const placed = new Set(ids)
+  return [...ids.filter((id) => known.has(id)), ...current.filter((id) => !placed.has(id))]
+}
+
+/** The folders as their owner dragged them. */
+export function withBotFolderOrder(
+  folders: readonly BotFolder[],
+  ids: readonly string[]
+): BotFolder[] {
+  const byId = new Map(folders.map((folder) => [folder.id, folder]))
+  return inOrder([...byId.keys()], ids).flatMap((id) => byId.get(id) ?? [])
+}
+
+/** One folder's bots as their owner dragged them. */
+export function withBotFolderBotOrder(
+  folders: readonly BotFolder[],
+  folderId: string,
+  botIds: readonly string[]
+): BotFolder[] {
+  return folders.map((folder) =>
+    folder.id === folderId
+      ? { ...folder, botIds: inOrder(folder.botIds, botIds), arranged: true }
+      : folder
+  )
+}
+
+/** A folder's bots as Sort lists them: the owner's own order, else `ranked` (every bot, sorted) with its
+ *  lead first. A bot the filters leave out of `ranked` goes last. */
+export function botFolderListedBots<E extends { id: string; bot: { teamLead?: boolean } }>(
+  folder: Pick<BotFolder, 'botIds' | 'arranged'>,
+  byId: ReadonlyMap<string, E>,
+  sortBy: BotSidebarSortBy,
+  ranked: readonly string[]
+): E[] {
+  const saved = folder.botIds.flatMap((id) => byId.get(id) ?? [])
+  if (sortBy === 'manual' && folder.arranged) {
+    return saved
+  }
+  const rank = new Map(sortBy === 'manual' ? [] : ranked.map((id, index) => [id, index]))
+  const sorted = [...saved].sort(
+    (left, right) => (rank.get(left.id) ?? rank.size) - (rank.get(right.id) ?? rank.size)
+  )
+  const { leads, others } = splitListedLeads(sorted, (entry) => entry.bot.teamLead === true)
+  return [...leads, ...others]
 }
 
 /** Puts a group conversation in one folder, or in none. */

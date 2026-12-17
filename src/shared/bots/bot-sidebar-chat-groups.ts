@@ -23,8 +23,8 @@ export function botSidebarListedChats(chats: readonly BotChatTreeChat[]): BotCha
   return chats.filter((chat) => !chat.closed && (chat.origin === 'home' || chat.tab !== false))
 }
 
-/** The chats the sidebar leaves out because their tab is closed, newest first: each can be opened again.
- *  A terminal-only automation run was never a chat, so it stays in the Chats tab. */
+/** The chats the sidebar leaves out because their tab is closed, newest first: the Chats
+ *  tab lists them apart, to open again or delete. A terminal-only automation run was never a chat. */
 export function botSidebarClosedChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
   const listed = new Set(botSidebarListedChats(chats))
   return chats

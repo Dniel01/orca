@@ -25,22 +25,12 @@ import {
   useTeamSharingOffered
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import {
-  BOT_SIDEBAR_SORT_CHOICES,
   countActiveBotSidebarFilters,
-  type BotSidebarListBy,
-  type BotSidebarSortBy
+  type BotSidebarListBy
 } from '../../../../shared/bots/bot-sidebar-view'
 import { botSidebarListBy } from '../../../../shared/bots/bot-folder'
 import { appStoreActions } from '@/store/actions'
 
-// Take the render's t: React Compiler caches the choices on their inputs, so module translate()
-// here kept the sort menu in the previous language after a switch.
-const SORT_LABELS: Record<BotSidebarSortBy, (t: Translate) => string> = {
-  manual: (t) => t('bots.options.sortManual', 'Manual'),
-  smart: (t) => t('bots.options.sortSmart', 'Agent Activity'),
-  recent: (t) => t('bots.options.sortRecent', 'Recent'),
-  name: (t) => t('bots.options.sortName', 'Name')
-}
 const LIST_LABELS: Record<BotSidebarListBy, (t: Translate) => string> = {
   bots: (t) => t('bots.options.listBots', 'Bots'),
   folders: (t) => t('bots.options.listFolders', 'Groups'),
@@ -51,12 +41,6 @@ const LIST_DESCRIPTIONS: Record<BotSidebarListBy, (t: Translate) => string> = {
   folders: (t) => t('bots.options.listFoldersDescription', 'Classify bots by what they do.'),
   conversations: (t) =>
     t('bots.options.listConversationsDescription', 'Rooms where several bots talk.')
-}
-const SORT_DESCRIPTIONS: Partial<Record<BotSidebarSortBy, (t: Translate) => string>> = {
-  manual: (t) =>
-    t('bots.options.sortManualDescription', 'Drag bots to arrange them. New bots go on top.'),
-  smart: (t) =>
-    t('bots.options.sortSmartDescription', 'Bots that need you, then most recent activity.')
 }
 
 function BotHostsOptionItem({
@@ -80,7 +64,7 @@ function BotHostsOptionItem({
   )
 }
 
-/** The Bots header's options: which computers' bots list, how they order and what they leave out. */
+/** The Bots header's options: which computers' bots list, in which shape, and what they leave out. */
 export function BotSidebarOptionsMenu({
   entries,
   onMenuOpenChange
@@ -110,11 +94,6 @@ export function BotSidebarOptionsMenu({
   // Only while team sharing is offered and something is shared with this account (or on to undo).
   const showHideShared = sharingOffered && (anyShared || view.hideSharedBots)
   const title = t('bots.options.title', 'Bot options')
-  const choices = BOT_SIDEBAR_SORT_CHOICES.map(({ id }) => ({
-    id,
-    label: SORT_LABELS[id](t),
-    description: SORT_DESCRIPTIONS[id]?.(t) ?? null
-  }))
   return (
     <SidebarOptionsPopover
       ariaLabel={
@@ -144,12 +123,6 @@ export function BotSidebarOptionsMenu({
         }))}
         value={botSidebarListBy(view)}
         onChange={(listBy) => setView({ listBy })}
-      />
-      <OptionChoiceSubmenu
-        label={t('bots.options.sortBy', 'Sort by')}
-        choices={choices}
-        value={view.sortBy}
-        onChange={(sortBy) => setView({ sortBy })}
       />
       <DropdownMenuSeparator />
       <SectionHeading section="filters" />

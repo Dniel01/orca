@@ -23,7 +23,8 @@ export const BotFoldersField = lazyZodSchema(() =>
           id: z.string(),
           name: z.string(),
           botIds: z.array(z.string()),
-          conversationIds: z.array(z.string())
+          conversationIds: z.array(z.string()),
+          arranged: z.boolean().optional()
         })
         .strict()
     )

@@ -30,6 +30,8 @@ export type UseProjectGroupHeaderDragArgs = RootProjectHeaderDrag & {
   >
   projectGroupById: ReadonlyMap<string, ProjectGroupHeaderDragItem>
   onCommitProjectGroupTabOrder: (groupId: string, tabOrder: number) => void
+  /** Takes the dropped bucket's whole order at once, in place of one order per header. */
+  onCommitBucketOrder?: (bucketKey: ProjectGroupHeaderDragBucketKey, ids: string[]) => void
   getScrollContainer: () => HTMLElement | null
   /** Drag a floating copy of the row, as workspace rows do, rather than lifting it in place. */
   floatingPreview?: boolean

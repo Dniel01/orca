@@ -22,7 +22,6 @@ import {
 import { ROOT_PROJECT_GROUP_HEADER_BUCKET } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
 import { BotRow } from './BotRow'
 import { BotSidebarChats } from './BotSidebarChats'
-import { BotSidebarClosedChats } from './BotSidebarClosedChats'
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
 import type { BotLineLive } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
@@ -289,28 +288,20 @@ function BotSidebarList({
   }
   if (chatTree.chats.length > 0) {
     return (
-      <>
-        <BotSidebarChats
-          bot={bot}
-          tree={chatTree}
-          workspaces={workspaces}
-          allWorkspaces={allWorkspaces}
-          lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-          activeLine={activeLine}
-          lineLive={lineLive}
-          steps={paging.chatSteps}
-          onStep={paging.setChatSteps}
-          showOlder={paging.showOlderChats}
-          onToggleOlder={paging.toggleOlderChats}
-          onOpen={onOpen}
-        />
-        <BotSidebarClosedChats
-          bot={bot}
-          chats={chatTree.chats}
-          open={paging.showClosedChats}
-          onToggle={paging.toggleClosedChats}
-        />
-      </>
+      <BotSidebarChats
+        bot={bot}
+        tree={chatTree}
+        workspaces={workspaces}
+        allWorkspaces={allWorkspaces}
+        lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+        activeLine={activeLine}
+        lineLive={lineLive}
+        steps={paging.chatSteps}
+        onStep={paging.setChatSteps}
+        showOlder={paging.showOlderChats}
+        onToggleOlder={paging.toggleOlderChats}
+        onOpen={onOpen}
+      />
     )
   }
   if (workspaces.length === 0) {

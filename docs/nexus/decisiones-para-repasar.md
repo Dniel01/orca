@@ -219,12 +219,22 @@ Dani rechazó la primera web 3D y aclaró el objetivo: «que el agente lo pueda 
 
 Dani cerró el chat de un bot y no encontró cómo recuperarlo. El chat se guardaba, pero la única entrada era un icono sin nombre del panel derecho. Decisiones que tomé yo:
 
-- **Dónde está.** Debajo de los chats de cada bot, en la lista de la izquierda, sale la línea «Chats cerrados · N», escrita con letras. Si el bot no tiene ninguno, no sale nada.
-- **Qué enseña.** Todos los chats de ese bot que no tienen pestaña abierta, del más reciente al más antiguo, de ocho en ocho. Las revisiones automáticas de los bots no aparecen, para que no tapen lo demás.
+- **Dónde está (cambiado el 17 dic).** Al final de la pestaña «Chats» del panel derecho, bajo el título «Chats cerrados · N». Antes salía debajo de cada bot, en la lista de la izquierda; Dani dijo que ese no era su sitio y de ahí se quitó.
+- **Qué enseña.** Todos los chats de ese bot que no tienen pestaña abierta, del más reciente al más antiguo, de ocho en ocho. Las revisiones automáticas siguen arriba, con los demás.
 - **Un clic y se abre.** Antes, al pulsar un chat cerrado en el panel «Chats» salía una ventana de historial donde había que buscarlo otra vez. Ahora se abre ese chat, en los dos sitios.
-- **Borrar sigue aparte:** solo con clic derecho → «Eliminar chat».
+- **Borrar para siempre:** cada chat cerrado lleva su papelera a la vista, y pregunta antes de borrar.
 - **Pendiente:** la app del iPhone no tiene todavía esta línea.
 - **«Pasar a otro agente» ya no lleva un globo** (16 dic): su botón, arriba a la derecha del chat, se confundía con la pestaña «Chats» que queda justo encima. Ahora son dos flechas.
+
+## Los bots, en el orden que Dani quiera (17 dic 2026)
+
+Dani quiere cada bot siempre en el mismo sitio, y dentro de un grupo no podía ordenarlos. Decisiones que tomé yo:
+
+- **Botón propio.** Dos flechas junto a la lupa, siempre a la vista: «Personalizado», «Actividad de agentes», «Recientes» y «Nombre». Salió del menú de opciones, donde no se encontraba.
+- **«Personalizado» es arrastrar.** Se arrastran los bots sueltos, los jefes, los grupos y los bots dentro de su grupo. Nada se mueve solo. En los demás órdenes no se arrastra, y al volver a «Personalizado» está lo que él dejó.
+- **El jefe de un grupo va primero** hasta que Dani ordena ese grupo a mano; desde ahí manda su orden.
+- **Los grupos no cambian de sitio** con los otros órdenes: solo cambian los bots de dentro.
+- **Aviso sin moverse.** Dentro de un grupo, cada bot enseña un punto si ha respondido o te necesita, y un giro si está trabajando. Con el grupo cerrado, el punto sale en el nombre del grupo.
 
 ## El bot Arquitecto (16 dic 2026)
 

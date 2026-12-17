@@ -3,9 +3,10 @@ import { cn } from '@/lib/class-names'
 import { SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS } from '@/components/sidebar/sidebar-header-reveal'
 import type { HostedEntry } from '../../../../shared/bots/bot-sidebar-host-filter'
 import { BotSidebarOptionsMenu } from './BotSidebarOptionsMenu'
+import { BotSidebarSortMenu } from './BotSidebarSortMenu'
 import { BotSidebarSearchButton } from './BotSidebarSearch'
 
-/** The Bots header's options (shown on header hover, as in Projects) and search, which stays beside New. */
+/** The Bots header's options (shown on header hover, as in Projects), Sort and search, which stay beside New. */
 export function BotSidebarHeaderTools({
   entries,
   searchOpen,
@@ -29,6 +30,7 @@ export function BotSidebarHeaderTools({
       >
         <BotSidebarOptionsMenu entries={entries} onMenuOpenChange={setOptionsMenuOpen} />
       </div>
+      <BotSidebarSortMenu />
       <BotSidebarSearchButton
         open={searchOpen}
         buttonRef={searchButtonRef}

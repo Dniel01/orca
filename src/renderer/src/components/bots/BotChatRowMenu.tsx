@@ -18,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { MenuItemBlockedReason } from '@/components/ui/menu-item-blocked-reason'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -139,6 +140,47 @@ export function BotChatContextMenu({
         />
       </ContextMenuContent>
     </ContextMenu>
+  )
+}
+
+/** A closed chat's own Delete, in sight on its row; it asks first. */
+export function BotChatDeleteButton({
+  bot,
+  chat
+}: {
+  bot: Bot
+  chat: BotChatTreeChat
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const deleteChat = useDeleteOrcaChat()
+  const reason = useOrcaChatDeleteHostReason(bot.hostId)
+  if (!botChatOffersDelete(chat)) {
+    return null
+  }
+  const label = t('bots.chats.deleteForGood', 'Delete for good')
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost-on-accent"
+          size="icon-xs"
+          aria-label={label}
+          aria-disabled={reason !== null}
+          data-chat-delete=""
+          // Positioned, so it sits over the row's own full-size button.
+          className="relative text-muted-foreground hover:text-destructive"
+          onClick={(event) => {
+            event.stopPropagation()
+            if (reason === null) {
+              void deleteChat({ hostId: bot.hostId, sessionId: chat.chatId })
+            }
+          }}
+        >
+          <Trash2 className="size-3.5" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="left">{reason ?? label}</TooltipContent>
+    </Tooltip>
   )
 }
 
