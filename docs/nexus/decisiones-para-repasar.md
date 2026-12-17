@@ -195,6 +195,7 @@ Pedido de Dani: «más simple, el avatar del bot, nombre y su jerarquía», y de
 
 - **Una sola tarjeta arriba.** Cada jefe es su cara, su nombre y «Jefe de …». Fuera el título «JEFES», el mensaje, la hora, la luna de dormido y la lista de chats.
 - **Los fijados, en fila dentro de la tarjeta**, más pequeños: la cara y el nombre debajo. Si no caben, siguen en otra fila.
+- **La tarjeta no se mueve al bajar por la lista.** Solo si el hueco de «Bots» es tan bajo que la taparía entera, baja con ella.
 - **Se conserva un punto** cuando el bot trabaja, te necesita o tiene algo sin leer.
 - **El icono de ajustes se fue.** Ocultar o volver a enseñar a un jefe se hace con clic derecho.
 - **Fijar desde un grupo:** el clic derecho en un bot dentro de su grupo ya ofrece «Fijar».

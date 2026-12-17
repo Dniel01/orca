@@ -16,8 +16,13 @@ const READY_DEADLINE_MS = 500
 function scrollListToRow(list: HTMLElement, row: HTMLElement): void {
   const listBox = list.getBoundingClientRect()
   const rowBox = row.getBoundingClientRect()
-  if (rowBox.top < listBox.top) {
-    list.scrollTop -= listBox.top - rowBox.top
+  const header = list.querySelector('[data-worktree-sticky-header-active]')
+  if (header?.contains(row)) {
+    return
+  }
+  const top = header ? header.getBoundingClientRect().bottom : listBox.top
+  if (rowBox.top < top) {
+    list.scrollTop -= top - rowBox.top
   } else if (rowBox.bottom > listBox.bottom) {
     list.scrollTop += rowBox.bottom - listBox.bottom
   }
