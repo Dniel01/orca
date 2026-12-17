@@ -105,19 +105,25 @@ export function BotSidebarListed({
     <>
       {hasTop ? (
         <BotLeadsCard
-          leads={leads.map((entry, index) => (
-            <BotSidebarBot
-              key={entry.id}
-              bot={entry.bot}
-              home={entry.home}
-              isActive={isActiveHome(entry.bot, entry.home.id)}
-              onOpen={onOpen}
-              drag={leadsDraggable ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET) : undefined}
-              beginRename={pendingRenameKey === entry.id}
-              onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
-              asLead={{ signal: signals.get(entry.id) ?? null }}
-            />
-          ))}
+          leads={
+            leads.length > 0
+              ? leads.map((entry, index) => (
+                  <BotSidebarBot
+                    key={entry.id}
+                    bot={entry.bot}
+                    home={entry.home}
+                    isActive={isActiveHome(entry.bot, entry.home.id)}
+                    onOpen={onOpen}
+                    drag={
+                      leadsDraggable ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET) : undefined
+                    }
+                    beginRename={pendingRenameKey === entry.id}
+                    onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+                    asLead={{ signal: signals.get(entry.id) ?? null }}
+                  />
+                ))
+              : null
+          }
           pinned={
             pinnedBots.length > 0 ? (
               <BotPinnedStrip

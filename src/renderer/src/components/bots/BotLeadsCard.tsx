@@ -5,7 +5,7 @@ import { cn } from '@/lib/class-names'
 /** The list keeps at least a row's room under the card, or the card scrolls with it. */
 const MIN_LIST_ROOM = 48
 
-/** The card above the Bots list, which stays as the list scrolls: the leads, then the pinned bots in a row. */
+/** The card above the Bots list, which stays as the list scrolls: a band of leads over a band of pinned bots. */
 export function BotLeadsCard({
   leads,
   pinned
@@ -42,10 +42,12 @@ export function BotLeadsCard({
       <section
         data-bot-leads=""
         aria-label={t('bots.leads.title', 'Leads')}
-        className="flex flex-col gap-1 rounded-lg border border-worktree-sidebar-border bg-worktree-sidebar-accent/50 p-1"
+        className="flex flex-col divide-y divide-worktree-sidebar-border overflow-hidden rounded-lg border border-worktree-sidebar-border"
       >
-        {leads}
-        {pinned}
+        {leads ? (
+          <div className="flex flex-col gap-1 bg-worktree-sidebar-accent p-1">{leads}</div>
+        ) : null}
+        {pinned ? <div className="p-1">{pinned}</div> : null}
       </section>
     </div>
   )

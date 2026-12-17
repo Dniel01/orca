@@ -59,7 +59,7 @@ function listed(
     width: dialogFor ? 460 : 280,
     store: {
       botSidebarView: { ...DEFAULT_BOT_SIDEBAR_VIEW, listBy },
-      pinnedBotIds: ['builder', 'tester', 'coach', 'video', 'nutri'].map(key),
+      pinnedBotIds: ['builder', 'tester', 'coach'].map(key),
       botFolders: [
         {
           id: 'f1',

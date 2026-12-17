@@ -194,6 +194,7 @@ Pedido de Dani: nombrar jefe a un bot, que los jefes tengan su propio grupo arri
 Pedido de Dani: «más simple, el avatar del bot, nombre y su jerarquía», y después, al ver la lista sin recuadro: el jefe en una tarjeta arriba «y en la misma tarjeta en forma horizontal como una fila los pineados». Cambia lo de arriba en esto:
 
 - **Una sola tarjeta arriba.** Cada jefe es su cara, su nombre y «Jefe de …». Fuera el título «JEFES», el mensaje, la hora, la luna de dormido y la lista de chats.
+- **La tarjeta tiene dos franjas** (Dani, 17 dic): arriba el jefe, con fondo más marcado, y abajo los fijados, separadas por una línea.
 - **Los fijados, en fila dentro de la tarjeta**, más pequeños: la cara y el nombre debajo. Si no caben, siguen en otra fila.
 - **La tarjeta no se mueve al bajar por la lista.** Solo si el hueco de «Bots» es tan bajo que la taparía entera, baja con ella.
 - **Se conserva un punto** cuando el bot trabaja, te necesita o tiene algo sin leer.
