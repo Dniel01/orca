@@ -1,6 +1,6 @@
 # Icono de Corner
 
-El icono es la C hexagonal blanca con la O naranja, sobre fondo oscuro. Dani lo eligió el 17 dic 2026.
+El icono es un hexágono blanco cerrado, apoyado en un lado plano, con un ojo dentro (iris naranja, pupila oscura y un brillo blanco). Lo eligió Dani el 17 dic 2026 y sustituye a la C hexagonal con la O naranja.
 
 El dibujo de origen es `resources/icon-source/corner-icon-mac.svg`.
 
