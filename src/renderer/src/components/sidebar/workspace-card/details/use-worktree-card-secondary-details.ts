@@ -18,6 +18,7 @@ import './WorktreeCardMeta'
 import { hasWorktreeCardDetails } from '../metadata/WorktreeCardMetaBadges'
 import { usePromptCacheCountdownStartedAt } from '../activity/CacheTimer'
 import { useIsWorktreePickingSendTarget } from '../activity/use-worktree-agent-send-targets'
+import { useWorktreeThreadsFolded } from '../activity/worktree-threads-fold'
 import { useWorktreeAgentExpansionState } from '../activity/worktree-card-agents-expansion-state'
 import { useWorktreeAgentRows } from '../activity/useWorktreeAgentRows'
 import type { WorktreeCardSecondaryDetailsInputs } from './worktree-card-secondary-details-inputs'
@@ -99,9 +100,16 @@ export function useWorktreeCardSecondaryDetails({
     worktree.hostId,
     canFoldInV2
   )
-  const pickingSendTarget = useIsWorktreePickingSendTarget(worktree.id, canFoldInV2)
+  const threadsFoldable =
+    newCardStyle && !newCardStyleV2 && showInlineAgentList && inlineAgentRows.length > 0
+  const threadsFolded = useWorktreeThreadsFolded(worktree.id, worktree.hostId, threadsFoldable)
+  const pickingSendTarget = useIsWorktreePickingSendTarget(
+    worktree.id,
+    canFoldInV2 || threadsFoldable
+  )
   // Why: must match WorktreeCardAgentsGate's fold, which unfolds while picking a send target.
-  const foldedInNewStyle = canFoldInV2 && !pickingSendTarget && !compactRootListExpanded
+  const foldedInNewStyle =
+    !pickingSendTarget && (threadsFolded || (canFoldInV2 && !compactRootListExpanded))
   const inlineAgentRowsVisible =
     showInlineAgentList &&
     agentActivityDisplayMode === 'compact' &&

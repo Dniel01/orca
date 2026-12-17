@@ -23,6 +23,7 @@ import {
 } from '../../../../../../shared/worktree/host-qualified-identity'
 import { selectAgentRowsUnread } from '../activity/worktree-card-agent-ack-inputs'
 import { useIsWorktreePickingSendTarget } from '../activity/use-worktree-agent-send-targets'
+import { useWorktreeThreadsFolded } from '../activity/worktree-threads-fold'
 import { useWorktreeAgentExpansionState } from '../activity/worktree-card-agents-expansion-state'
 import { selectWorktreeActivityStatus } from '../activity/use-worktree-activity-status'
 import { useHostScopedWorktreeActivityStatuses } from '../activity/use-worktree-activity-statuses'
@@ -187,20 +188,27 @@ export function WorktreeCardTitleStatusProvider({
     (map) => Boolean(map[identity]),
     false
   )
-  // Classic and PR focused (v1) fold multiple roots; Minimal (v2) folds even a single root behind the mark stack.
+  // Classic folds multiple roots behind its pill, Minimal (v2) any root behind the mark stack, and PR focused (v1) by its chevron.
+  const threadsFoldable = card.newCardStyle && !v2 && showInlineAgentList && signals.rootCount > 0
   const canFoldBehindSummary =
     showInlineAgentList &&
     signals.rootCount > 0 &&
     card.agentActivityDisplayMode === 'compact' &&
-    (signals.rootCount > 1 || v2)
-  const pickingSendTarget = useIsWorktreePickingSendTarget(worktree.id, canFoldBehindSummary)
+    (signals.rootCount > 1 || v2) &&
+    !threadsFoldable
+  const pickingSendTarget = useIsWorktreePickingSendTarget(
+    worktree.id,
+    canFoldBehindSummary || threadsFoldable
+  )
+  const threadsFolded = useWorktreeThreadsFolded(worktree.id, worktree.hostId, threadsFoldable)
   const { compactRootListExpanded } = useWorktreeAgentExpansionState(
     worktree.id,
     worktree.hostId,
     canFoldBehindSummary
   )
-  const foldedBehindSummary = canFoldBehindSummary && !compactRootListExpanded && !pickingSendTarget
-  const linesShown = showInlineAgentList && signals.rootCount > 0 && !foldedBehindSummary
+  const rootsFolded =
+    !pickingSendTarget && (threadsFolded || (canFoldBehindSummary && !compactRootListExpanded))
+  const linesShown = showInlineAgentList && signals.rootCount > 0 && !rootsFolded
   const descendants = lineageDescendantIdentities ?? NO_DESCENDANTS
   const hiddenDescendants = lineageCollapsed ? descendants : NO_DESCENDANTS
   const lineage = useLineageSlotSummary(descendants, lineageCollapsed)

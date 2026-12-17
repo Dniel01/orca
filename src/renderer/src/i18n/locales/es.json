@@ -27791,6 +27791,10 @@
       "workspaceUnread": "No leídos en este espacio de trabajo",
       "unreadTab": "Pestaña no leída"
     },
+    "threads": {
+      "show": "Mostrar los hilos",
+      "hide": "Ocultar los hilos"
+    },
     "agentMarkStack": {
       "summary": "{{agents}} · {{status}}"
     }

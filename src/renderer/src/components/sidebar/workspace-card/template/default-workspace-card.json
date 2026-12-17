@@ -85,6 +85,10 @@
                   "props": { "dimWhenRead": "=vars.v1", "tooltip": "=!vars.hoverDetails" }
                 },
                 {
+                  "el": "ThreadsToggle",
+                  "when": "vars.v1 && vars.inlineAgents && agents != null && agents.count > 0 && !ws.isRenaming"
+                },
+                {
                   "el": "RenameError",
                   "when": "ws.hasRenameError && !ws.isRenaming"
                 },

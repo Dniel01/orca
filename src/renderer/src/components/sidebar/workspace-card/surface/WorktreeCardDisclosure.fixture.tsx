@@ -105,3 +105,24 @@ export const childAgents = defineFixture({
     })
   }
 })
+
+// PR focused cards fold their threads from a chevron beside the branch name.
+export const threads = defineFixture({
+  ...collapsed,
+  setup: () => {
+    seedWorkspaces(seeds, now)
+    useAppStore.setState((state) => ({
+      settings: state.settings && { ...state.settings, experimentalWorktreeCardV2: false },
+      collapsedGroups: new Set<string>()
+    }))
+  }
+})
+
+export const threadsFolded = defineFixture({
+  ...threads,
+  interact: (frame) => {
+    frame
+      .querySelectorAll<HTMLButtonElement>('[data-worktree-threads-toggle]')
+      .forEach((button) => button.click())
+  }
+})

@@ -330,6 +330,10 @@
       "unreadTab": "Unread tab",
       "detailsRow": "Details row"
     },
+    "threads": {
+      "show": "Show threads",
+      "hide": "Hide threads"
+    },
     "agentMarkStack": {
       "summary": "{{agents}} · {{status}}"
     }

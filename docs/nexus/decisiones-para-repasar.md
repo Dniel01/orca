@@ -193,13 +193,21 @@ Pedido de Dani: nombrar jefe a un bot, que los jefes tengan su propio grupo arri
 
 Pedido de Dani: «más simple, el avatar del bot, nombre y su jerarquía», y después, al ver la lista sin recuadro: el jefe en una tarjeta arriba «y en la misma tarjeta en forma horizontal como una fila los pineados». Cambia lo de arriba en esto:
 
-- **Una sola tarjeta arriba.** Cada jefe es su cara, su nombre y «Jefe de …». Fuera el título «JEFES», el mensaje, la hora, la luna de dormido y la lista de chats.
-- **La tarjeta tiene dos franjas** (Dani, 17 dic): arriba el jefe, con fondo más marcado, y abajo los fijados, separadas por una línea.
-- **Los fijados, en fila dentro de la tarjeta**, más pequeños: la cara y el nombre debajo. Si no caben, siguen en otra fila.
-- **La tarjeta no se mueve al bajar por la lista.** Solo si el hueco de «Bots» es tan bajo que la taparía entera, baja con ella.
+- **Sin tarjeta** (Dani, 17 dic, sustituye a la tarjeta de dos franjas): los jefes, debajo los fijados sin nada en medio, y una sola línea que separa esa zona del resto de los bots. Cada jefe es su cara, su nombre y «Jefe de …». Fuera el título «JEFES», el mensaje, la hora, la luna de dormido y la lista de chats.
+- **Los fijados, en fila**, más pequeños: la cara y el nombre debajo. Si no caben, siguen en otra fila.
+- **Esa zona no se mueve al bajar por la lista.** Solo si el hueco de «Bots» es tan bajo que la taparía entera, baja con ella.
 - **Se conserva un punto** cuando el bot trabaja, te necesita o tiene algo sin leer.
 - **El icono de ajustes se fue.** Ocultar o volver a enseñar a un jefe se hace con clic derecho.
 - **Fijar desde un grupo:** el clic derecho en un bot dentro de su grupo ya ofrece «Fijar».
+
+### Hilos plegables en cada rama (17 dic 2026)
+
+Pedido de Dani: «que sea tipo acordeón cada hilo de cada rama, ahora mismo cada hilo se ve y no puedes ocultarlo».
+
+- **Una flecha junto al nombre de la rama** pliega y despliega sus hilos. Las ramas sin hilos no la llevan.
+- **Salen desplegadas**, como hasta ahora, y lo que pliegues se recuerda al cerrar Corner.
+- **Plegada, dice cuántos hilos guarda**, y si uno te necesita o falla, el aviso pasa a la línea de la rama.
+- **Vale para todas las ramas con hilos**, tengan uno o varios; la pastilla que resumía varios hilos ya no sale en este estilo.
 
 ## Carácter propio, vídeo y 3D para el bot de diseño (15 dic 2026)
 

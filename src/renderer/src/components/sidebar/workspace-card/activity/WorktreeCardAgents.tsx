@@ -34,6 +34,8 @@ type Props = {
   executionHostId?: ExecutionHostId
   /** Fold compact agents behind the mark stack in the details row. */
   newCardStyle?: boolean
+  /** List every root without the summary pill, as the branch row folds the list itself. */
+  withoutSummary?: boolean
   className?: string
 }
 
@@ -41,6 +43,7 @@ export default React.memo(function WorktreeCardAgents({
   worktreeId,
   executionHostId,
   newCardStyle = false,
+  withoutSummary = false,
   className
 }: Props) {
   const allRoots = useAgentPresentation(
@@ -53,6 +56,7 @@ export default React.memo(function WorktreeCardAgents({
       worktreeId={worktreeId}
       executionHostId={executionHostId}
       newCardStyle={newCardStyle}
+      withoutSummary={withoutSummary}
       roots={roots}
       hostFiltered={roots !== allRoots}
       className={className}
@@ -66,6 +70,7 @@ function WorktreeCardAgentsGate({
   worktreeId,
   executionHostId,
   newCardStyle = false,
+  withoutSummary = false,
   roots,
   hostFiltered,
   className
@@ -96,6 +101,7 @@ function WorktreeCardAgentsGate({
       worktreeId={worktreeId}
       executionHostId={executionHostId}
       newCardStyle={newCardStyle}
+      withoutSummary={withoutSummary}
       display={display}
       expansion={expansion}
       rootRef={rootRef}
@@ -110,6 +116,7 @@ function WorktreeCardAgentsBody({
   worktreeId,
   executionHostId,
   newCardStyle = false,
+  withoutSummary = false,
   display,
   expansion,
   rootRef,
@@ -167,7 +174,7 @@ function WorktreeCardAgentsBody({
       now
     ]
   )
-  const summary = !newCardStyle && compact && roots.length > 1 && !targets
+  const summary = !newCardStyle && !withoutSummary && compact && roots.length > 1 && !targets
   return (
     <div
       ref={rootRef}
