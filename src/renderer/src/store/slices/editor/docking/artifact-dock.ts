@@ -12,6 +12,27 @@ import type { OpenFile } from '../types/open-file'
 
 /** A canvas needs room beside the chat; a narrower sidebar grows to this, a wider one is left alone. */
 const MIN_DOCKED_ARTIFACT_WIDTH = 520
+/** The least its toolbar fits in. */
+const TIGHT_DOCKED_ARTIFACT_WIDTH = 400
+const MIN_CHAT_WIDTH = 360
+/** The app rail, which stays when the left sidebar folds. */
+const APP_RAIL_WIDTH = 40
+
+/** Room for the canvas and the chat both: a window too narrow for that folds the left sidebar first. */
+function roomForDockedArtifact(
+  state: Pick<AppState, 'sidebarOpen' | 'sidebarWidth' | 'rightSidebarWidth'>,
+  windowWidth: number
+): Pick<AppState, 'sidebarOpen' | 'rightSidebarWidth'> {
+  const wanted = Math.max(state.rightSidebarWidth, MIN_DOCKED_ARTIFACT_WIDTH)
+  const beside = windowWidth - APP_RAIL_WIDTH - MIN_CHAT_WIDTH
+  const sidebarOpen =
+    state.sidebarOpen && beside - state.sidebarWidth >= TIGHT_DOCKED_ARTIFACT_WIDTH
+  const room = beside - (sidebarOpen ? state.sidebarWidth : 0)
+  return {
+    sidebarOpen,
+    rightSidebarWidth: Math.min(wanted, Math.max(room, TIGHT_DOCKED_ARTIFACT_WIDTH))
+  }
+}
 
 export type ArtifactDockSlice = {
   /** The artifact the Artifacts panel shows instead of its list, per workspace. */
@@ -118,7 +139,7 @@ export function openDockedArtifact(
         ? {
             rightSidebarOpen: true,
             rightSidebarTab: 'artifacts' as const,
-            rightSidebarWidth: Math.max(state.rightSidebarWidth, MIN_DOCKED_ARTIFACT_WIDTH),
+            ...roomForDockedArtifact(state, window.innerWidth),
             rightSidebarRouteRequestId: state.rightSidebarRouteRequestId + 1,
             rightSidebarRouteFocusesVaultSearch: false
           }

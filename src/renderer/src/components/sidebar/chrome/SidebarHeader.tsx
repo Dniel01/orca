@@ -79,11 +79,9 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const botFilter = useBotProjectsFilter()
   const sidebarTitle = inboxShowing
     ? t('appRail.activity', 'Activity')
-    : botFilter && !botFilter.lifted
-      ? t('bots.projectsFilter.title', 'Projects of {{bot}}', { bot: botFilter.bot.name })
-      : groupBy === 'repo'
-        ? t('dashboard.sidebar.projects', 'Projects')
-        : t('dashboard.sidebar.workspaces', 'Workspaces')
+    : groupBy === 'repo'
+      ? t('dashboard.sidebar.projects', 'Projects')
+      : t('dashboard.sidebar.workspaces', 'Workspaces')
   const activityLabel = t(
     agentsViewActive ? 'dashboard.sidebar.closeActivity' : 'dashboard.sidebar.openActivity',
     agentsViewActive ? 'Turn off activity view' : 'View activity'

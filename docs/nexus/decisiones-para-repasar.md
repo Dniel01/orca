@@ -274,8 +274,9 @@ Pedido de Dani con capturas: ver solo los proyectos del bot elegido, proyectos g
 
 - **De qué proyecto es cada bot se sabe por lo que hizo.** Cuenta un proyecto si el bot abrió o cambió archivos suyos en alguno de sus chats, si creó una rama en él o si lo tiene asignado. Nadie tiene que apuntarlo a mano.
 - **Al entrar en una rama de ese bot, la lista sigue siendo la suya.** Si abres algo de otro proyecto, vuelven a salir todos.
-- **Un icono al lado del título enseña todos** y otro toque vuelve a los del bot. Elegir otro bot filtra otra vez.
+- **La cara del bot va al lado de «Proyectos»**, para saber de quién son. El icono que lleva pegado enseña todos, y otro toque vuelve a los del bot. Elegir otro bot filtra otra vez.
 - **Un bot que todavía no trabajó en nada** lo dice, con un botón para ver todos.
 - **El nombre técnico de la rama** solo sale al pasar el ratón por encima. Si lo quieres fijo, está en las opciones de la lista («Rama»).
 - **El modelo de cada chat** sale al pasar el ratón por su fila.
 - **El lienzo tiene una flecha para volver** a la lista de artefactos. Si estaba abierto como pestaña del chat, se muda al panel. Se guarda solo.
+- **En pantallas estrechas (iPad de pie)** el lienzo y el chat no caben con la barra izquierda abierta: al abrir un lienzo, esa barra se pliega sola y el chat se queda a la vista.
