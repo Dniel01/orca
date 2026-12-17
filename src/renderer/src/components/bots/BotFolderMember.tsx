@@ -94,7 +94,7 @@ export function BotFolderMember({
           tabIndex={0}
           data-bot-folder-member=""
           data-project-group-header-drag-handle={dragHandle ? '' : undefined}
-          className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
+          className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
           onClick={(event) => {
             if (event.detail <= 1) {
               open()

@@ -103,7 +103,7 @@ export function BotFolderList({
                   tabIndex={0}
                   data-bot-folder=""
                   data-project-group-header-drag-handle={foldersDrag ? '' : undefined}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left text-[13px] outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
+                  className="flex w-full cursor-pointer select-none items-center gap-3 rounded-md px-2 py-1.5 text-left text-[13px] outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
                   aria-expanded={open}
                   onClick={toggle}
                   onKeyDown={pressOnKey(toggle)}

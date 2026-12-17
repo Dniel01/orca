@@ -324,15 +324,25 @@ export function BotChatTreeGroup({
           </span>
           <span className="min-w-0 flex-1 pl-1">
             <span className="flex min-w-0 items-center gap-1.5">
-              <BotChatTitle
-                bot={bot}
-                chat={chat}
-                title={title}
-                className="relative z-10 min-w-0 flex-1 truncate text-[13px]"
-                showUnreadEmphasis={chat.unread}
-                beginEditing={rename.requested}
-                onBeginEditingConsumed={rename.consume}
-              />
+              {/* The title takes double-clicks to rename, so it sits over the row's button and opens the chat itself. */}
+              <span
+                className="relative z-10 flex min-w-0 flex-1 cursor-pointer"
+                onClick={(event) => {
+                  if (!(event.target instanceof HTMLInputElement)) {
+                    pressRow(event)
+                  }
+                }}
+              >
+                <BotChatTitle
+                  bot={bot}
+                  chat={chat}
+                  title={title}
+                  className="min-w-0 flex-1 truncate text-[13px]"
+                  showUnreadEmphasis={chat.unread}
+                  beginEditing={rename.requested}
+                  onBeginEditingConsumed={rename.consume}
+                />
+              </span>
               {chat.unseen ? (
                 <span className="shrink-0 rounded border border-input px-1 text-[10px] leading-[14px] font-semibold text-foreground">
                   {t('bots.chats.newTag', 'New')}
