@@ -13,3 +13,5 @@ Para qué sirve cada archivo:
 - `resources/icon-source/corner-icon-mac.svg` es el dibujo de origen.
 
 En 16 y 32 px el icono llena todo el cuadro. Desde 64 px lleva el margen de Apple: el dibujo ocupa 824 de 1024.
+
+La esquina redondeada tiene que ser la curva continua de Apple (radio 185,4 sobre 824); con otra curva, macOS mete el icono dentro de un marco gris. Por eso, tras cambiarlo, hay que mirar cómo lo enseña el Mac y no solo el archivo.
