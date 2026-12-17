@@ -42,12 +42,12 @@ import os
 import re
 import subprocess
 from collections import deque
-from glob import glob
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Sequence
 
 from .. import __version__
 from .base import Delta, Frame, Message, ProviderError, StreamTiming, ToolSpec
+from . import trusted_cli as _trusted
 
 TOOL_NAME = "freefall_commands"
 MAX_LINES_PER_CALL = 24
@@ -162,108 +162,26 @@ def codex_error(prefix: str, err: Any, model: str | None) -> str:
 
 
 # ------------------------------------------------------------------ finding the CLI
-# Groups whose members can already act as root (macOS): a folder they may write
-# to is as trusted as a root-owned one. Homebrew's /opt/homebrew/bin is admin-writable.
-_TRUSTED_GIDS = {0, 80}  # wheel, admin
-_SYSTEM_PATH = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
-
-
-def _candidate_dirs(home: Path) -> list[str]:
-    """Where `codex` usually lives. Searched before PATH, so an earlier PATH
-    folder cannot shadow a normal install."""
-    dirs = [
-        str(home / ".local/bin"),
-        "/opt/homebrew/bin",
-        "/usr/local/bin",
-        str(home / ".npm-global/bin"),
-        str(home / ".bun/bin"),
-        str(home / ".volta/bin"),
-        str(home / ".cargo/bin"),
-    ]
-    dirs += sorted(glob(str(home / ".nvm/versions/node/*/bin")), reverse=True)
-    return dirs
-
-
-def ownership_issue() -> str | None:
-    """Windows needs a native ownership check before we can trust a CLI."""
-    if not hasattr(os, "getuid"):
-        return (
-            "Freefall could not find a trusted Codex CLI because file ownership checks "
-            "are unavailable on this platform. Choose another provider."
-        )
-    return None
-
-
-def _safe_owner(path: Path) -> bool:
-    """Owned by root or this user, not writable by others (or by a group that is not wheel/admin)."""
-    if ownership_issue():
-        return False
-    try:
-        st = path.stat()
-    except OSError:
-        return False
-    if st.st_uid not in (0, os.getuid()) or st.st_mode & 0o002:
-        return False
-    return not (st.st_mode & 0o020) or st.st_gid in _TRUSTED_GIDS
-
-
-def trusted_executable(path: str | Path) -> str | None:
-    """`path` itself (absolute, unresolved) when it is an executable file that
-    nobody but root, admins or this user can replace: the file, its folder,
-    and the file and folder a symlink points to. Else None."""
-    p = Path(path)
-    if not p.is_absolute():
-        return None
-    try:
-        real = p.resolve(strict=True)
-    except (OSError, RuntimeError):
-        return None
-    if not real.is_file() or not os.access(real, os.X_OK):
-        return None
-    if all(_safe_owner(x) for x in {p.parent, real, real.parent}):
-        return str(p)
-    return None
-
-
-def _path_dirs(env: dict[str, str]) -> list[str]:
-    """PATH folders that may be searched: absolute only, never empty, relative or the current folder."""
-    try:
-        cwd = os.path.realpath(os.getcwd())
-    except OSError:
-        cwd = None
-    out = []
-    for entry in env.get("PATH", "").split(os.pathsep):
-        if not entry or not os.path.isabs(entry) or os.path.realpath(entry) == cwd:
-            continue
-        out.append(entry)
-    return out
+_TRUSTED_GIDS = _trusted._TRUSTED_GIDS
+_SYSTEM_PATH = _trusted._SYSTEM_PATH
+_candidate_dirs = _trusted.candidate_dirs
+_safe_owner = _trusted.safe_owner
+_path_dirs = _trusted.path_dirs
+ownership_issue = _trusted.ownership_issue
+trusted_executable = _trusted.trusted_executable
 
 
 def find_codex(config: Any = None, env: dict[str, str] | None = None, home: Path | None = None) -> str | None:
-    """Absolute path to the user's Codex CLI, or None. Looks only; never installs.
-
-    An explicit `codex_bin` / FREEFALL_CODEX_BIN must be an absolute path to
-    a trusted executable, and nothing else is tried. Otherwise the usual install
-    folders come first, then absolute PATH folders (empty, relative and
-    current-folder entries are skipped). Every candidate must pass
-    `trusted_executable`. Callers keep the returned path and use it for every
-    Codex command they run."""
-    if ownership_issue():
-        return None
-    env = os.environ if env is None else env
-    explicit = (getattr(config, "codex_bin", "") or env.get("FREEFALL_CODEX_BIN") or "").strip()
-    if explicit:
-        p = os.path.expanduser(explicit)
-        return trusted_executable(p) if os.path.isabs(p) else None
-    seen: set[str] = set()
-    for folder in [*_candidate_dirs(home or Path.home()), *_path_dirs(env)]:
-        if folder in seen or not _safe_owner(Path(folder)):
-            continue
-        seen.add(folder)
-        found = trusted_executable(os.path.join(folder, "codex"))
-        if found:
-            return found
-    return None
+    """Absolute path to the user's Codex CLI, or None. Looks only; never installs."""
+    return _trusted.find_binary(
+        "codex",
+        config=config,
+        config_attr="codex_bin",
+        env_var="FREEFALL_CODEX_BIN",
+        env=env,
+        home=home,
+        candidates=_candidate_dirs,
+    )
 
 
 # Environment the Codex CLI gets: what it needs to run and reach the network,

@@ -53,10 +53,13 @@ _TASKY = re.compile(
 )
 _ARTICLE = re.compile(r"^(a|an|the|my|some|this|that|new)\b", re.I)
 _OPEN_NAME = re.compile(r"^[\w .'&+~/-]+$")
-_POLITE = re.compile(r"^(?:please\s+|hey\s+freefall[,\s]+|freefall[,\s]+|can you\s+|could you\s+)+", re.I)
+_POLITE = re.compile(
+    r"^(?:please\s+|por\s+favor[,]?\s+|hey\s+freefall[,\s]+|freefall[,\s]+|can you\s+|could you\s+)+",
+    re.I,
+)
 # For trailing words (also app, folder and key below), match only the last
 # separator and strip the rest. On a miss, \s+ retries at every space in a run.
-_PLEASE_SUFFIX = re.compile(r"\splease[.!]*$", re.I)
+_PLEASE_SUFFIX = re.compile(r"\s(?:please|por\s+favor)[.!]*$", re.I)
 _SCROLL = re.compile(
     r"^scroll\s+(up|down)(?:\s+(?:by\s+)?(\d{1,3})(?:\s+(?:times|notches|steps|lines))?|\s+(a\s+(?:little\s+)?bit|a\s+little|a\s+lot|more))?$",
     re.I,
@@ -69,6 +72,33 @@ _PAGE_SCROLL = re.compile(
     re.I,
 )
 _PAGE_KEY = re.compile(r"^page\s+(up|down)$", re.I)
+_ES_SCROLL = re.compile(
+    r"^(?:baja|bajar)(?:\s+un\s+poco)?$|^(?:sube|subir)(?:\s+un\s+poco)?$",
+    re.I,
+)
+_ES_PAGE = re.compile(
+    r"^(?:(?:baja|bajar)(?:\s+una)?|(?:sube|subir)(?:\s+una)?)\s+p[aá]gina$|^p[aá]gina\s+(siguiente|anterior)$|^otra\s+p[aá]gina$",
+    re.I,
+)
+_ES_PAN = re.compile(r"^desplaza(?:\s+un\s+poco)?\s+(?:a\s+la\s+)?(izquierda|derecha)$", re.I)
+_ES_TAB = re.compile(
+    r"^(?:(?:siguiente|pr[oó]xima)\s+pesta[nñ]a|pesta[nñ]a\s+(?:siguiente|anterior|previa)|cambia(?:r)?\s+de\s+pesta[nñ]a)$",
+    re.I,
+)
+_ES_ZOOM = re.compile(r"^(?:acerca(?:r)?|aleja(?:r)?)(?:\s+el\s+zoom)?$", re.I)
+_ES_CLICK = re.compile(
+    r"^(?:(?:doble|doble[\s-]+)?clic(?:\s+(?:aqu[ií]|derecho))?|(?:(?:haz|dale)\s+)?clic(?:\s+(?:aqu[ií]|derecho))?)$",
+    re.I,
+)
+_ES_ARTICLE = re.compile(
+    r"^(?:unas|unos|una|un|los|las|el|la|mi|mis|tu|tus|su|sus|este|esta|estos|estas|ese|esa|esos|esas|nuevo|nueva)\b",
+    re.I,
+)
+_ES_TASKY = re.compile(
+    r"\b(?:y|e|o|u|de|del|para|por|con|que|a|en|al|sobre|sin|como|si|cuando|pero|luego|entonces|después|despues)\b|[,;:!?]",
+    re.I,
+)
+_NEGATED = re.compile(r"^(?:nunca|no(?:\s+me)?)\b", re.I)
 _ANOTHER_PAGE = re.compile(r"^(?:another|one\s+more|next)\s+(?:full\s+)?(?:page|screen)$|^another(?:\s+one)?$", re.I)
 _TAB = re.compile(r"^(?:(?:go|switch)\s+to\s+)?(?:the\s+)?(next|previous|prev)\s+tab$", re.I)
 _ZOOM = re.compile(r"^zoom\s+(in|out)$", re.I)
@@ -187,6 +217,25 @@ def _quoted(s: str) -> str | None:
     return None
 
 
+def _shown_app_name(name: str) -> str:
+    """The name macOS shows when it differs from the words that were said."""
+    try:
+        from AppKit import NSWorkspace
+
+        from .app_notes import shown_name_hint
+
+        running: list[tuple[str, str]] = []
+        for app in NSWorkspace.sharedWorkspace().runningApplications():
+            bundle = app.bundleURL()
+            shown = app.localizedName() or ""
+            file_name = bundle.lastPathComponent() if bundle is not None else ""
+            if file_name and shown:
+                running.append((str(file_name), str(shown)))
+        return shown_name_hint(name, running) or name
+    except Exception:
+        return name
+
+
 def match(
     text: str,
     *,
@@ -211,6 +260,9 @@ def match(
     request = _POLITE.sub("", text.strip())
     if please := _PLEASE_SUFFIX.search(request):
         request = request[: please.start()].rstrip().removesuffix(",")
+    norm_early = unicodedata.normalize("NFC", request.lower().lstrip("¡¿").strip())
+    if _NEGATED.match(norm_early):
+        return None
     if match_open := re.fullmatch(r"open\s+(.+)", request, re.I):
         rest = match_open[1]
         quoted = _quoted(rest)
@@ -239,6 +291,7 @@ def match(
     if not s:
         return None
     low = s.lower()
+    norm_low = unicodedata.normalize("NFC", low.lstrip("¡¿").strip())
     # Split the verb on any whitespace run, not just a literal space: pasted
     # or dictated text may carry a tab or nonbreaking space after the verb
     # ("press\tcmd+t"), which must not send the command to the model (#422).
@@ -247,6 +300,29 @@ def match(
         return None
     verb = verb_match.group(1).lower()
     rest = (verb_match.group(2) or "").strip()
+    if verb in ("abre", "abrir") and rest:
+        name = re.sub(r"^(?:la|el|los|las|mi|mis)\s+", "", rest, flags=re.I).strip()
+        name = re.sub(r"\s(?:app|aplicaci[oó]n)$", "", name, flags=re.I).strip()
+        # A phrase that is not a clean app name falls through. Shortcuts such as
+        # "abre la barra de búsqueda" are matched further down.
+        if (
+            name
+            and len(name) <= MAX_OPEN_CHARS
+            and len(name.split()) <= 4
+            and _OPEN_NAME.match(name)
+            and not _ARTICLE.match(name)
+            and not _ES_ARTICLE.match(name)
+            and not _TASKY.search(name)
+            and not _ES_TASKY.search(name)
+        ):
+            return Intent("open", text=_shown_app_name(name))
+    if verb == "escribe" and rest:
+        q = _quoted(rest)
+        body = q if q is not None else rest
+        if body and len(body) <= MAX_TYPE_CHARS and "\n" not in body and body.isprintable():
+            tasky = _ARTICLE.match(body) or _ES_ARTICLE.match(body) or _TASKY.search(body) or _ES_TASKY.search(body)
+            if q is not None or not tasky:
+                return Intent("type", text=body)
 
     # Quoted words are text to act on, never a shortcut ("search 'undo'").
     if not any(q in s for q in "\"'“”‘«»"):
@@ -290,6 +366,50 @@ def match(
         ):
             return None
         return Intent("open", text=name)
+
+    m_es = _ES_SCROLL.match(norm_low)
+    if m_es:
+        down = m_es.group(0).startswith(("baja", "bajar"))
+        notches = 1 if "poco" in norm_low else DEFAULT_NOTCHES
+        sign = 1 if down else -1
+        return Intent("scroll", dy=sign * notches * NOTCH_PX)
+
+    m_es = _ES_PAGE.match(norm_low)
+    if m_es:
+        g = m_es.group(1)
+        if g in ("siguiente",):
+            return Intent("scroll", pages=1.0)
+        if g in ("anterior",):
+            return Intent("scroll", pages=-1.0)
+        if norm_low.startswith("otra"):
+            return Intent("scroll", pages=1.0)
+        down = norm_low.startswith(("baja", "bajar"))
+        return Intent("scroll", pages=1.0 if down else -1.0)
+
+    m_es = _ES_PAN.match(norm_low)
+    if m_es:
+        dx = -NOTCH_PX * DEFAULT_NOTCHES if m_es.group(1) == "izquierda" else NOTCH_PX * DEFAULT_NOTCHES
+        return Intent("scroll", dx=dx)
+
+    m_es = _ES_TAB.match(norm_low)
+    if m_es:
+        prev = "anterior" in norm_low or "prev" in norm_low
+        keys = ("control", "shift", "tab") if prev else ("control", "tab")
+        return Intent("press", keys=keys)
+
+    m_es = _ES_ZOOM.match(norm_low)
+    if m_es:
+        shortcut = "cmd" if resolve_platform(platform) == "macos" else "control"
+        zoom_in = norm_low.startswith("acerca")
+        return Intent("press", keys=(shortcut, "=") if zoom_in else (shortcut, "-"))
+
+    m_es = _ES_CLICK.match(norm_low)
+    if m_es:
+        if "doble" in norm_low:
+            return Intent("click", count=2)
+        if "derecho" in norm_low:
+            return Intent("click", button="right")
+        return Intent("click")
 
     m = _SCROLL.match(low)
     if m:

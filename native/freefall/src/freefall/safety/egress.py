@@ -31,6 +31,8 @@ from ..config import Config, _is_loopback, split_spec
 OFFLINE_DECIDERS = frozenset({"local", "heuristic", "none", "fake"})
 # Providers that replay a script and send nothing anywhere.
 OFFLINE_PROVIDERS = frozenset({"fake"})
+# User CLIs that send the screen to a hosted model (never treated as on-device).
+HOSTED_CLI = frozenset({"chatgpt", "codex", "claude-cli", "cursor-cli"})
 # Vendors that talk to a server the user runs: local only when its configured
 # address is loopback (Config.base_url, which the user config sets).
 SELF_HOSTED = frozenset({"openai-compatible", "ollama", "lmstudio", "vllm", "nemotron"})
@@ -57,6 +59,8 @@ def is_local(kind: str, spec: str, cfg: Config) -> bool:
         return vendor in SELF_HOSTED and _loopback_server(cfg, vendor)
     if vendor in OFFLINE_PROVIDERS:
         return True
+    if vendor in HOSTED_CLI:
+        return False
     return vendor in SELF_HOSTED and _loopback_server(cfg, vendor)
 
 

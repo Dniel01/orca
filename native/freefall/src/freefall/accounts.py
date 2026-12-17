@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Callable
 
 from .providers import chatgpt
+from .providers import claude_cli, cursor_cli
 
 TIMEOUT = 5.0  # seconds per status command
 LIMIT = 64 * 1024  # bytes of output read, at most
@@ -91,8 +92,16 @@ CLIS = (
         "claude",
         ("auth", "status"),
         "Claude",
-        "an Anthropic API key (other apps may not use a Claude plan)",
+        "provider claude-cli:<model> (no API key)",
         _classify_claude,
+    ),
+    AgentCLI(
+        "cursor",
+        "cursor-agent",
+        ("--version",),
+        "Cursor",
+        "provider cursor-cli:<model>",
+        _classify_exit,
     ),
     AgentCLI(
         "antigravity",
@@ -114,6 +123,10 @@ def find(cli: AgentCLI, env: dict[str, str] | None = None, home: Path | None = N
     env = os.environ if env is None else env
     if cli.id == "codex":
         return chatgpt.find_codex(None, env=env, home=home)
+    if cli.id == "claude":
+        return claude_cli.find_claude(None, env=env, home=home)
+    if cli.id == "cursor":
+        return cursor_cli.find_cursor(None, env=env, home=home)
     seen: set[str] = set()
     for folder in [*chatgpt._candidate_dirs(home or Path.home()), *chatgpt._path_dirs(env)]:
         if folder in seen or not chatgpt._safe_owner(Path(folder)):

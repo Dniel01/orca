@@ -1,6 +1,7 @@
 """One app, one task store and at most one acting turn at a time."""
 
 import asyncio
+import inspect
 import json
 import math
 import struct
@@ -23,8 +24,9 @@ from ..audio.early import EarlyTranscriber, early_enabled
 from ..audio.stt import AudioTooLong, MissingSTTKey, SpeechOff, make_stt, voice_stays_local
 from ..audio.utterance import clean_transcript, heard_speech, is_stop
 from ..brain import BrainConfig
+from ..brain.loop import planner_instructions
 from ..brain.prompt import BACKGROUND_HINT
-from ..commands import PIXELS
+from ..commands import PIXELS, coordinate_space
 from ..config import split_spec
 from ..platforms import PLATFORMS, resolve_platform  # `platform` in session.create (platforms.py)
 from ..capture.ring import FrameRing
@@ -50,7 +52,7 @@ MODES = {"dry-run", "background", "drive", "guide"}
 GUIDE_HISTORY = 6  # earlier question/answer pairs a Guide follow-up sees
 # Planners with a local process to start before the first request (Codex's
 # app-server). HTTP providers already reuse one pooled connection.
-WARM_VENDORS = {"chatgpt", "codex"}
+WARM_VENDORS = {"chatgpt", "codex", "claude-cli", "cursor-cli"}
 TASK_HISTORY = 6  # earlier requests and how they ended, for follow-ups ("that game", "under that")
 HISTORY_TTL_S = 30 * 60  # an earlier task is context for half an hour
 MAX_MEMORY_CHARS = 2000
@@ -501,14 +503,50 @@ class Session:
         if self.warming is None and split_spec(self.cfg.provider)[0] in WARM_VENDORS:
             self.warming = asyncio.create_task(self.warm_provider())
 
+    def _warm_prompt(self, provider, *, elements: bool) -> str:
+        """The system text the planner loop will send for this session."""
+        guide = self.mode == "guide"
+        cfg = BrainConfig(
+            coordinate_space=self.cfg.coordinate_space,
+            language=self.cfg.stt_language,
+            guide=guide,
+            platform=self.platform,
+            app_client=not self.local,
+            draw="draw" in self.capabilities and not self.local,
+            draw_visible="draw.visible" in self.capabilities and not self.local,
+        )
+        has_pointer = bool(self.cfg.pointer) and self.private_capture and not guide
+        return planner_instructions(
+            cfg,
+            space=coordinate_space(provider, cfg.coordinate_space),
+            has_pointer=has_pointer,
+            elements=elements,
+        )
+
     async def warm_provider(self):
         """Get the configured planner ready while the user is still speaking:
         for Codex, start its app-server now (shared, so a request that comes
         first waits for this start instead of a second one). Only that local
-        process starts; nothing about the screen is sent. Any failure is left
-        for the first request to report, as before."""
+        process starts; nothing about the screen is sent. Claude and Cursor
+        get the same instructions the loop will send, including both element
+        variants when this session has a table. Any failure is left for the
+        first request to report, as before."""
         try:
-            await get_provider(self.cfg.provider, self.cfg).warm()
+            provider = get_provider(self.cfg.provider, self.cfg)
+            self._warmed = provider
+            warm = getattr(provider, "warm", None)
+            if warm is None:
+                return
+            if "system" not in inspect.signature(warm).parameters:
+                await warm()
+                return
+            prompts = [self._warm_prompt(provider, elements=False)]
+            if self.target_app and not self.local:
+                other = self._warm_prompt(provider, elements=True)
+                if other not in prompts:
+                    prompts.append(other)
+            for prompt in prompts:
+                await warm(prompt)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -1685,6 +1723,19 @@ class Session:
                 with suppress(asyncio.CancelledError):
                     await self.warming
             await self.stop(False)
+            await self._release_cli()
+
+    async def _release_cli(self):
+        """Claude and Cursor children belong to this session. Closing it leaves none."""
+        vendor = split_spec(self.cfg.provider)[0]
+        if vendor == "claude-cli":
+            from ..providers import claude_cli
+
+            await claude_cli.close_all()
+        elif vendor == "cursor-cli":
+            from ..providers import cursor_cli
+
+            await cursor_cli.close_all()
 
     async def call(self, op, **args):
         if self.local and op == "run_task":

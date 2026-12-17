@@ -50,9 +50,16 @@ def test_signed_in_signed_out_and_missing(home):
     assert found == {"codex": accounts.SIGNED_IN, "claude": accounts.SIGNED_OUT}
 
 
+def _only_home_bin(monkeypatch):
+    dirs = lambda h: [str(h / ".local/bin")]
+    monkeypatch.setattr(accounts.chatgpt, "_candidate_dirs", dirs)
+    monkeypatch.setattr(accounts.claude_cli.trusted_cli, "candidate_dirs", dirs)
+    monkeypatch.setattr(accounts.cursor_cli.trusted_cli, "candidate_dirs", dirs)
+
+
 def test_missing_cli(home, monkeypatch):
     # Nothing under this home, and the usual system folders hidden: not found.
-    monkeypatch.setattr(accounts.chatgpt, "_candidate_dirs", lambda h: [str(h / ".local/bin")])
+    _only_home_bin(monkeypatch)
     assert detect(home) == {c.id: accounts.MISSING for c in accounts.CLIS}
 
 
@@ -65,18 +72,25 @@ def test_every_status_command(home, monkeypatch):
         '[ "$1 $2" = "auth status" ] || exit 9; echo \'note\'; echo \'{"loggedIn": true, "subscriptionType": "max"}\'',
     )
     fake(home, "agy", '[ "$1 $2" = "login --status" ] && exit 0; exit 1')
+    fake(home, "cursor-agent", '[ "$1" = "--version" ] && exit 0; exit 1')
     found = detect(home)
-    assert found == {"codex": accounts.API_KEY_ONLY, "claude": accounts.SIGNED_IN, "antigravity": accounts.SIGNED_IN}
+    assert found == {
+        "codex": accounts.API_KEY_ONLY,
+        "claude": accounts.SIGNED_IN,
+        "cursor": accounts.SIGNED_IN,
+        "antigravity": accounts.SIGNED_IN,
+    }
     lines = accounts.summary(found)
     assert not any("max" in line or "sk-" in line for line in lines)  # only categories
-    assert "Anthropic API key" in lines[1]
+    assert "claude-cli" in lines[1]
 
 
 def test_a_hanging_cli_times_out_without_holding_up_the_others(home, monkeypatch):
-    monkeypatch.setattr(accounts.chatgpt, "_candidate_dirs", lambda h: [str(h / ".local/bin")])
+    _only_home_bin(monkeypatch)
     fake(home, "codex", "exec sleep 30")
     fake(home, "claude", "sleep 30 &\nwait")  # leaves a child holding the pipe
     fake(home, "agy", "exit 0")
+    fake(home, "cursor-agent", "exec sleep 30")
     # Each probe has its own timeout. 4 s leaves the fast CLI room to start
     # on a loaded machine (at 1 s, `exit 0` itself timed out under load),
     # while the two hanging ones run past it either way.
@@ -84,7 +98,12 @@ def test_a_hanging_cli_times_out_without_holding_up_the_others(home, monkeypatch
     start = time.monotonic()
     found = detect(home, timeout=timeout)
     took = time.monotonic() - start
-    assert found == {"codex": accounts.TIMED_OUT, "claude": accounts.TIMED_OUT, "antigravity": accounts.SIGNED_IN}
+    assert found == {
+        "codex": accounts.TIMED_OUT,
+        "claude": accounts.TIMED_OUT,
+        "cursor": accounts.TIMED_OUT,
+        "antigravity": accounts.SIGNED_IN,
+    }
     # In turn, the two hanging probes alone would take 2 x timeout.
     assert took < 2 * timeout - 1, f"probes ran in turn or waited past the deadline: {took:.1f}s"
 
@@ -125,4 +144,5 @@ def test_doctor_lines_come_from_detect_only():
     lines = agent_accounts_check(lambda: {"codex": accounts.SIGNED_IN, "claude": accounts.MISSING})
     assert lines[0] == "ChatGPT (codex): signed in; use provider chatgpt: (no API key)"
     assert lines[1] == "Claude (claude): not found"
-    assert lines[2] == "Antigravity (agy): not found"
+    assert lines[2] == "Cursor (cursor-agent): not found"
+    assert lines[3] == "Antigravity (agy): not found"

@@ -303,6 +303,21 @@ def global_shortcut(cmd: Command, platform: str | None = None) -> bool:
     return keys in GLOBAL_COMBOS[resolve_platform(platform)]
 
 
+def planner_instructions(cfg: BrainConfig, *, space: str, has_pointer: bool, elements: bool) -> str:
+    """The system text a turn sends. Session warm-up asks for the same text."""
+    return system_prompt(
+        space,
+        pointer=has_pointer and not cfg.guide,
+        elements=elements,
+        guide=cfg.guide,
+        platform=cfg.platform,
+        language=cfg.language,
+        app_client=cfg.app_client,
+        draw=cfg.draw,
+        draw_visible=cfg.draw_visible,
+    )
+
+
 def same_app(opened: str, front: str) -> bool:
     """Is `front` (the frontmost app's name) what `open "opened"` asked for?
     Loose: "Chrome" matches "Google Chrome"; a folder opens in Finder."""
@@ -1767,16 +1782,11 @@ class Brain:
         self.feedback = []
         images = list(frames) + self.extra_images
         self.extra_images = []
-        prompt = system_prompt(
-            self.space,
-            pointer=self.pointer is not None and not self.cfg.guide,
+        prompt = planner_instructions(
+            self.cfg,
+            space=self.space,
+            has_pointer=self.pointer is not None,
             elements=bool(table),
-            guide=self.cfg.guide,
-            platform=self.cfg.platform,
-            language=self.cfg.language,
-            app_client=self.cfg.app_client,
-            draw=self.cfg.draw,
-            draw_visible=self.cfg.draw_visible,
         )
         messages = [Message("system", prompt), Message("user", context)]
         self.print(
