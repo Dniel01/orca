@@ -209,6 +209,14 @@ Pedido de Dani: «que sea tipo acordeón cada hilo de cada rama, ahora mismo cad
 - **Plegada, dice cuántos hilos guarda**, y si uno te necesita o falla, el aviso pasa a la línea de la rama.
 - **Vale para todas las ramas con hilos**, tengan uno o varios; la pastilla que resumía varios hilos ya no sale en este estilo.
 
+### Barra de desplazamiento del panel derecho (17 dic 2026)
+
+Pedido de Dani: «es demasiado visible, blanca y gruesa».
+
+- **Fina, gris y sin carril blanco** en las páginas del navegador y en el lienzo, en claro y en oscuro.
+- **Si una página trae su propia barra diseñada, se respeta.**
+- **Al revisar una web nuestra aquí**, la barra se verá más fina que en el navegador de un visitante.
+
 ## Carácter propio, vídeo y 3D para el bot de diseño (15 dic 2026)
 
 Pedido de Dani: que Pixel diseñe con sazón y no parezca IA, y que pueda hacer vídeos, 3D con Blender y webs 3D. Decisiones que tomé yo:

@@ -8,7 +8,7 @@ import {
 } from './browser/window-controls/browser-window-close-installation'
 import { installNativeChatVisualGuestTheme } from './native-chat/native-chat-visual-guest-theme'
 import { installBrowserGuestEditProtection } from './browser/edit-protection/browser-guest-edit-protection'
-import { installBrowserGuestDarkScrollbar } from './browser/scrollbars/browser-guest-dark-scrollbar'
+import { installBrowserGuestScrollbar } from './browser/scrollbars/browser-guest-scrollbar'
 import { isHeaderRewriteSiteHost } from '../shared/browser/identity/browser-site-hosts'
 import { BROWSER_GUEST_SUBFRAME_UNLOADED_CHANNEL } from '../shared/browser/identity/browser-subframe-unload'
 import { installBrowserGuestPageVisibilityReport } from './browser/visibility/browser-guest-page-visibility-report'
@@ -32,6 +32,13 @@ const electron: {
 const { contextBridge, ipcRenderer } = electron
 installNativeChatVisualGuestTheme(ipcRenderer, electron.webFrame)
 
+// Every frame: a canvas or artifact often scrolls inside an iframe.
+if (process.argv.includes(BROWSER_TAB_SCROLLBARS_ARGUMENT)) {
+  installBrowserGuestScrollbar(electron.webFrame, (listener) =>
+    ipcRenderer.on(BROWSER_GUEST_NATIVE_THEME_UPDATED, listener)
+  )
+}
+
 // Subframe window.close() is already inert; preserve the frame's own implementation.
 if (process.isMainFrame) {
   const retireNativePolicy = installBrowserGuestNativeToolKeys({
@@ -47,11 +54,6 @@ if (process.isMainFrame) {
     electron.webFrame,
     retireNativePolicy
   )
-  if (process.argv.includes(BROWSER_TAB_SCROLLBARS_ARGUMENT)) {
-    installBrowserGuestDarkScrollbar(electron.webFrame, (listener) =>
-      ipcRenderer.on(BROWSER_GUEST_NATIVE_THEME_UPDATED, listener)
-    )
-  }
   if (process.platform === 'darwin') {
     installHistorySwipeWheel({
       send: (channel, wheel) => ipcRenderer.send(channel, wheel),
