@@ -1,4 +1,5 @@
 import AppKit
+import FreefallCore
 import SwiftUI
 
 /// The Drop: a circle (r 9, centre 16,16 in a 28 pt box) with a tangent point
@@ -215,6 +216,19 @@ public struct ConfirmPill: View {
 
     public var body: some View {
         let secs = Int(remaining.rounded(.up))
+        let hosted = Theme.hostedSolid
+        let lang = Theme.uiLanguage == "en" ? "en" : "es"
+        let countdownText = hosted
+            ? HostedConfirm.countdown(seconds: secs, language: lang)
+            : (Theme.uiLanguage == "es" ? "en \(secs) s" : "in \(secs) s")
+        let noText = hosted ? HostedConfirm.no(language: lang) : (Theme.uiLanguage == "es" ? "Cancelar" : "Cancel")
+        let yesText = hosted ? HostedConfirm.yes(language: lang) : (Theme.uiLanguage == "es" ? "Ahora" : "Now")
+        let yesAccess = hosted ? yesText : (Theme.uiLanguage == "es" ? "Hazlo ahora" : "Do it now")
+        let label = hosted
+            ? HostedConfirm.voice(summary: summary, seconds: secs, language: lang)
+            : (Theme.uiLanguage == "es"
+                ? "Quiere \(summary.lowercased()) en \(secs) segundos"
+                : "Freefall wants to \(summary.lowercased()) in \(secs) seconds")
         HStack(spacing: 8) {
             ZStack {
                 Circle().stroke(hovering ? Theme.Palette.hold.opacity(0.2) : Theme.Palette.ink.opacity(0.12), lineWidth: 2.2)
@@ -225,14 +239,15 @@ public struct ConfirmPill: View {
             }
             .frame(width: 22, height: 22)
             Text(summary).font(Theme.Typography.label).foregroundStyle(Theme.Palette.ink).lineLimit(1)
-            Text("in \(secs) s").font(Theme.Typography.callout.monospacedDigit()).foregroundStyle(Theme.Palette.ink2)
+            Text(countdownText)
+                .font(Theme.Typography.callout.monospacedDigit()).foregroundStyle(Theme.Palette.ink2)
             Rectangle().fill(Theme.Palette.hairlineStrong).frame(width: 0.5, height: 18)
-            Button("Cancel", action: onCancel)
+            Button(noText, action: onCancel)
                 .buttonStyle(PillTextButton(color: Theme.Palette.ink, filled: true))
                 .keyboardShortcut(.cancelAction)
             // No Return shortcut: a Return still on its way from the agent's
             // own typed line must never approve. Esc still cancels.
-            Button("Now") { onApprove(Self.buttonSource()) }
+            Button(yesText) { onApprove(Self.buttonSource()) }
                 .buttonStyle(PillTextButton(color: Theme.Palette.canopy, filled: false))
         }
         .padding(.leading, 6)
@@ -241,9 +256,9 @@ public struct ConfirmPill: View {
         .floatingSurface(Capsule(), material: .ultraThinMaterial)
         .fixedSize()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Freefall wants to \(summary.lowercased()) in \(secs) seconds")
-        .accessibilityAction(named: "Cancel", onCancel)
-        .accessibilityAction(named: "Do it now") { onApprove(.accessibility) }
+        .accessibilityLabel(label)
+        .accessibilityAction(named: noText, onCancel)
+        .accessibilityAction(named: yesAccess) { onApprove(.accessibility) }
     }
 
     /// A click, or a key on the focused button (full keyboard access).

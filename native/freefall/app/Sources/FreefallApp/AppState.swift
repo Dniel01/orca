@@ -273,7 +273,7 @@ final class AppState: ObservableObject {
     /// The running session keeps its engine; swap it for the new settings.
     func speechChanged() {
         session?.speakLive = liveVoice
-        session?.setSpeech(speechSettings, key: { KeychainStore.read(account: "OPENAI_API_KEY") })
+        session?.setSpeech(speechSettings, key: readOpenAIKey)
     }
 
     /// "Play a test reply" (onboarding and Settings > Voice): one fixed line in
@@ -286,7 +286,7 @@ final class AppState: ObservableObject {
         testVoice?.stop()
         var s = speechSettings
         s.enabled = true
-        testVoice = Speech.make(s, openAIKey: { KeychainStore.read(account: "OPENAI_API_KEY") })
+        testVoice = Speech.make(s, openAIKey: readOpenAIKey)
         testVoice?.speak(text)
     }
 
@@ -376,8 +376,18 @@ final class AppState: ObservableObject {
     let defaults: UserDefaults
     let overlay = OverlayController()
     let brain = BrainProcess()
-    /// Keychain read for the brain we start; `--self-test` reads nothing.
+    /// Keychain read for the brain we start; `--self-test` and `--hosted` read nothing.
     var brainKeys: ([String]) -> [String: String] = { KeychainStore.keys(for: $0) }
+    /// Existence of the OpenAI key. `--hosted` always says no, so nothing reads the Keychain.
+    var hasOpenAIKey: () -> Bool = { KeychainStore.has(account: "OPENAI_API_KEY") }
+    /// The OpenAI key for a cloud voice. `--hosted` returns nil.
+    var readOpenAIKey: () -> String? = { KeychainStore.read(account: "OPENAI_API_KEY") }
+    /// `--hosted`: speech stays in this process. The session does not keep audio for `speech_fallback`.
+    var hostedDirectSpeech = false
+    /// Corner's clocks. "answer", "action", "asked", "model" (the brain's inf ms), "status".
+    var hostedBeat: ((String, Double?) -> Void)?
+    /// `session.created.brain`, when the engine names itself.
+    var reportedBrainVersion: String?
     /// The account names saved in the Keychain (no values); `--self-test` lists none.
     var savedKeyAccounts: () -> [String] = { KeychainStore.accounts() }
     /// Is a key saved for this account (existence only); `--shot` answers without the Keychain.
@@ -550,7 +560,10 @@ final class AppState: ObservableObject {
     /// The voice is set to stay on this Mac: the Whisper server or a speech
     /// model downloaded in Settings > Voice. Live, which streams the mic, stays off.
     var voiceKeptLocal: Bool { voiceLocal || !speechModel.isEmpty }
-    var brainArguments: [String] { BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments }
+    /// `--hosted` recognizes speech in this process, so the engine is not restarted for a language change.
+    var brainArguments: [String] {
+        hostedDirectSpeech ? [] : BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments
+    }
 
     /// What the connected brain says about its speech-to-text
     /// (`session.created.voice_local`); nil before it says so or for an older brain.
@@ -581,7 +594,7 @@ final class AppState: ObservableObject {
     /// safety check), and whoever the connected brain reported it uses.
     func recipients(includeLive: Bool) -> [String] {
         Disclosure.recipients(provider: provider, model: model, liveProvider: includeLive ? LiveProviders.forApp(liveProvider) : nil,
-                              openAIKey: KeychainStore.has(account: "OPENAI_API_KEY"), localBaseURL: localBaseURL,
+                              openAIKey: hasOpenAIKey(), localBaseURL: localBaseURL,
                               voiceLocal: voiceStaysLocal, decider: deciderSpec,
                               brainSpecs: brainReportsSpecs,
                               baseURL: { self.brainBaseURL(vendor: $0) })
@@ -690,7 +703,7 @@ final class AppState: ObservableObject {
     var externalBrainNote: String {
         let account = BrainLaunch.provider(named: provider).keyAccount
         return BrainLaunch.externalBrainNote(brainURL: brainURL, provider: provider,
-                                             keySaved: account.map { KeychainStore.has(account: $0) } ?? false)
+                                             keySaved: account.map { keyIsSaved($0) } ?? false)
     }
 
     /// Checks this app's own permissions for a request, records what it found
@@ -724,7 +737,7 @@ final class AppState: ObservableObject {
     /// Plain-words check before a real run: does the picked provider have a key?
     var missingKey: String? {
         let p = BrainLaunch.provider(named: provider)
-        guard let account = p.keyAccount, !KeychainStore.has(account: account) else { return nil }
+        guard let account = p.keyAccount, !keyIsSaved(account) else { return nil }
         return "\(p.name) needs a key. Paste it in Settings > Models."
     }
 
@@ -926,9 +939,10 @@ final class AppState: ObservableObject {
         cfg.speakLive = liveVoice
         cfg.speech = speechSettings
         // Read only when the cloud voice is picked; it stays in this process.
-        cfg.speechKey = { KeychainStore.read(account: "OPENAI_API_KEY") }
+        cfg.speechKey = readOpenAIKey
         // Push to talk's last path: Apple's speech, on this Mac only.
-        cfg.onDeviceSpeech = AppleOnDeviceSpeech()
+        // `--hosted` transcribes while the key is held and never sends the audio.
+        cfg.onDeviceSpeech = hostedDirectSpeech ? nil : AppleOnDeviceSpeech()
         cfg.speechLocale = SpeechFallback.locale(voiceLanguage: voiceLanguage)
         if quietSessions || firstLook {
             cfg = Self.withoutCapture(cfg, drawOnScreen: !quietSessions)
@@ -946,6 +960,8 @@ final class AppState: ObservableObject {
         s.events.connected = { [weak self, weak s] created in
             guard let self, let s, self.session === s else { return }
             self.status = .connected
+            self.reportedBrainVersion = created.brain
+            self.hostedBeat?("status", nil)
             self.brainSession = created.session
             self.brainReportsVoiceLocal = created.voice_local
             self.brainReportsDecider = created.decider
@@ -1037,6 +1053,7 @@ final class AppState: ObservableObject {
             notify(CompanionNotice(short: problem.short, full: problem.full), state: .error)
             return  // the draft stays, so the request can be sent again once it is fixed
         }
+        hostedBeat?("asked", nil)
         if let session, status == .connected, disclosureAccepted {
             session.sendText(t, replay: replay)  // also resumes input after a stop
         } else {
@@ -1372,6 +1389,7 @@ final class AppState: ObservableObject {
         endAudioCapture()
         listening = false
         session?.endAudio()
+        hostedBeat?("released", nil)
         overlay.model.set(state: .thinking)
     }
 
@@ -1389,6 +1407,7 @@ final class AppState: ObservableObject {
         answer = t
         answerNote = nil
         answerIsProblem = false
+        hostedBeat?("answer", nil)
     }
 
     /// What went wrong, in full, in the answer card ("What happened").
@@ -1398,6 +1417,7 @@ final class AppState: ObservableObject {
         answer = t
         answerNote = nil
         answerIsProblem = true
+        hostedBeat?("answer", nil)
     }
 
     /// The companion says it in a few words (40 characters at most), the
@@ -1507,9 +1527,11 @@ final class AppState: ObservableObject {
         var s = Step(id: c.cmd_id, line: c.line, text: Step.words(for: c.line), status: out.ok ? .done : .failed, ok: out.ok, via: out.via)
         if let w = confirmStarted.removeValue(forKey: c.cmd_id) { s.waitedMs = Date().timeIntervalSince(w) * 1000 }
         TaskBook.record(s, session: brainSession, in: &tasks)
+        hostedBeat?("action", nil)
     }
 
     func clock(_ c: ClockReport) {
+        if let inf = c.inf { hostedBeat?("model", inf) }
         guard let (i, j) = TaskBook.stepIndex(cmd: c.cmd_id, session: brainSession, in: tasks) else { return }
         tasks[i].steps[j].see = c.obs
         tasks[i].steps[j].send = c.net

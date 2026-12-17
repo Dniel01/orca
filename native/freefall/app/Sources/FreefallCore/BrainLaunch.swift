@@ -55,6 +55,10 @@ public enum BrainLaunch {
                  defaultModel: "qwen3-vl:4b-instruct", keyHint: "Runs on this Mac with Ollama, no key needed"),
         Provider(name: ChatGPTPlan.providerName, vendor: "chatgpt", keyAccount: nil,
                  defaultModel: "default", keyHint: "Uses your own Codex CLI (codex login), no API key"),
+        Provider(name: "claude-cli", vendor: "claude-cli", keyAccount: nil,
+                 defaultModel: "", keyHint: "Uses the claude program already signed in on this Mac. No API key"),
+        Provider(name: "cursor-cli", vendor: "cursor-cli", keyAccount: nil,
+                 defaultModel: "", keyHint: "Uses the cursor-agent program already signed in on this Mac. No API key"),
         Provider(name: "Demo", vendor: "fake", keyAccount: nil,
                  defaultModel: "demo", keyHint: "A scripted model for a first look: no key, no network"),
     ]
@@ -410,26 +414,32 @@ public enum BrainLaunch {
     /// service wins over the app's default (public #1276).
     public static func command(install: Install?, bundlePath: String, uvCandidates: [String],
                                host: String, port: Int, providerSpec: String, extraArguments: [String] = [],
+                               brainRoot: String? = nil,
                                exists: (String) -> Bool) throws -> Command {
         let serve = ["-m", "freefall.cli", "serve", "--host", host, "--port", String(port), "--app-provider", providerSpec]
             + extraArguments
         return try pythonCommand(serve, install: install, bundlePath: bundlePath, uvCandidates: uvCandidates,
-                                 exists: exists)
+                                 brainRoot: brainRoot, exists: exists)
     }
 
     /// Any `freefall-client` subcommand (Settings > Voice runs `speech-model`), with the
     /// same Python as the brain: the one bundled in the app first.
     public static func tool(install: Install?, bundlePath: String, uvCandidates: [String], arguments: [String],
-                            exists: (String) -> Bool) throws -> Command {
+                            brainRoot: String? = nil, exists: (String) -> Bool) throws -> Command {
         try pythonCommand(["-m", "freefall.cli"] + arguments, install: install, bundlePath: bundlePath,
-                          uvCandidates: uvCandidates, exists: exists)
+                          uvCandidates: uvCandidates, brainRoot: brainRoot, exists: exists)
     }
 
     /// The same interpreter search for any `python ARGS` (the updater runs
     /// `-m freefall.cli update ...` with it).
     public static func pythonCommand(_ pythonArguments: [String], install: Install?, bundlePath: String,
-                                     uvCandidates: [String], exists: (String) -> Bool) throws -> Command {
+                                     uvCandidates: [String], brainRoot: String? = nil,
+                                     exists: (String) -> Bool) throws -> Command {
         let cli = pythonArguments
+        if let root = brainRoot?.trimmingCharacters(in: .whitespacesAndNewlines), !root.isEmpty {
+            let py = URL(fileURLWithPath: root).appendingPathComponent(".venv/bin/python").path
+            if exists(py) { return Command(executable: py, arguments: cli) }
+        }
         let bundled = bundledPython(bundlePath: bundlePath)
         if exists(bundled) {
             return Command(executable: bundled, arguments: bundledFlags + cli, bundled: true)

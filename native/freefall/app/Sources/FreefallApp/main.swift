@@ -531,6 +531,7 @@ final class Hotkey {
 
 // MARK: - Entry
 
+HostedResponsibility.relaunchOnce()
 let argv = CommandLine.arguments
 let app = NSApplication.shared
 if let i = argv.firstIndex(of: "--render-onboarding"), i + 1 < argv.count {
@@ -539,6 +540,12 @@ if let i = argv.firstIndex(of: "--render-onboarding"), i + 1 < argv.count {
     Shots.run(name: argv[i + 1], argv: argv)
 } else if let i = argv.firstIndex(of: "--self-test"), i + 1 < argv.count {
     SelfTest.run(outDir: argv[i + 1])
+} else if argv.contains("--hosted") {
+    Theme.hostedSolid = true
+    let delegate = HostedDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory)
+    withExtendedLifetime(delegate) { app.run() }
 } else {
     let delegate = AppDelegate()
     app.delegate = delegate

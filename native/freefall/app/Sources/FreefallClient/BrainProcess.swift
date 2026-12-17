@@ -39,6 +39,8 @@ public final class BrainProcess {
     public var startTimeout: TimeInterval = 25
     /// Overrides for tests; the app uses the defaults.
     public var install: BrainLaunch.Install? = BrainProcess.readInstall()
+    /// `--hosted --brain-root`: that folder's `.venv/bin/python`, before the usual search.
+    public var brainRoot: String?
     public var bundlePath = Bundle.main.bundlePath
     public var logURL = BrainProcess.defaultLogURL
     public var baseEnvironment = ProcessInfo.processInfo.environment
@@ -234,6 +236,7 @@ public final class BrainProcess {
             cmd = try BrainLaunch.command(
                 install: install ?? Self.readInstall(), bundlePath: bundlePath, uvCandidates: Self.uvCandidates,
                 host: host, port: port, providerSpec: providerSpec, extraArguments: arguments,
+                brainRoot: brainRoot,
                 exists: { FileManager.default.fileExists(atPath: $0) })
         } catch {
             return .failed(BrainLaunch.notInstalledMessage)

@@ -56,12 +56,45 @@ struct PillFrameKey: PreferenceKey {
     }
 }
 
+struct ReplyFrameKey: PreferenceKey {
+    static var defaultValue: CGRect = .null
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let n = nextValue()
+        if !n.isNull { value = n }
+    }
+}
+
+struct ReplySizeKey: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        let n = nextValue()
+        if n != .zero { value = n }
+    }
+}
+
+/// Puts the reply beside the companion and keeps the whole card on screen.
+enum HostedBubbleLayout {
+    static func box(buddy: CGPoint, screen: CGSize, bubble: CGSize, margin: CGFloat = 8, gap: CGFloat = 16) -> CGRect {
+        let edge = min(margin, max(0, min(screen.width, screen.height) / 4))
+        let w = min(max(1, bubble.width), max(1, screen.width - edge * 2))
+        let h = min(max(1, bubble.height), max(1, screen.height - edge * 2))
+        let roomRight = screen.width - edge - (buddy.x + gap)
+        let roomLeft = buddy.x - gap - edge
+        let x = roomRight >= w || roomRight >= roomLeft ? buddy.x + gap : buddy.x - gap - w
+        let y = buddy.y - h / 2
+        let left = min(max(edge, x), max(edge, screen.width - edge - w))
+        let top = min(max(edge, y), max(edge, screen.height - edge - h))
+        return CGRect(x: left, y: top, width: w, height: h)
+    }
+}
+
 /// Everything drawn on one screen: ink, trail, ripple, buddy, bubble, pill.
 struct OverlayRootView: View {
     @ObservedObject var model: BuddyModel
     /// Quartz origin of this screen (global points, top-left).
     let origin: CGPoint
     let size: CGSize
+    @ViewState private var replySize: CGSize?
 
     func local(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x - origin.x, y: p.y - origin.y) }
 
@@ -99,7 +132,23 @@ struct OverlayRootView: View {
                     .rotationEffect(.degrees(pose.tilt), anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
                     .position(x: tip.x - 3 + 14 + pose.shake, y: tip.y - 3 + 14)
                     .allowsHitTesting(false)
-                if let b = model.bubble {
+                if let reply = model.hostedReply {
+                    let maxBox = CGSize(width: min(340, max(1, size.width - 16)), height: min(300, max(1, size.height - 16)))
+                    let measured = replySize ?? maxBox
+                    let fitted = CGSize(width: min(measured.width, maxBox.width), height: min(max(measured.height, 1), maxBox.height))
+                    let box = HostedBubbleLayout.box(buddy: center, screen: size, bubble: fitted)
+                    HostedReplyBubble(text: reply, copyTitle: model.hostedCopyTitle, closeTitle: model.hostedCloseTitle,
+                                      onCopy: { model.onCopyReply?(reply) }, onClose: { model.hostedReply = nil })
+                        .frame(width: box.width, alignment: .leading)
+                        .frame(maxHeight: maxBox.height, alignment: .top)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .background(GeometryReader { g in
+                            Color.clear
+                                .preference(key: ReplyFrameKey.self, value: g.frame(in: .named("overlay")))
+                                .preference(key: ReplySizeKey.self, value: g.size)
+                        })
+                        .position(x: box.midX, y: box.minY + fitted.height / 2)
+                } else if let b = model.bubble {
                     let flip = center.x + 24 + 240 > size.width
                     let w: CGFloat = 264, h: CGFloat = 140
                     // Tail tip sits 16 pt from the body centre (bubble edge 24 pt).
@@ -122,6 +171,13 @@ struct OverlayRootView: View {
         .frame(width: size.width, height: size.height)
         .onPreferenceChange(PillFrameKey.self) { r in
             model.pillRect = r.isNull ? nil : r.offsetBy(dx: origin.x, dy: origin.y)
+        }
+        .onPreferenceChange(ReplyFrameKey.self) { r in
+            model.replyRect = r.isNull ? nil : r.offsetBy(dx: origin.x, dy: origin.y)
+        }
+        .onPreferenceChange(ReplySizeKey.self) { next in
+            if model.hostedReply == nil { replySize = nil }
+            else if next != .zero, next != replySize { replySize = next }
         }
         .accessibilityHidden(model.confirm == nil)
     }
@@ -289,14 +345,15 @@ public final class OverlayController {
         let pointer = Displays.pointer
         model.advance(pointer: pointer)
         drawing.step(pointer: pointer, now: model.pose.time)
-        // Clicks pass through except over a pill.
-        let pill = model.pillRect?.insetBy(dx: -2, dy: -2)
+        // Clicks pass through except over a pill or the hosted reply.
+        let reply = model.hostedReply == nil ? nil : model.replyRect
+        let hot = [model.pillRect, reply].compactMap { $0?.insetBy(dx: -2, dy: -2) }
         // The pill takes clicks once the pointer reaches it, so drive mode
         // treats it as a window on top even while the panel lets clicks through.
-        OwnWindows.setTakingClicks(pill.map { [$0] } ?? [])
-        let overPill = pill?.contains(pointer) ?? false
-        for p in panels where p.ignoresMouseEvents == overPill {
-            p.ignoresMouseEvents = !overPill
+        OwnWindows.setTakingClicks(hot)
+        let overHot = hot.contains { $0.contains(pointer) }
+        for p in panels where p.ignoresMouseEvents == overHot {
+            p.ignoresMouseEvents = !overHot
         }
     }
 }

@@ -243,11 +243,7 @@ enum DrawRenderer {
                 c.stroke(path, with: .color(color.opacity(0.38)), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
                 break
             }
-            // Soft glow, a dark halo for light backgrounds, then the ink.
-            c.drawLayer { l in
-                l.addFilter(.blur(radius: 5))
-                l.stroke(path, with: .color(color.opacity(0.55)), style: StrokeStyle(lineWidth: w + 5, lineCap: .round, lineJoin: .round))
-            }
+            // A dark halo for light backgrounds, then the ink. No blur.
             c.stroke(path, with: .color(.black.opacity(0.28)), style: StrokeStyle(lineWidth: w + 2.5, lineCap: .round, lineJoin: .round))
             c.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
             if (item.spec.shape == .box || item.spec.shape == .highlight), k >= 1 {
@@ -304,9 +300,7 @@ enum DrawRenderer {
 
     static func text(_ s: String, at p: CGPoint, color: Color, in c: inout GraphicsContext) {
         mark(at: CGPoint(x: p.x + DrawMetrics.mark / 2, y: p.y), disc: color, ink: .white, in: &c)
-        var l = c
-        l.addFilter(.shadow(color: .black.opacity(0.55), radius: 2))
-        l.draw(l.resolve(Text(s).font(Font(DrawMetrics.textFont)).foregroundColor(color)),
+        c.draw(c.resolve(Text(s).font(Font(DrawMetrics.textFont)).foregroundColor(color)),
                at: CGPoint(x: p.x + DrawMetrics.markSpan, y: p.y), anchor: .leading)
     }
 

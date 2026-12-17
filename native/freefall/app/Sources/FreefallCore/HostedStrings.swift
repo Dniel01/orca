@@ -1,0 +1,82 @@
+import Foundation
+
+/// On-screen phrases for `--hosted`. The key is the English line the app
+/// already uses. Spanish is the default (`uiLanguage` `es`): short, neutral, tú.
+public enum HostedStrings {
+    public static func ui(_ key: String, language: String) -> String {
+        if language == "en" { return key }
+        if let line = spanish[key] { return line }
+        return HostedSummary.spanish(key) ?? key
+    }
+
+    public static func problem(_ code: String, language: String) -> String {
+        let key = "problem." + code
+        if language == "en" { return englishProblem[code] ?? "Something went wrong." }
+        return spanish[key] ?? "Algo no salió bien."
+    }
+
+    static let englishProblem: [String: String] = [
+        "claude-missing": "Claude is not on this Mac.",
+        "claude-signed-out": "Claude is not signed in.",
+        "cursor-missing": "Cursor is not on this Mac.",
+        "cursor-signed-out": "Cursor is not signed in.",
+        "codex-missing": "Codex is not on this Mac.",
+        "codex-signed-out": "Codex is not signed in.",
+        "plan-limit": "The plan has no uses left.",
+        "engine-failed": "The engine did not start.",
+        "unknown": "Something went wrong.",
+        "speech-language": "This Mac cannot recognize that language here.",
+        "speech-permission": "Speech recognition is off.",
+        "mic-permission": "The microphone is off.",
+        "screen-permission": "Screen permission is off.",
+        "accessibility-permission": "Accessibility permission is off.",
+        "nothing-heard": "I didn't catch that.",
+    ]
+
+    static let spanish: [String: String] = [
+        "Listening": "Escuchando",
+        "Thinking": "Pensando",
+        "Working": "Trabajando",
+        "Waiting for you": "Esperándote",
+        "Paused": "En pausa",
+        "Error": "Algo falló",
+        "Done": "Listo",
+        "Idle": "Listo",
+        "Cancel": "Cancelar",
+        "Now": "Ahora",
+        "Copy": "Copiar",
+        "Copied": "Copiado",
+        "Close": "Cerrar",
+        "Microphone unavailable": "No puedo usar el micrófono",
+        "No microphone audio": "No llega sonido",
+        "Microphone stopped: no sound": "Paré: no llega sonido",
+        "Microphone stopped: Live is off": "Paré el micrófono",
+        "No brain to talk to: Live is off": "No hay motor",
+        "Took too long, so I stopped": "Tardó mucho y paré",
+        "Stuck on the same step, so I stopped": "Me atasqué y paré",
+        "Ran out of steps before finishing": "Se acabaron los pasos",
+        "Done, but I could not confirm it": "Listo, pero no pude comprobarlo",
+        "That command did not run": "Eso no se hizo",
+        "I could not hear that": "No te entendí",
+        "Screen capture stopped": "Dejé de ver la pantalla",
+        "That did not work": "Eso no salió",
+        "Lost the brain. Reconnecting": "Se cortó. Lo intento otra vez",
+        "Back online": "Ya volví",
+        "Can't reach the brain": "No llego al motor",
+        "problem.claude-missing": "No encuentro Claude en este Mac.",
+        "problem.claude-signed-out": "Claude no tiene la sesión iniciada.",
+        "problem.cursor-missing": "No encuentro Cursor en este Mac.",
+        "problem.cursor-signed-out": "Cursor no tiene la sesión iniciada.",
+        "problem.codex-missing": "No encuentro Codex en este Mac.",
+        "problem.codex-signed-out": "Codex no tiene la sesión iniciada.",
+        "problem.plan-limit": "Se agotó el plan.",
+        "problem.engine-failed": "El motor no arrancó.",
+        "problem.unknown": "Algo no salió bien.",
+        "problem.speech-language": "Este Mac no reconoce ese idioma aquí.",
+        "problem.speech-permission": "Falta el permiso de la voz.",
+        "problem.mic-permission": "Falta el permiso del micrófono.",
+        "problem.screen-permission": "Falta el permiso de la pantalla.",
+        "problem.accessibility-permission": "Falta el permiso de accesibilidad.",
+        "problem.nothing-heard": "No te entendí.",
+    ]
+}

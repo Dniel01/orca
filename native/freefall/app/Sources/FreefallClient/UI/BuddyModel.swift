@@ -94,6 +94,15 @@ public final class BuddyModel: ObservableObject {
     @Published public var labelText: String = ""
     @Published public private(set) var pose = Pose()
     @Published public var bubble: Bubble?
+    /// Full reply next to the companion in `--hosted`. Stays until it is closed.
+    @Published public var hostedReply: String?
+    public var hostedCopyTitle = "Copy"
+    public var hostedCloseTitle = "Close"
+    public var onCopyReply: ((String) -> Void)?
+    /// Global frame of the reply card, for click routing.
+    public var replyRect: CGRect?
+    /// `--hosted` translates labels, confirmations and errors. Model text is left as it is.
+    public var localize: ((String) -> String)?
     @Published public var confirm: Confirm?
     @Published public var micLevel: Double = 0
     @Published public var ink: [Ink] = []
@@ -135,7 +144,8 @@ public final class BuddyModel: ObservableObject {
     public func set(state s: BuddyState, text: String? = nil) {
         let changed = s != state
         state = s
-        labelText = text ?? s.word
+        let raw = text ?? s.word
+        labelText = localize?(raw) ?? raw
         if changed {
             lastStateChange = Self.now
             Announcer.shared.announce("Freefall is \(labelText.isEmpty ? "idle" : labelText)")
@@ -157,6 +167,7 @@ public final class BuddyModel: ObservableObject {
 
     public func say(_ text: String) { bubble = Bubble(text: text, style: .say, start: Self.now) }
     public func transcript(_ text: String) { bubble = Bubble(text: text, style: .transcript, start: Self.now) }
+    public func clearTranscript() { if bubble?.style == .transcript { bubble = nil } }
 
     /// Who answered the confirmation pill; logged with every approval.
     public enum ConfirmSource: String, Sendable {
@@ -190,9 +201,14 @@ public final class BuddyModel: ObservableObject {
     }
 
     public func requestConfirm(id: String, summary: String, countdown: Double) {
-        confirm = Confirm(id: id, summary: summary, total: max(1, countdown), start: clock())
+        let shown = localize?(summary) ?? summary
+        confirm = Confirm(id: id, summary: shown, total: max(1, countdown), start: clock())
         set(state: .waiting, text: "Waiting for you")
-        Announcer.shared.announce("Freefall wants to \(summary.lowercased()) in \(Int(countdown)) seconds", high: true)
+        let seconds = Int(countdown)
+        let voice = Theme.hostedSolid
+            ? HostedConfirm.voice(summary: shown, seconds: seconds, language: Theme.uiLanguage == "en" ? "en" : "es")
+            : "Freefall wants to \(summary.lowercased()) in \(seconds) seconds"
+        Announcer.shared.announce(voice, high: true)
     }
 
     /// A "no" always counts. A "yes" counts only from the user: never in the

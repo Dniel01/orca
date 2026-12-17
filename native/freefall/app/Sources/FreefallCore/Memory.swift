@@ -30,6 +30,8 @@ public final class MemoryStore {
     public static let maxContextChars = 1_500
 
     public let directory: URL
+    /// `--hosted` keeps tasks in memory only.
+    public let persists: Bool
     public var url: URL { directory.appendingPathComponent("memory.json") }
     public private(set) var contents = Contents()
 
@@ -37,9 +39,10 @@ public final class MemoryStore {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".freefall")
     }
 
-    public init(directory: URL = MemoryStore.defaultDirectory) {
+    public init(directory: URL = MemoryStore.defaultDirectory, persists: Bool = true) {
         self.directory = directory
-        contents = load()
+        self.persists = persists
+        contents = persists ? load() : Contents()
     }
 
     public func load() -> Contents {
@@ -63,11 +66,13 @@ public final class MemoryStore {
 
     public func clear() throws {
         contents = Contents()
+        guard persists else { return }
         if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
     }
 
     /// Write with 0600 in a 0700 folder; refuses a folder another user owns or can write.
     public func save() throws {
+        guard persists else { return }
         let fm = FileManager.default
         if !fm.fileExists(atPath: directory.path) {
             try fm.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])

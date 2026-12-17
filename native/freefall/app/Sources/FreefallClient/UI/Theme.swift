@@ -4,6 +4,11 @@ import SwiftUI
 /// Freefall design tokens. Every colour, font,
 /// radius, spring and timing used by the overlay and the app comes from here.
 public enum Theme {
+    /// `--hosted` draws solid surfaces. The normal app keeps Material.
+    nonisolated(unsafe) public static var hostedSolid = false
+    /// ``, `es` or `en`. Empty keeps the app's own English labels.
+    nonisolated(unsafe) public static var uiLanguage = ""
+
     /// Light/dark colour from two hex values (alpha optional).
     static func dynamic(_ light: UInt32, _ dark: UInt32, la: CGFloat = 1, da: CGFloat = 1) -> Color {
         Color(nsColor: NSColor(name: nil) { app in
@@ -166,8 +171,9 @@ public struct FloatingSurface<S: Shape>: ViewModifier {
     let shape: S
     let material: Material
     public func body(content: Content) -> some View {
-        let solid = Theme.Accessibility.reduceTransparency || Theme.Accessibility.increaseContrast
+        let solid = Theme.hostedSolid || Theme.Accessibility.reduceTransparency || Theme.Accessibility.increaseContrast
             || ProcessInfo.processInfo.environment["FREEFALL_SOLID"] == "1"
+        let strong = Theme.hostedSolid || Theme.Accessibility.increaseContrast
         content
             .background {
                 if solid {
@@ -176,8 +182,8 @@ public struct FloatingSurface<S: Shape>: ViewModifier {
                     shape.fill(material).overlay(shape.fill(Theme.Palette.materialTint))
                 }
             }
-            .overlay(shape.stroke(Theme.Accessibility.increaseContrast ? Theme.Palette.ink.opacity(0.35) : Theme.Palette.hairline,
-                                  lineWidth: Theme.Accessibility.increaseContrast ? 1 : 0.5))
+            .overlay(shape.stroke(strong ? Theme.Palette.ink.opacity(0.45) : Theme.Palette.hairline,
+                                  lineWidth: strong ? 1 : 0.5))
             .shadow(color: .black.opacity(0.16), radius: 9, y: 6)
             .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
     }
