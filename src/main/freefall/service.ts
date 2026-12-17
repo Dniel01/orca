@@ -1,0 +1,147 @@
+import { resolveFreefallPreferences } from '../../shared/freefall/defaults'
+import { acceptShownRecipients } from '../../shared/freefall/recipients'
+import {
+  FREEFALL_PERMISSIONS,
+  type FreefallPermissionId,
+  type FreefallPreferences,
+  type FreefallSettingsPatch,
+  type FreefallSnapshot
+} from '../../shared/freefall/types'
+import {
+  clearFreefallRetry,
+  createFreefallRun,
+  readFreefallSnapshot,
+  requestFreefallQuit,
+  sendFreefall,
+  sendFreefallSettings,
+  spawnFreefall
+} from './lifecycle'
+import { applyFreefallSettingsPatch } from './settings-patch'
+import type { FreefallServiceDeps } from './service-types'
+
+export type {
+  FreefallChild,
+  FreefallClock,
+  FreefallLaunchSpec,
+  FreefallServiceDeps,
+  FreefallStreamChunk
+} from './service-types'
+
+function isPermission(value: string): value is FreefallPermissionId {
+  return (FREEFALL_PERMISSIONS as readonly string[]).includes(value)
+}
+
+export function createFreefallService(deps: FreefallServiceDeps) {
+  const run = createFreefallRun()
+
+  const preferences = (): FreefallPreferences => resolveFreefallPreferences(deps.readPreferences())
+
+  const snapshot = (): FreefallSnapshot => readFreefallSnapshot(deps, run)
+
+  const write = (next: FreefallPreferences): void => {
+    deps.writePreferences(resolveFreefallPreferences(next, next.acceptedRecipients))
+  }
+
+  return {
+    snapshot,
+    async startIfEnabled(): Promise<FreefallSnapshot> {
+      if (preferences().enabled && !run.userStopped) {
+        await spawnFreefall(deps, run)
+      }
+      return snapshot()
+    },
+    async setEnabled(enabled: boolean): Promise<FreefallSnapshot> {
+      const current = preferences()
+      if (enabled) {
+        run.userStopped = false
+        run.failures = 0
+        run.retryable = false
+        run.pendingRetry = false
+        clearFreefallRetry(run)
+        write({ ...current, enabled: true })
+        if (run.child && run.expectingExit) {
+          run.restartWhenFree = true
+        }
+        await spawnFreefall(deps, run)
+        return snapshot()
+      }
+      run.restartWhenFree = false
+      run.userStopped = true
+      run.pendingRetry = false
+      run.retryable = false
+      run.failures = 0
+      clearFreefallRetry(run)
+      write({ ...current, enabled: false })
+      requestFreefallQuit(deps, run)
+      deps.onSnapshot(snapshot())
+      return snapshot()
+    },
+    updateSettings(patch: FreefallSettingsPatch): FreefallSnapshot {
+      const next = applyFreefallSettingsPatch(preferences(), patch)
+      write(next)
+      if (run.child) {
+        sendFreefallSettings(deps, run)
+      }
+      deps.onSnapshot(snapshot())
+      return snapshot()
+    },
+    acceptRecipients(shown: readonly string[]): { accepted: boolean; snapshot: FreefallSnapshot } {
+      const current = preferences()
+      const nextList = acceptShownRecipients(
+        current.acceptedRecipients,
+        run.lastStatus?.requiredRecipients ?? [],
+        shown
+      )
+      if (!nextList) {
+        return { accepted: false, snapshot: snapshot() }
+      }
+      write(resolveFreefallPreferences({ ...current, acceptedRecipients: nextList }, nextList))
+      if (run.child) {
+        sendFreefallSettings(deps, run)
+      }
+      deps.onSnapshot(snapshot())
+      return { accepted: true, snapshot: snapshot() }
+    },
+    openPermission(permission: string): void {
+      if (!isPermission(permission)) {
+        throw new Error('Unknown permission')
+      }
+      sendFreefall(run, { type: 'openPermission', permission })
+    },
+    async retry(): Promise<FreefallSnapshot> {
+      if (!run.retryable || !preferences().enabled) {
+        return snapshot()
+      }
+      run.failures = 0
+      run.retryable = false
+      run.pendingRetry = false
+      run.userStopped = false
+      clearFreefallRetry(run)
+      await spawnFreefall(deps, run)
+      return snapshot()
+    },
+    stop(): void {
+      sendFreefall(run, { type: 'stop' })
+    },
+    resendSettings(): void {
+      if (run.child) {
+        sendFreefallSettings(deps, run)
+      }
+    },
+    async quit(): Promise<void> {
+      run.restartWhenFree = false
+      run.userStopped = true
+      run.pendingRetry = false
+      clearFreefallRetry(run)
+      requestFreefallQuit(deps, run)
+    },
+    async getStatus(): Promise<FreefallSnapshot> {
+      if (run.child) {
+        sendFreefall(run, { type: 'refresh' })
+      }
+      return snapshot()
+    }
+  }
+}
+
+export type FreefallService = ReturnType<typeof createFreefallService>

@@ -4,6 +4,7 @@ import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observa
 import { AgentsPane } from '../agents/AgentsPane'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
 import { ComputerUsePane } from '../computer-use/ComputerUsePane'
+import { FreefallPane } from '../freefall/FreefallPane'
 import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
 import { OrchestrationPane } from '../orchestration/OrchestrationPane'
 import { VoicePane } from '../voice/VoicePane'
@@ -220,6 +221,10 @@ export function renderDesktopCapabilitySettingsSections(
       >
         {view.isSectionMounted('computer-use') ? <ComputerUsePane /> : null}
       </SettingsSection>
+
+      {model.isMac ? (
+        <FreefallPane searchEntries={navigation.getSectionSearchEntries('freefall')} />
+      ) : null}
 
       <SettingsSection
         id="voice"

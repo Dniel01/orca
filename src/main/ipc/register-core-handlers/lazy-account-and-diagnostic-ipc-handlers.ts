@@ -23,6 +23,16 @@ const COMPUTER_USE_PERMISSION_CHANNELS = [
   'computerUsePermissions:reset'
 ] as const
 
+const FREEFALL_CHANNELS = [
+  'freefall:getStatus',
+  'freefall:setEnabled',
+  'freefall:updateSettings',
+  'freefall:acceptRecipients',
+  'freefall:openPermission',
+  'freefall:retry',
+  'freefall:stop'
+] as const
+
 const OPENCODE_GO_CREDENTIALS_CHANNELS = [
   'opencodeGoCredentials:getStatus',
   'opencodeGoCredentials:saveApiKey',
@@ -75,6 +85,11 @@ export function registerLazyAccountAndDiagnosticIpcHandlers(rateLimits: RateLimi
   registerLazyIpcHandleGroup(COMPUTER_USE_PERMISSION_CHANNELS, async (ipc) => {
     const { registerComputerUsePermissionHandlers } = await import('../computer-use-permissions')
     registerComputerUsePermissionHandlers(ipc)
+  })
+
+  registerLazyIpcHandleGroup(FREEFALL_CHANNELS, async (ipc) => {
+    const { registerFreefallHandlers } = await import('../../freefall/ipc')
+    registerFreefallHandlers(ipc)
   })
 
   registerLazyIpcHandleGroup(OPENCODE_GO_CREDENTIALS_CHANNELS, async (ipc) => {

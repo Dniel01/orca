@@ -1,0 +1,121 @@
+export const FREEFALL_PERMISSIONS = ['screen', 'accessibility', 'microphone', 'speech'] as const
+
+export type FreefallPermissionId = (typeof FREEFALL_PERMISSIONS)[number]
+export type FreefallPermissionState = 'granted' | 'missing' | 'not-asked'
+export type FreefallProvider = 'claude-cli' | 'cursor-cli' | 'chatgpt'
+export type FreefallMode = 'background' | 'drive' | 'guide' | 'dry-run'
+export type FreefallCaptureMode = 'screen' | 'app'
+export type FreefallPhase = 'off' | 'needs-consent' | 'starting' | 'ready' | 'working' | 'error'
+export type FreefallActivity = 'idle' | 'listening' | 'thinking' | 'working' | 'waiting'
+export type FreefallAvailability = 'available' | 'unsupported' | 'missing'
+export type FreefallUiLanguage = 'es' | 'en'
+
+export type FreefallProblemCode =
+  | 'claude-missing'
+  | 'claude-signed-out'
+  | 'cursor-missing'
+  | 'cursor-signed-out'
+  | 'codex-missing'
+  | 'codex-signed-out'
+  | 'plan-limit'
+  | 'engine-failed'
+  | 'unknown'
+
+export type FreefallTalkShortcut = {
+  keyCode: number
+  control: boolean
+  option: boolean
+  shift: boolean
+  command: boolean
+}
+
+/** What the helper receives. `enabled` stays in Corner and is not part of this object. */
+export type FreefallSettings = {
+  provider: FreefallProvider
+  model: string
+  talkShortcut: FreefallTalkShortcut
+  language: string
+  speakReplies: boolean
+  mode: FreefallMode
+  driveConsent: boolean
+  captureMode: FreefallCaptureMode
+  captureApp: string
+  acceptedRecipients: string[]
+  uiLanguage: FreefallUiLanguage
+}
+
+export type FreefallPreferences = Omit<FreefallSettings, 'uiLanguage'> & {
+  enabled: boolean
+}
+
+export type FreefallSettingsPatch = Partial<
+  Omit<FreefallPreferences, 'acceptedRecipients' | 'enabled'>
+>
+
+export type FreefallProblem = {
+  code: string
+  message: string
+}
+
+export type FreefallPermissions = Record<FreefallPermissionId, FreefallPermissionState>
+
+export type FreefallStatus = {
+  type: 'status'
+  phase: FreefallPhase
+  activity: FreefallActivity
+  problem: FreefallProblem | null
+  requiredRecipients: string[]
+  permissions: FreefallPermissions
+  shortcutTaken: boolean
+  lastResponseMs: number | null
+  lastModelMs: number | null
+  apps: string[]
+  engineVersion: string
+}
+
+export type FreefallSnapshot = {
+  availability: FreefallAvailability
+  preferences: FreefallPreferences
+  phase: FreefallPhase | 'unavailable'
+  activity: FreefallActivity
+  problemCode: FreefallProblemCode | null
+  problemMessage: string | null
+  requiredRecipients: string[]
+  permissions: FreefallPermissions
+  shortcutTaken: boolean
+  lastResponseMs: number | null
+  lastModelMs: number | null
+  apps: string[]
+  engineVersion: string
+  retryable: boolean
+}
+
+export const FREEFALL_PROBLEM_TEXT: Record<FreefallProblemCode, string> = {
+  'claude-missing': 'Claude is not installed. Install it and open it once.',
+  'claude-signed-out': 'Open a terminal and sign in to Claude once.',
+  'cursor-missing': 'Cursor is not installed. Install it and open it once.',
+  'cursor-signed-out': 'Open a terminal and sign in to Cursor once.',
+  'codex-missing': 'ChatGPT is not installed. Install it and open it once.',
+  'codex-signed-out': 'Open a terminal and sign in to ChatGPT once.',
+  'plan-limit': "This model's plan is out of quota. Try another model.",
+  'engine-failed': "Freefall won't start. Press Retry.",
+  unknown: "Freefall won't start. Press Retry."
+}
+
+const PROBLEM_CODES = new Set<string>(Object.keys(FREEFALL_PROBLEM_TEXT))
+
+export function freefallProblemCode(code: string | null | undefined): FreefallProblemCode | null {
+  if (!code) {
+    return null
+  }
+  return PROBLEM_CODES.has(code) ? (code as FreefallProblemCode) : 'unknown'
+}
+
+export function emptyFreefallPermissions(): FreefallPermissions {
+  return {
+    screen: 'not-asked',
+    accessibility: 'not-asked',
+    microphone: 'not-asked',
+    speech: 'not-asked'
+  }
+}

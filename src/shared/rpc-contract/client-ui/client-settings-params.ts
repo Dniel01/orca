@@ -16,6 +16,7 @@ import { WorktreeVisibilityDefaultsUpdate } from '../workspaces/worktree-visibil
 import { WorkspaceCleanupRulesParam } from '../workspace-cleanup/workspace-cleanup-policy-params'
 import { AGENT_CHAT_PERMISSION_MODES } from '../../agent-launch/permissions/agent-chat-permission-mode'
 import { PR_AUTO_REFRESH_CADENCES } from '../../source-control/hosted-review/review-refresh-policy'
+import { omitFreefallSetting } from '../../freefall/omit-freefall-setting'
 import { HOST_OWNED_SETTING_UPDATE_SHAPE } from '../../settings/host-owned-settings'
 
 export const TaskProviderParam = lazyZodSchema(() =>
@@ -116,64 +117,70 @@ const HostNotificationSettingsUpdate = lazyZodSchema(() =>
 )
 
 export const SettingsUpdate = lazyZodSchema(() =>
-  z
-    .object({
-      ...HOST_OWNED_SETTING_UPDATE_SHAPE,
-      machineName: z.string().trim().max(MACHINE_NAME_MAX_LENGTH).optional(),
-      worktreeVisibilityDefaults: WorktreeVisibilityDefaultsUpdate.optional(),
-      defaultTuiAgent: z
-        .unknown()
-        .transform((value) =>
-          value === null || value === 'blank' || isTuiAgent(value) ? value : undefined
-        )
-        .optional(),
-      disabledTuiAgents: z
-        .unknown()
-        .transform((value) => normalizeDisabledTuiAgents(value))
-        .optional(),
-      agentDefaultArgs: z
-        .unknown()
-        .transform((value) => normalizeTuiAgentArgsRecord(value))
-        .optional(),
-      agentDefaultEnv: z
-        .unknown()
-        .transform((value) => normalizeTuiAgentEnvRecord(value))
-        .optional(),
-      defaultTaskSource: TaskProviderParam.optional(),
-      visibleTaskProviders: z.array(TaskProviderParam).optional(),
-      defaultTaskViewPreset: z.enum(TASK_VIEW_PRESET_IDS).optional(),
-      experimentalNewWorktreeCardStyle: z.boolean().optional(),
-      experimentalWorktreeCardV2: z.boolean().optional(),
-      worktreeCardDetailsRow: z.boolean().optional(),
-      /** The host-side switch for bots, so a headless server can turn them on. */
-      botsEnabled: z.boolean().optional(),
-      agentStatusHooksEnabled: z.boolean().optional(),
-      claudeSubagentNavigationEnabled: z.boolean().optional(),
-      defaultRepoSelection: z.array(z.string()).nullable().optional(),
-      defaultLinearTeamSelection: z.array(z.string()).nullable().optional(),
-      compactWorktreeCards: z.boolean().optional(),
-      minimaxGroupId: z.string().optional(),
-      minimaxUsageModels: z.string().optional(),
-      minimaxEndpoint: z.enum(['overseas', 'cn']).optional(),
-      zcodePlanSite: z.enum(['zai', 'bigmodel']).optional(),
-      githubProjects: GitHubProjectSettings.optional(),
-      prBotAuthorOverrides: z
-        .unknown()
-        .transform((value) => normalizePRBotAuthorOverrides(value))
-        .optional(),
-      nativeChatResumeWorkOnRestart: z.boolean().optional(),
-      nativeChatPermissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional(),
-      botFollowUps: z.enum(['queue', 'steer']).optional(),
-      nativeChatQueueFollowUps: z.boolean().optional(),
-      nativeChatCiResultLines: z.boolean().optional(),
-      antigravityChatNaming: z.boolean().optional(),
-      /** This host's own notification switches; see HOST_NOTIFICATION_SETTINGS_RUNTIME_CAPABILITY. */
-      hostNotifications: HostNotificationSettingsUpdate.optional(),
-      workspaceCleanupPolicy: WorkspaceCleanupRulesParam.optional(),
-      prAutoRefresh: z.enum(PR_AUTO_REFRESH_CADENCES).optional(),
-      newTabMenuLayout: z.unknown().transform(normalizeNewTabMenuLayout).optional(),
-      floatingTerminalNewTabMenuLayout: z.unknown().transform(normalizeNewTabMenuLayout).optional()
-    })
-    .strict()
-    .default({})
+  z.preprocess(
+    omitFreefallSetting,
+    z
+      .object({
+        ...HOST_OWNED_SETTING_UPDATE_SHAPE,
+        machineName: z.string().trim().max(MACHINE_NAME_MAX_LENGTH).optional(),
+        worktreeVisibilityDefaults: WorktreeVisibilityDefaultsUpdate.optional(),
+        defaultTuiAgent: z
+          .unknown()
+          .transform((value) =>
+            value === null || value === 'blank' || isTuiAgent(value) ? value : undefined
+          )
+          .optional(),
+        disabledTuiAgents: z
+          .unknown()
+          .transform((value) => normalizeDisabledTuiAgents(value))
+          .optional(),
+        agentDefaultArgs: z
+          .unknown()
+          .transform((value) => normalizeTuiAgentArgsRecord(value))
+          .optional(),
+        agentDefaultEnv: z
+          .unknown()
+          .transform((value) => normalizeTuiAgentEnvRecord(value))
+          .optional(),
+        defaultTaskSource: TaskProviderParam.optional(),
+        visibleTaskProviders: z.array(TaskProviderParam).optional(),
+        defaultTaskViewPreset: z.enum(TASK_VIEW_PRESET_IDS).optional(),
+        experimentalNewWorktreeCardStyle: z.boolean().optional(),
+        experimentalWorktreeCardV2: z.boolean().optional(),
+        worktreeCardDetailsRow: z.boolean().optional(),
+        /** The host-side switch for bots, so a headless server can turn them on. */
+        botsEnabled: z.boolean().optional(),
+        agentStatusHooksEnabled: z.boolean().optional(),
+        claudeSubagentNavigationEnabled: z.boolean().optional(),
+        defaultRepoSelection: z.array(z.string()).nullable().optional(),
+        defaultLinearTeamSelection: z.array(z.string()).nullable().optional(),
+        compactWorktreeCards: z.boolean().optional(),
+        minimaxGroupId: z.string().optional(),
+        minimaxUsageModels: z.string().optional(),
+        minimaxEndpoint: z.enum(['overseas', 'cn']).optional(),
+        zcodePlanSite: z.enum(['zai', 'bigmodel']).optional(),
+        githubProjects: GitHubProjectSettings.optional(),
+        prBotAuthorOverrides: z
+          .unknown()
+          .transform((value) => normalizePRBotAuthorOverrides(value))
+          .optional(),
+        nativeChatResumeWorkOnRestart: z.boolean().optional(),
+        nativeChatPermissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional(),
+        botFollowUps: z.enum(['queue', 'steer']).optional(),
+        nativeChatQueueFollowUps: z.boolean().optional(),
+        nativeChatCiResultLines: z.boolean().optional(),
+        antigravityChatNaming: z.boolean().optional(),
+        /** This host's own notification switches; see HOST_NOTIFICATION_SETTINGS_RUNTIME_CAPABILITY. */
+        hostNotifications: HostNotificationSettingsUpdate.optional(),
+        workspaceCleanupPolicy: WorkspaceCleanupRulesParam.optional(),
+        prAutoRefresh: z.enum(PR_AUTO_REFRESH_CADENCES).optional(),
+        newTabMenuLayout: z.unknown().transform(normalizeNewTabMenuLayout).optional(),
+        floatingTerminalNewTabMenuLayout: z
+          .unknown()
+          .transform(normalizeNewTabMenuLayout)
+          .optional()
+      })
+      .strict()
+      .default({})
+  )
 )

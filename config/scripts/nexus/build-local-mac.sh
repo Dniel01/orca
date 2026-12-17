@@ -18,6 +18,7 @@ export CSC_NAME="$IDENTITY"
 export CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=none
 pnpm run build
 pnpm run ensure:electron-runtime
+node config/scripts/native-build/macos/build-freefall-macos.mjs --with-brain
 pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dir --arm64 \
   --config.directories.output="$OUT_DIR"
 

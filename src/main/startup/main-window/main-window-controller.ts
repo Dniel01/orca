@@ -225,6 +225,9 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
     if (currentStore && resolveConsent(currentStore.getSettings()).effective === 'enabled') {
       trackAppOpenedOnce()
     }
+    void import('../../freefall/install').then(({ noteFreefallWindowReady }) => {
+      noteFreefallWindowReady()
+    })
   }
   window.webContents.on('did-finish-load', onFirstWindowLoad)
   state.hasOpenedMainWindow = true

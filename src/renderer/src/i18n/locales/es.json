@@ -36350,5 +36350,112 @@
       "hostAsleep": "{{host}} está en reposo. Estos reenvíos volverán a funcionar cuando se reactive: abre una terminal en él para reactivarlo.",
       "hostNeedsUpdate": "{{host}} necesita una actualización en {{machine}} antes de que estos reenvíos funcionen."
     }
+  },
+  "freefall": {
+    "title": "Freefall",
+    "tagline": "Habla y lo hace en tu pantalla.",
+    "nav": {
+      "title": "Freefall",
+      "description": "Habla y lo hace en tu pantalla."
+    },
+    "search": {
+      "title": "Freefall",
+      "description": "Habla y lo hace en tu pantalla.",
+      "keyword": "freefall",
+      "screen": "pantalla",
+      "voice": "voz"
+    },
+    "status": {
+      "off": "Apagado",
+      "starting": "Arrancando",
+      "ready": "Listo",
+      "permission": "Falta un permiso",
+      "error": "No arranca",
+      "unavailable": "No disponible",
+      "missing": "No disponible en esta versión"
+    },
+    "model": {
+      "label": "Modelo"
+    },
+    "modelName": {
+      "claude-haiku": "Claude Haiku",
+      "claude-sonnet": "Claude Sonnet",
+      "claude-opus": "Claude Opus",
+      "cursor-composer": "Cursor Composer",
+      "cursor-grok": "Cursor Grok",
+      "chatgpt": "ChatGPT"
+    },
+    "modelNote": {
+      "recommended": "Recomendado, el más rápido",
+      "slower": "Más lento"
+    },
+    "modelSearch": "Buscar modelos",
+    "lastResponse": "Última respuesta: {{value0}}",
+    "problem": {
+      "claude-missing": "No está Claude. Instálalo y ábrelo una vez.",
+      "claude-signed-out": "Abre una terminal y entra en Claude una vez.",
+      "cursor-missing": "No está Cursor. Instálalo y ábrelo una vez.",
+      "cursor-signed-out": "Abre una terminal y entra en Cursor una vez.",
+      "codex-missing": "No está ChatGPT. Instálalo y ábrelo una vez.",
+      "codex-signed-out": "Abre una terminal y entra en ChatGPT una vez.",
+      "plan-limit": "El plan de este modelo se quedó sin cupo. Prueba otro modelo.",
+      "engine-failed": "Freefall no arranca. Pulsa Reintentar.",
+      "unknown": "Freefall no arranca. Pulsa Reintentar."
+    },
+    "talk": "Hablar",
+    "shortcut": "Tecla",
+    "shortcutHold": "Mantener pulsada",
+    "shortcutTaken": "Esa tecla ya la usa otra cosa.",
+    "language": "Idioma",
+    "languageAuto": "Automático",
+    "languageSearch": "Buscar idiomas",
+    "speak": "Responder en voz alta",
+    "key": {
+      "space": "Espacio"
+    },
+    "mode": "Cómo actúa",
+    "modeLabel": {
+      "background": "De fondo",
+      "drive": "Con mi ratón",
+      "guide": "Solo guiarme",
+      "dry-run": "Solo decirme"
+    },
+    "modeHint": {
+      "background": "Trabaja sin quitarte el ratón.",
+      "drive": "Usa tu ratón y tu teclado.",
+      "guide": "Te señala dónde tocar y tú haces el clic.",
+      "dry-run": "Dice qué haría, sin tocar nada."
+    },
+    "stopHint": "Esc dos veces lo para.",
+    "driveConfirm": "Moverá tu ratón y tu teclado mientras trabaja. Esc dos veces lo para.",
+    "driveContinue": "Entendido",
+    "capture": {
+      "label": "Qué ve",
+      "screen": "Toda la pantalla",
+      "app": "Una sola app",
+      "wholeScreen": "Puede ver todo lo que tengas en pantalla.",
+      "onlyApp": "Solo ve la app que elijas.",
+      "choose": "Elige una app."
+    },
+    "captureApp": "App",
+    "captureSearch": "Buscar apps",
+    "permissions": "Permisos",
+    "permission": {
+      "screen": "Pantalla",
+      "accessibility": "Accesibilidad",
+      "microphone": "Micrófono",
+      "speech": "Voz"
+    },
+    "permissionState": {
+      "granted": "Listo",
+      "missing": "Falta",
+      "not-asked": "Sin pedir"
+    },
+    "open": "Abrir",
+    "retry": "Reintentar",
+    "consent": "Freefall manda una imagen de tu pantalla a {{value0}} cada vez que le pides algo. No lo uses con datos privados a la vista.",
+    "accept": "Aceptar y encender",
+    "notNow": "Ahora no",
+    "version": "Versión {{value0}}"
   }
 }

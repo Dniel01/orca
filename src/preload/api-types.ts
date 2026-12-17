@@ -69,6 +69,7 @@ import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { GuideApi } from './api/guide/guide-api'
 import type { TerminalAssistApi } from './api/terminal-assist/terminal-assist-api'
+import type { FreefallApi } from './api/freefall/freefall-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
 import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
@@ -165,6 +166,8 @@ export type PreloadApi = {
   guide: GuideApi
   /** NeXus: next-command suggestions for the terminal panel. Absent in the web client. */
   terminalAssist?: TerminalAssistApi
+  /** Desktop only: the Freefall helper. Absent from the web client, CLI, and remote RPC. */
+  freefall?: FreefallApi
   googleSetup: GoogleSetupApi
   /** Desktop only: catches local loopback OAuth redirects and relays them to remote hosts. */
   oauthLoopback?: OauthLoopbackApi

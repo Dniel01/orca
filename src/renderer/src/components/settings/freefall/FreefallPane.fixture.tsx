@@ -1,0 +1,127 @@
+import type React from 'react'
+import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
+import { defineFixture, type ComponentFixture } from '../../../component-fixtures/component-fixture'
+import { seedFreefallSnapshot } from '../../../../../shared/freefall/panel-state'
+import type { FreefallPermissionId, FreefallSnapshot } from '../../../../../shared/freefall/types'
+import { ActiveSettingsSectionProvider } from '../section-layout/SettingsSection'
+import { FreefallSettingsView } from './FreefallSettingsBody'
+
+const granted = {
+  screen: 'granted',
+  accessibility: 'granted',
+  microphone: 'granted',
+  speech: 'granted'
+} as const
+
+function preview(overrides: Partial<FreefallSnapshot> = {}): FreefallSnapshot {
+  const base = seedFreefallSnapshot({
+    enabled: true,
+    acceptedRecipients: ['Anthropic']
+  })
+  return {
+    ...base,
+    phase: 'ready',
+    requiredRecipients: ['Anthropic'],
+    engineVersion: '1',
+    ...overrides,
+    preferences: { ...base.preferences, ...overrides.preferences },
+    permissions: { ...granted, ...overrides.permissions }
+  }
+}
+
+function Frame({ snapshot }: { snapshot: FreefallSnapshot }): React.JSX.Element {
+  const noop = (): void => {}
+  return (
+    <FreefallSettingsView
+      snapshot={snapshot}
+      drivePrompt={false}
+      searchEntries={[]}
+      onSetEnabled={noop}
+      onPatch={noop}
+      onAccept={noop}
+      onDecline={noop}
+      onOpenPermission={(_permission: FreefallPermissionId) => {}}
+      onRetry={noop}
+      onRequestDrive={noop}
+      onConfirmDrive={noop}
+      onCancelDrive={noop}
+    />
+  )
+}
+
+function Shown({ snapshot }: { snapshot: FreefallSnapshot }): React.JSX.Element {
+  return (
+    <ActiveSettingsSectionProvider value="freefall">
+      <Frame snapshot={snapshot} />
+    </ActiveSettingsSectionProvider>
+  )
+}
+
+function lightSetup(): void {
+  applyDocumentTheme('light', { disableTransitions: true })
+}
+
+function pane(snapshot: FreefallSnapshot, width: number, light = false): ComponentFixture {
+  return defineFixture({
+    width,
+    setup: light ? lightSetup : undefined,
+    render: () => <Shown snapshot={snapshot} />
+  })
+}
+
+const offSnapshot = seedFreefallSnapshot(undefined)
+const consentSnapshot = preview({
+  phase: 'needs-consent',
+  requiredRecipients: ['Anthropic'],
+  preferences: { ...preview().preferences, acceptedRecipients: [] }
+})
+const permissionSnapshot = preview({
+  permissions: { ...granted, screen: 'missing' },
+  problemCode: 'unknown',
+  problemMessage: 'Falta el permiso de pantalla.'
+})
+const readySnapshot = preview({ lastResponseMs: 900, engineVersion: '1.2' })
+const signedOutSnapshot = preview({
+  phase: 'error',
+  problemCode: 'claude-signed-out',
+  retryable: false
+})
+
+export const off = pane(offSnapshot, 560)
+export const offLight = pane(offSnapshot, 560, true)
+export const offNarrow = pane(offSnapshot, 420)
+
+export const consent = pane(consentSnapshot, 560)
+export const consentLight = pane(consentSnapshot, 560, true)
+export const consentNarrow = pane(consentSnapshot, 420)
+
+export const permission = pane(permissionSnapshot, 560)
+export const permissionLight = pane(permissionSnapshot, 560, true)
+export const permissionNarrow = pane(permissionSnapshot, 420)
+
+export const ready = pane(readySnapshot, 560)
+export const readyLight = pane(readySnapshot, 560, true)
+export const readyNarrow = pane(readySnapshot, 420)
+
+// The shot viewport is 900px tall and cuts the permissions. Shift so the version stays in frame.
+function showPanelEnd(frame: HTMLElement): void {
+  const end = frame.querySelector('[data-freefall-end]')
+  if (!(end instanceof HTMLElement)) {
+    return
+  }
+  const limit = window.innerHeight - 32
+  const hidden = end.getBoundingClientRect().bottom - limit
+  if (hidden > 0) {
+    frame.style.transform = `translateY(${-hidden}px)`
+  }
+}
+
+export const readyLower = defineFixture({
+  width: 560,
+  interact: showPanelEnd,
+  render: () => <Shown snapshot={readySnapshot} />
+})
+
+export const signedOut = pane(signedOutSnapshot, 560)
+export const signedOutLight = pane(signedOutSnapshot, 560, true)
+export const signedOutNarrow = pane(signedOutSnapshot, 420)

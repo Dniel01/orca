@@ -2,6 +2,7 @@ import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
+import { getFreefallPaneSearchEntries } from '@/components/settings/freefall/freefall-search'
 import { getGeneralPaneSearchEntries } from '@/components/settings/general/general-search'
 import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrations/integrations-search'
 import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skills/linear/linear-agent-skill-search'
@@ -17,6 +18,7 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import {
+  AudioLines,
   Blocks,
   Bot,
   BrushCleaning,
@@ -34,6 +36,7 @@ export function buildCapabilitySettingsSections(
   {
     isLocalWindowsHost,
     isWebClient,
+    isMac,
     isLinearConnected,
     mcpServersAvailable = false,
     promptCacheTimerEnabled = false,
@@ -130,6 +133,21 @@ export function buildCapabilitySettingsSections(
             searchEntries: getComputerUsePaneSearchEntries(),
             group: 'capabilities'
           },
+          ...(isMac
+            ? [
+                {
+                  id: 'freefall',
+                  title: t('freefall.nav.title', 'Freefall'),
+                  description: t(
+                    'freefall.nav.description',
+                    'Talk, and it happens on your screen.'
+                  ),
+                  icon: AudioLines,
+                  searchEntries: getFreefallPaneSearchEntries(),
+                  group: 'capabilities'
+                }
+              ]
+            : []),
           {
             id: 'voice',
             title: t('auto.hooks.useSettingsNavigationMetadata.6a50cdcd7c', 'Voice'),
