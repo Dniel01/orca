@@ -156,6 +156,7 @@ export type BrowserPageAnnotationTrayProps = {
   handleBrowserAnnotationsSentToAgent: () => void
   handleBrowserAnnotationsHandedOff: (delivered: Promise<unknown>) => void
   canSendBrowserAnnotations: () => boolean
+  sendBrowserAnnotationsToOpenChat: () => boolean
   handleCopyBrowserAnnotations: () => void
   browserAnnotationsCopied: boolean
   createBrowserAnnotationsClearRequest: () => BrowserAnnotationsClearRequest

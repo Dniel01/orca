@@ -573,6 +573,7 @@ describe('pending annotation card continuity across retargeting and anchor chip 
         handleBrowserAnnotationsSentToAgent: () => {},
         handleBrowserAnnotationsHandedOff: () => {},
         canSendBrowserAnnotations: () => false,
+        sendBrowserAnnotationsToOpenChat: () => false,
         handleCopyBrowserAnnotations: () => {},
         handleClearBrowserAnnotations: () => {},
         browserAnnotationsCopied: false,

@@ -1067,6 +1067,12 @@
       "managerTitle": "Bookmarks",
       "newFolder": "New folder",
       "managerEmpty": "No bookmarks yet. Use the star in the address bar."
+    },
+    "sendTargets": {
+      "bots": "Other bots",
+      "branches": "Other branches",
+      "openChat": "Send to the open chat",
+      "pick": "Send to another bot or branch"
     }
   },
   "editor": {

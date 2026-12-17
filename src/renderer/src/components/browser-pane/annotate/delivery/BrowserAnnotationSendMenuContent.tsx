@@ -10,6 +10,12 @@ const ReviewNotesSendMenuContent = lazy(() =>
   }))
 )
 
+const OtherWorkspaceSendTargets = lazy(() =>
+  import('./OtherWorkspaceSendTargets').then((module) => ({
+    default: module.OtherWorkspaceSendTargets
+  }))
+)
+
 export type BrowserAnnotationSendMenuContentProps = {
   worktreeId: string
   groupId: string
@@ -61,6 +67,12 @@ export function BrowserAnnotationSendMenuContent({
           canSendPrompt={canSendPrompt}
           onPromptDelivered={onPromptDelivered}
           onPromptHandedOff={onPromptHandedOff}
+          otherTargets={
+            <OtherWorkspaceSendTargets
+              worktreeId={worktreeId}
+              delivery={{ prompt, canSendPrompt, onPromptDelivered, onPromptHandedOff }}
+            />
+          }
         />
       </Suspense>
       <DropdownMenuSeparator />

@@ -155,6 +155,19 @@ export const LIENZO_BRIDGE_SCRIPT = `(function () {
       post({ type: key === 's' ? 'save' : 'undo' })
     }
   }, true)
+  function matchScrollTrack() {
+    var root = document.documentElement
+    var color = 'transparent'
+    for (var el = document.elementFromPoint(root.clientWidth - 1, innerHeight / 2); el; el = el.parentElement) {
+      var style = getComputedStyle(el)
+      if (style.backgroundImage !== 'none') break
+      if (style.backgroundColor.indexOf('rgba') !== 0 && style.backgroundColor.indexOf('/') < 0) { color = style.backgroundColor; break }
+    }
+    root.style.setProperty('--nx-scroll-track', color)
+  }
+  matchScrollTrack()
+  window.addEventListener('load', matchScrollTrack)
+  window.addEventListener('resize', matchScrollTrack)
   window.addEventListener('scroll', refresh, true)
   window.addEventListener('resize', refresh)
   window.addEventListener('message', function (event) {

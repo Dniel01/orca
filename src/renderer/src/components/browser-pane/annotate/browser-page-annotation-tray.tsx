@@ -48,6 +48,7 @@ export function BrowserPageAnnotationTray({
   handleBrowserAnnotationsSentToAgent,
   handleBrowserAnnotationsHandedOff,
   canSendBrowserAnnotations,
+  sendBrowserAnnotationsToOpenChat,
   handleCopyBrowserAnnotations,
   browserAnnotationsCopied,
   createBrowserAnnotationsClearRequest,
@@ -149,6 +150,7 @@ export function BrowserPageAnnotationTray({
                 sendableCount={sendableAnnotationCount}
                 open={annotationTraySendOpen}
                 onOpenChange={handleAnnotationTraySendOpenChange}
+                onSendToOpenChat={sendBrowserAnnotationsToOpenChat}
                 worktreeId={worktreeId}
                 groupId={activeGroupId ?? worktreeId}
                 prompt={browserAnnotationsPrompt}

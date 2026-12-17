@@ -149,6 +149,7 @@ function PalettePage({
                   notesOpen={false}
                   sendOpen={sendOpen}
                   onSendOpenChange={setSendOpen}
+                  onSendToOpenChat={() => false}
                   sendDisabled={false}
                   sendMenu={<div className="px-2 py-1 text-xs">Send to agent</div>}
                 />

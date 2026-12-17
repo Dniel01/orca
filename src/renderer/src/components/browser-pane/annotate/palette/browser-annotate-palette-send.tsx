@@ -17,6 +17,7 @@ export function BrowserAnnotatePaletteNotes({
   notesOpen,
   sendOpen,
   onSendOpenChange,
+  onSendToOpenChat,
   sendDisabled,
   sendMenu,
   popupSide = 'top',
@@ -30,6 +31,8 @@ export function BrowserAnnotatePaletteNotes({
   notesOpen: boolean
   sendOpen: boolean
   onSendOpenChange: (open: boolean) => void
+  /** Sends to the chat on screen; false when there is none, and the list opens instead. */
+  onSendToOpenChat: () => boolean
   sendDisabled: boolean
   /** The existing agent-target menu. */
   sendMenu: React.ReactNode
@@ -43,10 +46,8 @@ export function BrowserAnnotatePaletteNotes({
     count === 1
       ? t('browser.annotatePalette.noteCountOne', '1 note')
       : t('browser.annotatePalette.noteCount', '{{count}} notes', { count })
-  const sendLabel = t(
-    'auto.components.browser.pane.BrowserPane.95af781091',
-    'Send feedback to an agent'
-  )
+  const sendLabel = t('browser.sendTargets.openChat', 'Send to the open chat')
+  const pickLabel = t('browser.sendTargets.pick', 'Send to another bot or branch')
   return (
     <>
       <Button
@@ -63,19 +64,34 @@ export function BrowserAnnotatePaletteNotes({
         {short ? count : countLabel}
       </Button>
       <DropdownMenu modal={false} open={sendOpen} onOpenChange={onSendOpenChange}>
-        <DropdownMenuTrigger asChild>
+        <span className="flex shrink-0">
           <Button
             size={short ? 'icon-xs' : 'xs'}
-            className="shrink-0"
+            className="rounded-r-none"
             disabled={sendDisabled}
             aria-label={sendLabel}
             title={sendLabel}
+            onClick={() => {
+              if (!onSendToOpenChat()) {
+                onSendOpenChange(true)
+              }
+            }}
           >
             <Send className="size-3.5" />
             {short ? null : t('auto.components.browser.pane.BrowserPane.ac39b9366b', 'Send')}
-            {short ? null : <ChevronDown className="size-3.5" />}
           </Button>
-        </DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon-xs"
+              className="rounded-l-none border-l border-primary-foreground/20"
+              disabled={sendDisabled}
+              aria-label={pickLabel}
+              title={pickLabel}
+            >
+              <ChevronDown className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+        </span>
         <DropdownMenuContent
           align="end"
           side={side}

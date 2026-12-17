@@ -6,6 +6,7 @@ import {
 } from './document-preview/doc-preview-link-interception'
 import type { IpcRenderer, WebFrame } from 'electron'
 import { installNativeChatVisualGuestTheme } from './native-chat/native-chat-visual-guest-theme'
+import { installBrowserGuestScrollbar } from './browser/scrollbars/browser-guest-scrollbar'
 import { installBrowserGuestEditProtection } from './browser/edit-protection/browser-guest-edit-protection'
 import { installBrowserGuestPageVisibilityReport } from './browser/visibility/browser-guest-page-visibility-report'
 import { BROWSER_GUEST_PAGE_VISIBILITY_CHANNEL } from '../shared/browser/guest-lifecycle/browser-guest-page-visibility'
@@ -37,6 +38,7 @@ if (process.isMainFrame) {
   })
 }
 installNativeChatVisualGuestTheme(ipcRenderer, webFrame)
+installBrowserGuestScrollbar(webFrame)
 // A preview in a background tab is a webview too; see browser-guest.ts.
 installBrowserGuestPageVisibilityReport((state) =>
   ipcRenderer.send(BROWSER_GUEST_PAGE_VISIBILITY_CHANNEL, state)

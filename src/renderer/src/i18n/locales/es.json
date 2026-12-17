@@ -26867,6 +26867,12 @@
       "managerTitle": "Marcadores",
       "newFolder": "Carpeta nueva",
       "managerEmpty": "Aún no hay marcadores. Usa la estrella de la barra de direcciones."
+    },
+    "sendTargets": {
+      "bots": "Otros bots",
+      "branches": "Otras ramas",
+      "openChat": "Enviar al chat abierto",
+      "pick": "Enviar a otro bot o rama"
     }
   },
   "runtimeRpc": {

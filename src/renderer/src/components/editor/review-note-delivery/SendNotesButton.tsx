@@ -18,6 +18,7 @@ type SendNotesFace = {
   size: SendNotesButtonSize
   sending: boolean
   chevron: boolean
+  trailingWidth: number
 }
 
 const TIERS: readonly SendNotesTier[] = ['full', 'short', 'icon']
@@ -117,7 +118,7 @@ export function SendNotesSlot({
     const measure = (): void => {
       const [full, short, icon] = Array.from(
         sizer.children,
-        (el) => el.getBoundingClientRect().width
+        (el) => el.getBoundingClientRect().width + face.trailingWidth
       )
       const available = slot.getBoundingClientRect().width
       const tier: SendNotesTier = available >= full ? 'full' : available >= short ? 'short' : 'icon'
@@ -187,6 +188,8 @@ export type SendNotesButtonProps = Omit<
   sending?: boolean
   /** Off when the click opens no menu. */
   chevron?: boolean
+  /** Width of a control joined to the button's end, which the slot must fit too. */
+  trailingWidth?: number
   /** In a row sized by 24px controls, lay out as 24px so the row keeps its height. */
   flush?: boolean
 }
@@ -200,8 +203,10 @@ export const SendNotesButton = React.forwardRef<HTMLButtonElement, SendNotesButt
       tier: tierProp,
       sending = false,
       chevron = true,
+      trailingWidth = 0,
       flush = false,
       disabled,
+      className,
       ...props
     },
     ref
@@ -213,9 +218,9 @@ export const SendNotesButton = React.forwardRef<HTMLButtonElement, SendNotesButt
       if (!setSlotFace) {
         return
       }
-      setSlotFace({ count, noun, size, sending, chevron })
+      setSlotFace({ count, noun, size, sending, chevron, trailingWidth })
       return () => setSlotFace(null)
-    }, [setSlotFace, count, noun, size, sending, chevron])
+    }, [setSlotFace, count, noun, size, sending, chevron, trailingWidth])
 
     const tier = tierProp ?? slot?.tier ?? 'full'
     const name = sendNotesAccessibleName(t, count, noun)
@@ -226,12 +231,15 @@ export const SendNotesButton = React.forwardRef<HTMLButtonElement, SendNotesButt
         type="button"
         variant="default"
         size={buttonSize(size)}
-        className={flush ? '-my-0.5' : undefined}
+        className={cn(flush && '-my-0.5', className)}
         disabled={isDisabled}
         aria-label={sending ? t('components.notes.sendButton.sending', 'Sending…') : name}
         {...props}
       >
-        <SendNotesFaceContent face={{ count, noun, size, sending, chevron }} tier={tier} />
+        <SendNotesFaceContent
+          face={{ count, noun, size, sending, chevron, trailingWidth }}
+          tier={tier}
+        />
       </Button>
     )
     return (
