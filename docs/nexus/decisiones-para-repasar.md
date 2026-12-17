@@ -191,11 +191,11 @@ Pedido de Dani: nombrar jefe a un bot, que los jefes tengan su propio grupo arri
 
 ### Jefes más simple (17 dic 2026)
 
-Pedido de Dani: «más simple, el avatar del bot, nombre y su jerarquía, debajo de él los que estén pineados, un poco más pequeño». Cambia lo de arriba en esto:
+Pedido de Dani: «más simple, el avatar del bot, nombre y su jerarquía», y después, al ver la lista sin recuadro: el jefe en una tarjeta arriba «y en la misma tarjeta en forma horizontal como una fila los pineados». Cambia lo de arriba en esto:
 
-- **Cada jefe es su cara, su nombre y «Jefe de …».** Fuera el recuadro, el título «JEFES», el mensaje, la hora, la luna de dormido y la lista de chats.
-- **Los fijados van debajo, más pequeños**, solo cara y nombre. Los del equipo de un jefe salen metidos debajo de él; los demás, después de los jefes.
-- **Se conserva un punto** a la derecha cuando el bot trabaja, te necesita o tiene algo sin leer.
+- **Una sola tarjeta arriba.** Cada jefe es su cara, su nombre y «Jefe de …». Fuera el título «JEFES», el mensaje, la hora, la luna de dormido y la lista de chats.
+- **Los fijados, en fila dentro de la tarjeta**, más pequeños: la cara y el nombre debajo. Si no caben, siguen en otra fila.
+- **Se conserva un punto** cuando el bot trabaja, te necesita o tiene algo sin leer.
 - **El icono de ajustes se fue.** Ocultar o volver a enseñar a un jefe se hace con clic derecho.
 - **Fijar desde un grupo:** el clic derecho en un bot dentro de su grupo ya ofrece «Fijar».
 

@@ -12,8 +12,8 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folde
 import { BotConversationFolderMenu } from './BotConversationFolderMenu'
 import { BotFolderList } from './BotFolderList'
 import { BotGroupRow } from './BotGroupRow'
-import { BotLeadsAndPins, type BotTopEntry } from './BotLeadsAndPins'
-import type { BotBriefRow } from './BotRow'
+import { BotLeadsCard } from './BotLeadsCard'
+import { BotPinnedStrip } from './BotPinnedStrip'
 import {
   BotSidebarDragFrame,
   BotSidebarEntry as BotSidebarBot,
@@ -101,44 +101,37 @@ export function BotSidebarListed({
     onPointerDown: (event) => drag.onHandlePointerDown(event, id)
   })
   const hasTop = leads.length > 0 || pinnedBots.length > 0
-  const topRow = (
-    entry: BotTopEntry,
-    kind: BotBriefRow['kind'],
-    entryDrag?: BotSidebarEntryDrag
-  ): React.JSX.Element => (
-    <BotSidebarBot
-      key={entry.id}
-      bot={entry.bot}
-      home={entry.home}
-      isActive={isActiveHome(entry.bot, entry.home.id)}
-      onOpen={onOpen}
-      drag={entryDrag}
-      beginRename={pendingRenameKey === entry.id}
-      onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
-      brief={{ kind, signal: signals.get(entry.id) ?? null }}
-    />
-  )
   return (
     <>
       {hasTop ? (
-        <BotLeadsAndPins
-          leads={leads}
-          pinned={pinnedBots}
-          renderLead={(entry, index, pins) => (
-            <React.Fragment key={entry.id}>
-              {topRow(
-                entry,
-                'lead',
-                leadsDraggable ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET) : undefined
-              )}
-              {pins}
-            </React.Fragment>
-          )}
-          renderPinned={(entry) => topRow(entry, 'pinned')}
+        <BotLeadsCard
+          leads={leads.map((entry, index) => (
+            <BotSidebarBot
+              key={entry.id}
+              bot={entry.bot}
+              home={entry.home}
+              isActive={isActiveHome(entry.bot, entry.home.id)}
+              onOpen={onOpen}
+              drag={leadsDraggable ? dragOf(entry.id, index, BOT_LEADS_DRAG_BUCKET) : undefined}
+              beginRename={pendingRenameKey === entry.id}
+              onBeginRenameConsumed={() => onBeginRenameConsumed(entry.id)}
+              asLead={{ signal: signals.get(entry.id) ?? null }}
+            />
+          ))}
+          pinned={
+            pinnedBots.length > 0 ? (
+              <BotPinnedStrip
+                entries={pinnedBots.map(({ id, bot, home }) => ({
+                  id,
+                  bot,
+                  active: isActiveHome(bot, home.id),
+                  signal: signals.get(id) ?? null
+                }))}
+                onOpen={onOpen}
+              />
+            ) : null
+          }
         />
-      ) : null}
-      {hasTop && (listBy !== 'bots' || rest.length > 0) ? (
-        <div data-bot-pin-divider="" className="mx-2 my-2 border-t border-sidebar-border" />
       ) : null}
       {listBy === 'folders' ? (
         <BotFolderList

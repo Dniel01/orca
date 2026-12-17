@@ -53,7 +53,8 @@ type BotRowFold = {
   onToggle: () => void
 }
 
-export type BotBriefRow = { kind: 'lead' | 'pinned'; signal: BotPreviewSignal }
+/** What a lead has for its owner; its row shows nothing else that changes. */
+export type BotLeadRow = { signal: BotPreviewSignal }
 
 type BotRowProps = {
   bot: Bot
@@ -66,8 +67,8 @@ type BotRowProps = {
   dragHandle?: boolean
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
-  /** Above the list, a row is its picture and name alone: a lead with what it leads, a pinned bot smaller. */
-  brief?: BotBriefRow | null
+  /** In the leads' card: its picture, name and what it leads. */
+  asLead?: BotLeadRow | null
 }
 
 export function BotRow({
@@ -79,7 +80,7 @@ export function BotRow({
   dragHandle = false,
   beginRename = false,
   onBeginRenameConsumed,
-  brief = null
+  asLead = null
 }: BotRowProps): React.JSX.Element {
   const t = useTranslate()
   const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(botSidebarEntryKey(bot)))
@@ -115,20 +116,15 @@ export function BotRow({
         avatar={
           <BotAvatar
             bot={bot}
-            className={
-              brief?.kind === 'pinned'
-                ? 'size-8 rounded-md text-sm'
-                : 'size-11 rounded-lg text-lg @max-[13.5rem]/bot-row:size-9'
-            }
+            className="size-11 rounded-lg text-lg @max-[13.5rem]/bot-row:size-9"
           />
         }
         name={bot.name}
-        hideSleeping={brief !== null}
-        nameClassName={brief?.kind === 'pinned' ? 'text-sm leading-5' : undefined}
+        hideSleeping={asLead !== null}
         nameMark={
-          shareLine || (bot.teamLead && !brief) ? (
+          shareLine || (bot.teamLead && !asLead) ? (
             <>
-              {bot.teamLead && !brief ? (
+              {bot.teamLead && !asLead ? (
                 <Crown
                   aria-label={t('bots.row.teamLeadMark', 'Team lead')}
                   className="size-3.5 shrink-0 text-amber-500"
@@ -147,7 +143,7 @@ export function BotRow({
         stopTip={!offline && limit ? usageLimitStopBadgeTip(t, limit.stop, now, intlLocale) : null}
         isUnread={isUnread}
         isActive={isActive || opening}
-        pinned={pinned && !brief}
+        pinned={pinned && !asLead}
         expanded={fold ? !fold.folded : undefined}
         dimmed={bot.paused || offline}
         actionsDisabled={offline || shared}
@@ -162,12 +158,10 @@ export function BotRow({
             throw new Error(botErrorMessage(error))
           }
         }}
-        age={brief ? null : age}
+        age={asLead ? null : age}
         line={
-          brief ? (
-            brief.kind === 'lead' ? (
-              <BotLeadRole area={bot.teamArea} />
-            ) : null
+          asLead ? (
+            <BotLeadRole area={bot.teamArea} />
           ) : // Time by the name, Up next count under it; both end where the fold strip starts.
           line || description || fold || upNextNew > 0 || hostPill || offline || limit ? (
             <BotRowLineView
@@ -195,9 +189,9 @@ export function BotRow({
           ) : null
         }
         trailing={
-          brief ? (
+          asLead ? (
             <span className="flex shrink-0 items-center self-center pr-1">
-              <BotFolderSignal signal={brief.signal} />
+              <BotFolderSignal signal={asLead.signal} />
             </span>
           ) : fold ? (
             <BotRowFoldToggle

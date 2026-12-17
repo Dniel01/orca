@@ -24,8 +24,6 @@ export type BotSidebarRowProps = {
   /** The row's picture: a bot's avatar, or a group's member faces. */
   avatar: React.ReactNode
   name: string
-  /** The name's size; the list's own by default. */
-  nameClassName?: string
   /** Leaves out the moon of a bot at rest. */
   hideSleeping?: boolean
   /** A mark right after the name, such as a shared agent's people icon. */
@@ -97,7 +95,6 @@ export function BotSidebarRowPicture({
 export function BotSidebarRow({
   avatar,
   name,
-  nameClassName = 'text-base leading-5.5',
   hideSleeping = false,
   nameMark = null,
   workspaceId,
@@ -197,7 +194,7 @@ export function BotSidebarRow({
                       displayName={name}
                       showUnreadEmphasis={isUnread}
                       dimReadTitle
-                      className={nameClassName}
+                      className="text-base leading-5.5"
                       editingClassName="flex-1"
                       onEditingChange={(editing) => {
                         setRenaming(editing)

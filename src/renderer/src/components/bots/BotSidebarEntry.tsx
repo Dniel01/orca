@@ -20,7 +20,7 @@ import {
   countLiveBotWorkspaces
 } from '../../../../shared/bots/bot-sidebar-workspaces'
 import { ROOT_PROJECT_GROUP_HEADER_BUCKET } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
-import { BotRow, type BotBriefRow } from './BotRow'
+import { BotRow, type BotLeadRow } from './BotRow'
 import { BotSidebarChats } from './BotSidebarChats'
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
 import type { BotLineLive } from '../../../../shared/bots/bot-sidebar-chat-groups'
@@ -118,7 +118,7 @@ export function BotSidebarEntry({
   drag,
   beginRename = false,
   onBeginRenameConsumed,
-  brief = null
+  asLead = null
 }: {
   bot: Bot
   home: FolderWorkspace
@@ -127,7 +127,7 @@ export function BotSidebarEntry({
   drag?: BotSidebarEntryDrag
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
-  brief?: BotBriefRow | null
+  asLead?: BotLeadRow | null
 }): React.JSX.Element {
   // A disconnected server's row keeps its place in a drag but can't start one: nothing can save it.
   const offline = useBotHostOffline(bot.hostId)
@@ -180,8 +180,8 @@ export function BotSidebarEntry({
   useEffect(() => {
     setBotSidebarChildren(entryKey, { workspaces: workspaces.length > 0, available: !offline })
   }, [entryKey, workspaces.length, offline])
-  // A brief row lists nothing, so a reveal waits for nothing under it.
-  useBotsRevealSettle(entryKey, brief !== null)
+  // A lead's row lists nothing, so a reveal waits for nothing under it.
+  useBotsRevealSettle(entryKey, asLead !== null)
   const statuses = useLiveWorkspaceStatuses(workspaceIds)
   const lineLive = useBotLineLive(statuses)
   const activeLineId = activeLine?.id ?? null
@@ -209,10 +209,10 @@ export function BotSidebarEntry({
         dragHandle={drag !== undefined && !offline}
         beginRename={beginRename}
         onBeginRenameConsumed={onBeginRenameConsumed}
-        brief={brief}
+        asLead={asLead}
         // A down host's bot is its row alone, so it has nothing to fold.
         fold={
-          offline || brief
+          offline || asLead
             ? null
             : {
                 folded,
@@ -223,7 +223,7 @@ export function BotSidebarEntry({
         }
       />
       {/* Folded, the bot reads nothing from its host. */}
-      {brief || !botListsUnderRow({ folded, hostDown: offline }) ? null : (
+      {asLead || !botListsUnderRow({ folded, hostDown: offline }) ? null : (
         <div
           className={cn(
             // Nested workspace rows' spacing, so a selected row's highlight clears its neighbours.
