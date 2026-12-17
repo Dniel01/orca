@@ -86,7 +86,8 @@
                 },
                 {
                   "el": "ThreadsToggle",
-                  "when": "vars.v1 && vars.inlineAgents && agents != null && agents.count > 0 && !ws.isRenaming"
+                  "when": "vars.v1 && vars.inlineAgents && agents != null && agents.count > 0 && !ws.isRenaming",
+                  "props": { "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming" }
                 },
                 {
                   "el": "RenameError",

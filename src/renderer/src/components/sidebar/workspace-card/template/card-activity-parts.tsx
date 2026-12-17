@@ -71,8 +71,13 @@ export const CARD_ACTIVITY_PARTS = {
       className={props.tight === true ? '-mt-1' : 'mt-0'}
     />
   )),
-  ThreadsToggle: part([], (_props, _children, card) => (
-    <WorktreeThreadsToggle worktreeId={card.worktree.id} executionHostId={card.worktree.hostId} />
+  ThreadsToggle: part(['hasHoverDetails'], (props, _children, card) => (
+    <WorktreeThreadsToggle
+      worktreeId={card.worktree.id}
+      executionHostId={card.worktree.hostId}
+      onHoverOpenChange={card.detailsHoverControl.handleHoverOpenChange}
+      hasHoverDetails={props.hasHoverDetails === true}
+    />
   )),
   AgentMarkStack: part(['hasHoverDetails'], (props, _children, card) => (
     <WorktreeCardAgentMarkStack

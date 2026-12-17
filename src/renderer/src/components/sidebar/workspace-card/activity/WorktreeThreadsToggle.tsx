@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { createIndicatorHoverHandlers } from '../identity/worktree-card-header-items'
 import { useHostRootKeys } from './use-worktree-agent-host-roots'
 import { useAgentPresentation } from './useWorktreeAgentRows'
 import { toggleWorktreeThreadsFold, useWorktreeThreadsFolded } from './worktree-threads-fold'
@@ -13,12 +14,18 @@ const stopPropagation = (event: React.SyntheticEvent): void => event.stopPropaga
 /** The chevron beside a branch's name that folds its threads away. */
 export function WorktreeThreadsToggle({
   worktreeId,
-  executionHostId
+  executionHostId,
+  onHoverOpenChange,
+  hasHoverDetails
 }: {
   worktreeId: string
   executionHostId?: ExecutionHostId
+  onHoverOpenChange: (open: boolean) => void
+  hasHoverDetails: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  // The branch's details card would open over the chevron's tooltip.
+  const hover = createIndicatorHoverHandlers(onHoverOpenChange, hasHoverDetails)
   const allRoots = useAgentPresentation(
     `roots\0${worktreeId}`,
     useCallback((p) => p.display.roots(worktreeId), [worktreeId])
@@ -35,6 +42,8 @@ export function WorktreeThreadsToggle({
           type="button"
           draggable={false}
           data-worktree-threads-toggle=""
+          data-worktree-card-identity-indicator=""
+          {...hover}
           aria-label={label}
           aria-expanded={!folded}
           className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring"
