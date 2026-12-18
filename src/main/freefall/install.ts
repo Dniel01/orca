@@ -11,11 +11,13 @@ import { hostShellEnvironment } from '../runtime/agent-session/environment/struc
 import { sendToAllFullWindows } from '../window/app-window-routing'
 import { freefallAvailability } from './availability'
 import { resolveFreefallLaunch } from './helper-path'
+import { createJevKeyStore } from './jev-key-store'
 import { createFreefallStderrLog } from './stderr-log'
 import { createFreefallService, type FreefallChild, type FreefallService } from './service'
 
 let service: FreefallService | null = null
 let quitHooked = false
+const jevKeys = createJevKeyStore()
 
 function currentLaunch(): { program: string; args: string[] } | null {
   return resolveFreefallLaunch({
@@ -109,7 +111,12 @@ export function freefallService(): FreefallService {
       logStderr,
       onSnapshot: (snapshot) => {
         sendToAllFullWindows('freefall:status', snapshot)
-      }
+      },
+      prepare: () => jevKeys.load(),
+      readJevKey: () => jevKeys.peek(),
+      jevKeySaved: () => jevKeys.saved(),
+      saveJevKey: (key) => jevKeys.save(key),
+      clearJevKey: () => jevKeys.clear()
     })
   }
   return service

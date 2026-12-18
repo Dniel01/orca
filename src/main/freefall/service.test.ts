@@ -272,6 +272,71 @@ describe('freefall service', () => {
     expect(service.snapshot().problemCode).toBe('unknown')
     expect(service.snapshot().problemMessage).toBe('No entendió la voz.')
   })
+
+  it('keeps the typesafe key out of the log, the snapshot and the helper environment', async () => {
+    const key = 'ff-test-key-not-real'
+    let stored: unknown = { acceptedRecipients: ['Anthropic'] }
+    const children: FakeChild[] = []
+    const logs: string[] = []
+    const specs: { args: string[]; env: Record<string, string> }[] = []
+    const service = createFreefallService({
+      spawn: (spec) => {
+        specs.push({ args: spec.args, env: spec.env })
+        const child = new FakeChild()
+        children.push(child)
+        return child
+      },
+      clock: manualClock(),
+      readPreferences: () => stored,
+      writePreferences: (next) => {
+        stored = next
+      },
+      userEnvironment: async () => ({
+        PATH: '/usr/bin',
+        HOME: '/Users/a',
+        TYPESAFE_API_KEY: key,
+        FREEFALL_DECIDER: 'jev'
+      }),
+      availability: () => 'available',
+      resolveLaunch: () => ({ program: '/Freefall', args: ['--hosted'] }),
+      uiLanguage: () => 'es',
+      logStderr: (text) => logs.push(text),
+      onSnapshot: () => {},
+      prepare: async () => {},
+      readJevKey: () => key,
+      jevKeySaved: () => true
+    })
+
+    await service.setEnabled(true)
+    const stdin = children[0]?.stdinWrites.join('') ?? ''
+    const settings = JSON.parse(stdin) as { settings: { jevKey: string; useJev: boolean } }
+    expect(settings.settings.jevKey).toBe(key)
+    expect(settings.settings.useJev).toBe(true)
+    expect(JSON.stringify(service.snapshot())).not.toContain(key)
+    expect(service.snapshot().jevKeySaved).toBe(true)
+    expect(JSON.stringify(stored)).not.toContain(key)
+    expect(logs.join('')).not.toContain(key)
+    expect(JSON.stringify(specs[0]?.env)).not.toContain(key)
+    expect(specs[0]?.env.TYPESAFE_API_KEY).toBeUndefined()
+    expect(specs[0]?.args.join(' ')).not.toContain(key)
+
+    children[0]?.emitStderr(`helper said ${key}\n`)
+    expect(logs.join('')).not.toContain(key)
+    expect(logs.join('')).toContain('[redacted]')
+
+    const leaked = statusLine(['Anthropic']).replace(
+      '"problem":null',
+      `"problem":{"code":"jev-key-invalid","message":"rejected ${key}"}`
+    )
+    children[0]?.emitStdout(leaked)
+    expect(service.snapshot().problemCode).toBe('jev-key-invalid')
+    expect(service.snapshot().problemMessage).not.toContain(key)
+    expect(JSON.stringify(service.snapshot())).not.toContain(key)
+
+    service.updateSettings({ jevKey: key, useJev: false } as never)
+    expect(service.snapshot().preferences.useJev).toBe(false)
+    expect(JSON.stringify(stored)).not.toContain(key)
+  })
 })
 
 function harness(): {

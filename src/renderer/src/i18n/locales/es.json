@@ -36391,6 +36391,15 @@
     },
     "modelSearch": "Buscar modelos",
     "lastResponse": "Última respuesta: {{value0}}",
+    "jev": {
+      "label": "Decisiones rápidas",
+      "use": "Usar Jev",
+      "lastDecision": "Última decisión: {{value0}}",
+      "key": "Llave de TypeSafe",
+      "save": "Guardar",
+      "saved": "Guardada",
+      "remove": "Quitar"
+    },
     "problem": {
       "claude-missing": "No está Claude. Instálalo y ábrelo una vez.",
       "claude-signed-out": "Abre una terminal y entra en Claude una vez.",
@@ -36400,6 +36409,7 @@
       "codex-signed-out": "Abre una terminal y entra en ChatGPT una vez.",
       "plan-limit": "El plan de este modelo se quedó sin cupo. Prueba otro modelo.",
       "engine-failed": "Freefall no arranca. Pulsa Reintentar.",
+      "jev-key-invalid": "La llave de TypeSafe no vale. Sigo con la decisión de ahora.",
       "unknown": "Freefall no arranca. Pulsa Reintentar."
     },
     "talk": "Hablar",

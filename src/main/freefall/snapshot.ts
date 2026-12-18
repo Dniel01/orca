@@ -13,6 +13,7 @@ export type FreefallSnapshotInput = {
   retryable: boolean
   pendingRetry: boolean
   lastStatus: FreefallStatus | null
+  jevKeySaved?: boolean
 }
 
 function problemMessageText(message: string): string | null {
@@ -49,6 +50,8 @@ export function freefallSnapshot(input: FreefallSnapshotInput): FreefallSnapshot
     shortcutTaken: lastStatus?.shortcutTaken ?? false,
     lastResponseMs: lastStatus?.lastResponseMs ?? null,
     lastModelMs: lastStatus?.lastModelMs ?? null,
+    lastDecisionMs: lastStatus?.lastDecisionMs ?? null,
+    jevKeySaved: input.jevKeySaved === true,
     apps: lastStatus?.apps ?? [],
     engineVersion: lastStatus?.engineVersion ?? '',
     retryable: input.retryable && enabled

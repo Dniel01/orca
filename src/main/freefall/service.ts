@@ -10,6 +10,7 @@ import {
 import {
   clearFreefallRetry,
   createFreefallRun,
+  prepareFreefallKey,
   readFreefallSnapshot,
   requestFreefallQuit,
   sendFreefall,
@@ -45,6 +46,7 @@ export function createFreefallService(deps: FreefallServiceDeps) {
   return {
     snapshot,
     async startIfEnabled(): Promise<FreefallSnapshot> {
+      await prepareFreefallKey(deps)
       if (preferences().enabled && !run.userStopped) {
         await spawnFreefall(deps, run)
       }
@@ -128,6 +130,29 @@ export function createFreefallService(deps: FreefallServiceDeps) {
         sendFreefallSettings(deps, run)
       }
     },
+    async saveJevKey(key: string): Promise<FreefallSnapshot> {
+      const trimmed = key.trim()
+      if (!trimmed || /[\r\n]/.test(key)) {
+        throw new Error('key must be a single line')
+      }
+      if (!deps.saveJevKey) {
+        throw new Error('TypeSafe key could not be stored securely on this device')
+      }
+      await deps.saveJevKey(trimmed)
+      if (run.child) {
+        sendFreefallSettings(deps, run)
+      }
+      deps.onSnapshot(snapshot())
+      return snapshot()
+    },
+    async clearJevKey(): Promise<FreefallSnapshot> {
+      await deps.clearJevKey?.()
+      if (run.child) {
+        sendFreefallSettings(deps, run)
+      }
+      deps.onSnapshot(snapshot())
+      return snapshot()
+    },
     async quit(): Promise<void> {
       run.restartWhenFree = false
       run.userStopped = true
@@ -136,6 +161,7 @@ export function createFreefallService(deps: FreefallServiceDeps) {
       requestFreefallQuit(deps, run)
     },
     async getStatus(): Promise<FreefallSnapshot> {
+      await prepareFreefallKey(deps)
       if (run.child) {
         sendFreefall(run, { type: 'refresh' })
       }

@@ -45,6 +45,8 @@ function Frame({ snapshot }: { snapshot: FreefallSnapshot }): React.JSX.Element 
       onRequestDrive={noop}
       onConfirmDrive={noop}
       onCancelDrive={noop}
+      onSaveJevKey={noop}
+      onClearJevKey={noop}
     />
   )
 }
@@ -121,6 +123,25 @@ export const readyLower = defineFixture({
   interact: showPanelEnd,
   render: () => <Shown snapshot={readySnapshot} />
 })
+
+const jevSavedSnapshot = preview({
+  jevKeySaved: true,
+  lastDecisionMs: 300,
+  requiredRecipients: ['Anthropic', 'TypeSafe'],
+  preferences: {
+    ...preview().preferences,
+    useJev: true,
+    acceptedRecipients: ['Anthropic', 'TypeSafe']
+  }
+})
+const jevEmptySnapshot = preview({
+  jevKeySaved: false,
+  lastDecisionMs: null,
+  preferences: { ...preview().preferences, useJev: true }
+})
+
+export const jevSaved = pane(jevSavedSnapshot, 560)
+export const jevEmpty = pane(jevEmptySnapshot, 560)
 
 export const signedOut = pane(signedOutSnapshot, 560)
 export const signedOutLight = pane(signedOutSnapshot, 560, true)

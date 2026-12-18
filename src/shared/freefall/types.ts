@@ -19,6 +19,7 @@ export type FreefallProblemCode =
   | 'codex-signed-out'
   | 'plan-limit'
   | 'engine-failed'
+  | 'jev-key-invalid'
   | 'unknown'
 
 export type FreefallTalkShortcut = {
@@ -42,9 +43,16 @@ export type FreefallSettings = {
   captureApp: string
   acceptedRecipients: string[]
   uiLanguage: FreefallUiLanguage
+  /** When omitted on the wire, the helper treats it as on. */
+  useJev: boolean
+  /**
+   * TypeSafe key. Present only on the helper message. Empty when none is saved.
+   * Never copied into preferences, the snapshot, or a log.
+   */
+  jevKey: string
 }
 
-export type FreefallPreferences = Omit<FreefallSettings, 'uiLanguage'> & {
+export type FreefallPreferences = Omit<FreefallSettings, 'uiLanguage' | 'jevKey'> & {
   enabled: boolean
 }
 
@@ -69,6 +77,8 @@ export type FreefallStatus = {
   shortcutTaken: boolean
   lastResponseMs: number | null
   lastModelMs: number | null
+  /** How long the last Jev call took. Null when Jev did not run. */
+  lastDecisionMs: number | null
   apps: string[]
   engineVersion: string
 }
@@ -85,6 +95,9 @@ export type FreefallSnapshot = {
   shortcutTaken: boolean
   lastResponseMs: number | null
   lastModelMs: number | null
+  lastDecisionMs: number | null
+  /** True when a TypeSafe key is stored. The key itself never leaves the main process. */
+  jevKeySaved: boolean
   apps: string[]
   engineVersion: string
   retryable: boolean
@@ -99,6 +112,7 @@ export const FREEFALL_PROBLEM_TEXT: Record<FreefallProblemCode, string> = {
   'codex-signed-out': 'Open a terminal and sign in to ChatGPT once.',
   'plan-limit': "This model's plan is out of quota. Try another model.",
   'engine-failed': "Freefall won't start. Press Retry.",
+  'jev-key-invalid': 'The TypeSafe key does not work. Decisions stay with the one already in use.',
   unknown: "Freefall won't start. Press Retry."
 }
 

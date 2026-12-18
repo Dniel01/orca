@@ -12,5 +12,7 @@ export type FreefallApi = {
   openPermission: (permission: FreefallPermissionId) => Promise<void>
   retry: () => Promise<FreefallSnapshot>
   stop: () => Promise<void>
+  saveJevKey: (key: string) => Promise<FreefallSnapshot>
+  clearJevKey: () => Promise<FreefallSnapshot>
   onStatus: (listener: (snapshot: FreefallSnapshot) => void) => () => void
 }

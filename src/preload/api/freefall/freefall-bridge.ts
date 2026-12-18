@@ -19,6 +19,9 @@ export const freefallApi = {
     ipcRenderer.invoke('freefall:openPermission', permission),
   retry: (): Promise<FreefallSnapshot> => ipcRenderer.invoke('freefall:retry'),
   stop: (): Promise<void> => ipcRenderer.invoke('freefall:stop'),
+  saveJevKey: (key: string): Promise<FreefallSnapshot> =>
+    ipcRenderer.invoke('freefall:saveJevKey', key),
+  clearJevKey: (): Promise<FreefallSnapshot> => ipcRenderer.invoke('freefall:clearJevKey'),
   onStatus: (listener: (snapshot: FreefallSnapshot) => void): (() => void) =>
     subscribeToIpc('freefall:status', (_event, snapshot: FreefallSnapshot) => {
       listener(snapshot)

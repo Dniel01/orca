@@ -29,7 +29,8 @@ export function defaultFreefallPreferences(): FreefallPreferences {
     driveConsent: false,
     captureMode: 'screen',
     captureApp: '',
-    acceptedRecipients: []
+    acceptedRecipients: [],
+    useJev: true
   }
 }
 
@@ -104,6 +105,7 @@ export function resolveFreefallPreferences(
     driveConsent: raw.driveConsent === true,
     captureMode,
     captureApp: typeof raw.captureApp === 'string' ? raw.captureApp : '',
+    useJev: raw.useJev !== false,
     acceptedRecipients:
       acceptedRecipients !== undefined
         ? normalizeRecipients(acceptedRecipients)
@@ -113,7 +115,8 @@ export function resolveFreefallPreferences(
 
 export function freefallSettingsPayload(
   prefs: FreefallPreferences,
-  uiLanguage: FreefallUiLanguage
+  uiLanguage: FreefallUiLanguage,
+  jevKey = ''
 ): { type: 'settings'; settings: FreefallSettings } {
   return {
     type: 'settings',
@@ -128,7 +131,9 @@ export function freefallSettingsPayload(
       captureMode: prefs.captureMode,
       captureApp: prefs.captureApp,
       acceptedRecipients: prefs.acceptedRecipients,
-      uiLanguage
+      uiLanguage,
+      useJev: prefs.useJev,
+      jevKey
     }
   }
 }

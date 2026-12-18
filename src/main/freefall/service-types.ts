@@ -38,4 +38,10 @@ export type FreefallServiceDeps = {
   uiLanguage: () => FreefallUiLanguage
   logStderr: (text: string) => void
   onSnapshot: (snapshot: FreefallSnapshot) => void
+  /** Loads the sealed key into memory. The value never crosses this boundary. */
+  prepare?: () => Promise<void>
+  readJevKey?: () => string
+  jevKeySaved?: () => boolean
+  saveJevKey?: (key: string) => Promise<void>
+  clearJevKey?: () => Promise<void>
 }

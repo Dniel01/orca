@@ -10,6 +10,7 @@ import type {
 } from '../../shared/freefall/types'
 import { appendFreefallStdout, decodeFreefallChunk } from './line-reader'
 import { freefallRetryDelay } from './retry'
+import { redactFreefallSecret } from './redact-secret'
 import { freefallSnapshot } from './snapshot'
 import type { FreefallChild, FreefallServiceDeps } from './service-types'
 
@@ -70,8 +71,20 @@ export function readFreefallSnapshot(
     availability: deps.availability(),
     retryable: run.retryable,
     pendingRetry: run.pendingRetry,
-    lastStatus: run.lastStatus
+    lastStatus: run.lastStatus,
+    jevKeySaved: deps.jevKeySaved?.() === true
   })
+}
+
+export async function prepareFreefallKey(deps: FreefallServiceDeps): Promise<void> {
+  if (!deps.prepare) {
+    return
+  }
+  try {
+    await deps.prepare()
+  } catch {
+    deps.logStderr('freefall: jev key could not be read\n')
+  }
 }
 
 function publish(deps: FreefallServiceDeps, run: FreefallRun): void {
@@ -100,11 +113,22 @@ export function sendFreefall(run: FreefallRun, message: HostMessage): void {
 }
 
 export function sendFreefallSettings(deps: FreefallServiceDeps, run: FreefallRun): void {
-  sendFreefall(run, freefallSettingsPayload(preferences(deps), deps.uiLanguage()))
+  sendFreefall(
+    run,
+    freefallSettingsPayload(preferences(deps), deps.uiLanguage(), deps.readJevKey?.() ?? '')
+  )
 }
 
 function applyStatus(deps: FreefallServiceDeps, run: FreefallRun, status: FreefallStatus): void {
-  run.lastStatus = status
+  const secret = deps.readJevKey?.() ?? ''
+  run.lastStatus = {
+    ...status,
+    problem: status.problem
+      ? { code: status.problem.code, message: redactFreefallSecret(secret, status.problem.message) }
+      : null,
+    requiredRecipients: status.requiredRecipients.map((name) => redactFreefallSecret(secret, name)),
+    apps: status.apps.map((name) => redactFreefallSecret(secret, name))
+  }
   if (status.phase === 'ready' || status.phase === 'working') {
     run.failures = 0
     run.retryable = false
@@ -180,7 +204,9 @@ function attach(
     if (born !== run.generation) {
       return
     }
-    deps.logStderr(decodeFreefallChunk(stderrDecoder, chunk))
+    deps.logStderr(
+      redactFreefallSecret(deps.readJevKey?.() ?? '', decodeFreefallChunk(stderrDecoder, chunk))
+    )
   })
   next.on('exit', () => onChildEnded(deps, run, born))
   next.on('error', () => onChildEnded(deps, run, born))
@@ -190,6 +216,7 @@ async function spawnNow(deps: FreefallServiceDeps, run: FreefallRun): Promise<vo
   if (run.userStopped || run.child || !preferences(deps).enabled) {
     return
   }
+  await prepareFreefallKey(deps)
   if (deps.availability() !== 'available') {
     publish(deps, run)
     return

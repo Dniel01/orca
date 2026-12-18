@@ -26,7 +26,8 @@ describe('freefall stays off the generic settings write', () => {
         driveConsent: false,
         captureMode: 'screen',
         captureApp: '',
-        acceptedRecipients: ['Anthropic']
+        acceptedRecipients: ['Anthropic'],
+        useJev: true
       },
       theme: 'dark'
     })

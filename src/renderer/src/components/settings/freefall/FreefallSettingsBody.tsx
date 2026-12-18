@@ -14,6 +14,7 @@ import { SettingsSection } from '../section-layout/SettingsSection'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { FreefallCaptureGroup } from './FreefallCaptureGroup'
 import { FreefallConsentGroup } from './FreefallConsentGroup'
+import { FreefallJevGroup } from './FreefallJevGroup'
 import { FreefallModeGroup } from './FreefallModeGroup'
 import { FreefallModelGroup } from './FreefallModelGroup'
 import { FreefallPermissionsGroup } from './FreefallPermissionsGroup'
@@ -39,6 +40,8 @@ export type FreefallSettingsHandlers = {
   onRequestDrive: () => void
   onConfirmDrive: () => void
   onCancelDrive: () => void
+  onSaveJevKey: (key: string) => void | Promise<void>
+  onClearJevKey: () => void | Promise<void>
 }
 
 export function FreefallSettingsView({
@@ -53,7 +56,9 @@ export function FreefallSettingsView({
   onRetry,
   onRequestDrive,
   onConfirmDrive,
-  onCancelDrive
+  onCancelDrive,
+  onSaveJevKey,
+  onClearJevKey
 }: {
   snapshot: FreefallSnapshot
   drivePrompt: boolean
@@ -88,6 +93,12 @@ export function FreefallSettingsView({
     >
       <FreefallConsentGroup snapshot={snapshot} onAccept={onAccept} onDecline={onDecline} />
       <FreefallModelGroup snapshot={snapshot} onPatch={onPatch} onRetry={onRetry} />
+      <FreefallJevGroup
+        snapshot={snapshot}
+        onPatch={onPatch}
+        onSaveJevKey={onSaveJevKey}
+        onClearJevKey={onClearJevKey}
+      />
       <FreefallTalkGroup snapshot={snapshot} onPatch={onPatch} />
       <FreefallModeGroup
         snapshot={snapshot}

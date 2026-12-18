@@ -84,6 +84,18 @@ export function FreefallPane({
       onRetry={() => {
         void window.api.freefall?.retry().then(setSnapshot)
       }}
+      onSaveJevKey={async (key) => {
+        const next = await window.api.freefall?.saveJevKey(key)
+        if (next) {
+          setSnapshot(next)
+        }
+      }}
+      onClearJevKey={async () => {
+        const next = await window.api.freefall?.clearJevKey()
+        if (next) {
+          setSnapshot(next)
+        }
+      }}
       onRequestDrive={() => setDrivePrompt(true)}
       onConfirmDrive={() => {
         setDrivePrompt(false)

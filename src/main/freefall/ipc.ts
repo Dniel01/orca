@@ -66,4 +66,15 @@ export function registerFreefallHandlers(ipc: IpcHandleRegistrar = ipcMain): voi
     assertDesktopSender(event)
     freefallService().stop()
   })
+  ipc.handle('freefall:saveJevKey', (event, key: unknown) => {
+    assertDesktopSender(event)
+    if (typeof key !== 'string') {
+      throw new Error('key must be a string')
+    }
+    return freefallService().saveJevKey(key)
+  })
+  ipc.handle('freefall:clearJevKey', (event) => {
+    assertDesktopSender(event)
+    return freefallService().clearJevKey()
+  })
 }

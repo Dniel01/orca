@@ -30,7 +30,9 @@ const FREEFALL_CHANNELS = [
   'freefall:acceptRecipients',
   'freefall:openPermission',
   'freefall:retry',
-  'freefall:stop'
+  'freefall:stop',
+  'freefall:saveJevKey',
+  'freefall:clearJevKey'
 ] as const
 
 const OPENCODE_GO_CREDENTIALS_CHANNELS = [

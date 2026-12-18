@@ -31,6 +31,21 @@ describe('parseFreefallLine', () => {
     expect(parsed?.lastResponseMs).toBe(900)
   })
 
+  it('reads the decision time and drops a bad one', () => {
+    expect(parseFreefallLine(status())?.lastDecisionMs).toBeNull()
+    expect(parseFreefallLine(status({ lastDecisionMs: 300 }))?.lastDecisionMs).toBe(300)
+    expect(parseFreefallLine(status({ lastDecisionMs: -1 }))).toBeNull()
+  })
+
+  it('does not keep a key that was stuffed into a status line', () => {
+    const key = 'ff-test-key-not-real'
+    const raw = JSON.parse(status({ lastDecisionMs: 300 })) as Record<string, unknown>
+    raw.jevKey = key
+    const parsed = parseFreefallLine(JSON.stringify(raw))
+    expect(parsed?.lastDecisionMs).toBe(300)
+    expect(JSON.stringify(parsed)).not.toContain(key)
+  })
+
   it('discards malformed lines', () => {
     expect(parseFreefallLine('')).toBeNull()
     expect(parseFreefallLine('not json')).toBeNull()

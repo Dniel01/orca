@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatFreefallSeconds } from './duration'
 import { describeFreefallPanel, seedFreefallSnapshot } from './panel-state'
+import { joinRecipients } from './recipients'
 import { FREEFALL_PROBLEM_TEXT, type FreefallSnapshot } from './types'
 
 function snapshot(overrides: Partial<FreefallSnapshot> = {}): FreefallSnapshot {
@@ -132,10 +133,28 @@ describe('describeFreefallPanel', () => {
     ).toBe('unavailable')
     expect(describeFreefallPanel(snapshot({ availability: 'missing' })).status).toBe('missing')
   })
+
+  it('asks again when TypeSafe would receive the screen and has not been accepted', () => {
+    const flags = describeFreefallPanel(
+      snapshot({
+        phase: 'needs-consent',
+        requiredRecipients: ['Anthropic', 'TypeSafe'],
+        preferences: {
+          ...snapshot().preferences,
+          acceptedRecipients: ['Anthropic'],
+          useJev: true
+        }
+      })
+    )
+    expect(flags.consentVisible).toBe(true)
+    expect(flags.status).toBe('consent')
+    expect(joinRecipients(['Anthropic', 'TypeSafe'], 'es')).toBe('Anthropic y TypeSafe')
+  })
 })
 
 describe('formatFreefallSeconds', () => {
   it('uses one decimal and a comma in Spanish', () => {
+    expect(formatFreefallSeconds(300, 'es')).toBe('0,3')
     expect(formatFreefallSeconds(900, 'es')).toBe('0,9')
     expect(formatFreefallSeconds(900, 'en')).toBe('0.9')
     expect(formatFreefallSeconds(null, 'es')).toBe('—')
