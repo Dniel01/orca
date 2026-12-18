@@ -26,6 +26,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var escMonitor: Any?
     private var escapes = KillSwitch()
     private var speechProblem: String?
+    private let decisionPath = FileManager.default.temporaryDirectory
+        .appendingPathComponent("freefall-decision-\(UUID().uuidString).json").path
 
     override init() {
         HistoryStore.enabled = false
@@ -37,7 +39,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.hasOpenAIKey = { false }
         state.readOpenAIKey = { nil }
         state.keyIsSaved = { _ in false }
-        state.brainKeys = { _ in [:] }
+        state.brain.baseEnvironment = BrainLaunch.withoutInheritedJev(ProcessInfo.processInfo.environment)
+        state.brainKeys = { [weak self] _ in self?.engineEnvironment() ?? [:] }
         state.savedKeyAccounts = { [] }
         state.recordReadiness = { _ in }
         state.showDisclosure = {}
@@ -114,7 +117,9 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             taskNote = HostedProblems.keepNote(answer: nil, isProblem: false, providerChanged: true)
         }
         let effect = settings.map { HostedGate.engineEffect(from: $0, to: next) }
+        HostedGate.retireKey(&settings, next)
         settings = next
+        if !HostedGate.jevAllowed(next) { clearDecisionFile() }
         Theme.uiLanguage = next.uiLanguage
         let lang = next.uiLanguage
         state.overlay.model.localize = { HostedStrings.ui($0, language: lang) }
@@ -164,7 +169,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func extraRecipients(_ settings: HostedSettings) -> [String] {
-        let base = HostedGate.requiredRecipients(provider: settings.provider, model: settings.model)
+        let base = HostedGate.requiredRecipients(
+            provider: settings.provider, model: settings.model, jev: HostedGate.jevWanted(settings))
         return state.recipients(includeLive: false).filter { !base.contains($0) }
     }
 
@@ -219,6 +225,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             return
         }
         speechProblem = nil
+        speech.warm()
         do {
             try speech.start(locale: locale) { [weak self] text in
                 self?.state.overlay.model.transcript(text)
@@ -304,6 +311,9 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     // MARK: permissions
 
     private func permissionsTick() {
+        // The grant can arrive after launch (the prompt, or System Settings).
+        // Prepare then. Without the grant, warm() leaves the engine alone.
+        if microphone() == "granted" { speech.warm() }
         guard allowsCapture(), permissionsReady(), state.session == nil, state.status != .connecting else {
             publish()
             return
@@ -383,16 +393,19 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         let allowed = allowsCapture()
         let ready = permissionsReady()
         let phase = settings == nil ? "off" : HostedGate.phase(captureAllowed: allowed, permissionsReady: ready, link: link())
+        let decision = settings.map { HostedGate.jevAllowed($0) } == true
+            ? HostedDecision.readFile(decisionPath) : (ms: nil as Double?, problem: nil as String?)
         return HostedStatus(
-            phase: phase, activity: activity(), problem: problem(language: lang, phase: phase),
+            phase: phase, activity: activity(), problem: problem(language: lang, phase: phase, decision: decision.problem),
             requiredRecipients: required(), permissions: permissionMap(), shortcutTaken: shortcutTaken,
             lastResponseMs: clocks.lastResponseMs, lastModelMs: clocks.lastModelMs, apps: AppState.shareableApps(),
-            engineVersion: state.reportedBrainVersion ?? Freefall.version)
+            engineVersion: state.reportedBrainVersion ?? Freefall.version, lastDecisionMs: decision.ms)
     }
 
     private func required() -> [String] {
         guard let settings else { return [] }
-        let base = HostedGate.requiredRecipients(provider: settings.provider, model: settings.model)
+        let base = HostedGate.requiredRecipients(
+            provider: settings.provider, model: settings.model, jev: HostedGate.jevWanted(settings))
         return base + extraRecipients(settings)
     }
 
@@ -423,13 +436,16 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func problem(language: String, phase: String) -> HostedProblem? {
+    private func problem(language: String, phase: String, decision: String?) -> HostedProblem? {
         if case .unreachable(let why) = state.status {
             let code = HostedProblems.engineCode(why)
             return HostedProblem(code: code, message: HostedStrings.problem(code, language: language))
         }
         if let taskNote, let code = HostedProblems.settingsCode(taskNote) {
             return HostedProblem(code: code, message: HostedStrings.problem(code, language: language))
+        }
+        if let decision, settings.map(HostedGate.jevWanted) == true {
+            return HostedProblem(code: decision, message: HostedStrings.problem(decision, language: language))
         }
         if let speechProblem, phase == "ready" || phase == "working" || phase == "off" || phase == "error" {
             return HostedProblem(code: "unknown", message: HostedStrings.problem(speechProblem, language: language))
@@ -463,8 +479,21 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         speech.cancel()
         state.session?.close()
         state.brain.stop()
+        clearDecisionFile()
         SecureFieldMask.restoreManualAccessibility()
         HostedStore.wipe()
+    }
+
+    private func engineEnvironment() -> [String: String] {
+        var keys = settings.map { HostedGate.engineKeys($0) } ?? [:]
+        keys["FREEFALL_DECISION_STATUS"] = decisionPath
+        return keys
+    }
+
+    private func clearDecisionFile() {
+        if FileManager.default.fileExists(atPath: decisionPath) {
+            try? FileManager.default.removeItem(atPath: decisionPath)
+        }
     }
 
     static func brainRoot(_ argv: [String]) -> String? {
@@ -476,11 +505,23 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 }
 
 enum HostedStore {
-    static let name = "com.stablyai.orca.freefall"
+    /// Not the app's bundle id. A suite with that name is ignored and logs
+    /// "Using your own bundle identifier as an NSUserDefaults suite name".
+    /// Corner Freefall's id is `com.stablyai.orca.freefall`.
+    static let name = "com.stablyai.orca.freefall.hosted"
+
+    static var resolvedName: String {
+        let bundle = Bundle.main.bundleIdentifier
+        if name != bundle { return name }
+        let fallback = "ai.freefall.hosted"
+        if fallback != bundle { return fallback }
+        return "freefall.hosted.settings"
+    }
 
     static func make() -> UserDefaults {
-        let store = UserDefaults(suiteName: name) ?? UserDefaults.standard
-        store.removePersistentDomain(forName: name)
+        let suite = resolvedName
+        let store = UserDefaults(suiteName: suite) ?? UserDefaults.standard
+        store.removePersistentDomain(forName: suite)
         store.set("claude-cli", forKey: "provider")
         store.set("", forKey: "model")
         store.set(HostedConfirm.seconds, forKey: "countdown")
@@ -488,6 +529,7 @@ enum HostedStore {
     }
 
     static func wipe() {
-        UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
+        let suite = resolvedName
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
     }
 }

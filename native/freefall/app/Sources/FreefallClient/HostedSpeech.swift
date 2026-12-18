@@ -21,6 +21,15 @@ public enum HostedSpeechPace {
     }
 }
 
+/// The microphone graph may be prepared only when listening is allowed and
+/// an input device is actually there. Otherwise `AVAudioEngine.prepare`
+/// raises and the process dies.
+enum HostedAudioArm {
+    static func allowed(microphoneAuthorized: Bool, inputDeviceCount: Int) -> Bool {
+        microphoneAuthorized && inputDeviceCount > 0
+    }
+}
+
 /// One press is one take. A newer take makes the previous result unusable.
 public struct HostedSpeechTurn: Equatable, Sendable {
     public private(set) var id = 0
@@ -44,6 +53,9 @@ public final class HostedSpeech: @unchecked Sendable {
     private var latest = ""
     private var finalTurn: Int?
     private var turns = HostedSpeechTurn()
+    /// True after a successful `prepare`. Stays false when the microphone
+    /// is off or no input device exists, so nothing touches the engine.
+    private var armed = false
 
     public init() {}
 
@@ -65,11 +77,10 @@ public final class HostedSpeech: @unchecked Sendable {
 
     /// Allocates the audio graph without starting it, so the first word is not
     /// lost to setup. The microphone stays off until `start` (no orange dot).
+    /// No permission, or no input device: does nothing. Touching `inputNode`
+    /// before the grant can hang, and `prepare` before that node exists raises.
     public func warm() {
-        audioQ.sync {
-            guard !engine.isRunning else { return }
-            engine.prepare()
-        }
+        audioQ.sync { armEngine() }
     }
 
     /// Starts listening. Throws when this Mac cannot do `locale` on device.
@@ -78,23 +89,33 @@ public final class HostedSpeech: @unchecked Sendable {
             let turn = withLock { turns.start() }
             haltEngine()
             guard SFSpeechRecognizer.authorizationStatus() == .authorized else { throw HostedSpeechError.noPermission }
+            let authorized = Self.microphoneAuthorized
+            let inputs = authorized ? Self.inputDeviceCount() : 0
+            guard HostedAudioArm.allowed(microphoneAuthorized: authorized, inputDeviceCount: inputs) else {
+                throw authorized ? HostedSpeechError.noAudio : HostedSpeechError.noPermission
+            }
             guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition else {
                 throw HostedSpeechError.notOnDevice
             }
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.requiresOnDeviceRecognition = true
             request.shouldReportPartialResults = true
-            let input = engine.inputNode
-            let format = input.outputFormat(forBus: 0)
-            guard format.sampleRate > 0, format.channelCount > 0 else { throw HostedSpeechError.noAudio }
-            input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-                self?.append(buffer, turn: turn)
-            }
-            withLock { tapOn = true }
-            engine.prepare()
-            do { try engine.start() } catch {
+            do {
+                try AVFAudioGuard.run {
+                    let input = self.engine.inputNode
+                    let format = MicStreamer.tapFormat(hardware: input.inputFormat(forBus: 0), node: input.outputFormat(forBus: 0))
+                    guard format.sampleRate > 0, format.channelCount > 0 else { throw HostedSpeechError.noAudio }
+                    input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+                        self?.append(buffer, turn: turn)
+                    }
+                    self.withLock { self.tapOn = true }
+                    self.engine.prepare()
+                    try self.engine.start()
+                    self.armed = true
+                }
+            } catch {
                 haltEngine()
-                throw error
+                throw error is AVFAudioError ? HostedSpeechError.noAudio : error
             }
             let still = withLock { () -> Bool in
                 guard turns.isCurrent(turn) else { return false }
@@ -180,8 +201,9 @@ public final class HostedSpeech: @unchecked Sendable {
         return body()
     }
 
-    /// Stops capture and leaves the engine prepared for the next press.
-    /// Does not touch the input when the microphone was never opened.
+    /// Stops capture and leaves the engine prepared for the next press,
+    /// but only when the microphone is still allowed. Does not touch the
+    /// input when it was never opened.
     /// Call on `audioQ` only. Does not take `lock` across `engine.stop()`.
     private func haltEngine() {
         let (hadTap, request, task) = withLock { () -> (Bool, SFSpeechAudioBufferRecognitionRequest?, SFSpeechRecognitionTask?) in
@@ -197,9 +219,45 @@ public final class HostedSpeech: @unchecked Sendable {
         }
         request?.endAudio()
         task?.cancel()
-        if hadTap { engine.inputNode.removeTap(onBus: 0) }
-        if engine.isRunning { engine.stop() }
-        engine.reset()
-        engine.prepare()
+        if hadTap {
+            try? AVFAudioGuard.run { self.engine.inputNode.removeTap(onBus: 0) }
+        }
+        if engine.isRunning {
+            try? AVFAudioGuard.run { self.engine.stop() }
+        }
+        try? AVFAudioGuard.run { self.engine.reset() }
+        armed = false
+        armEngine()
+    }
+
+    /// Touches the input node, then prepares. Both can raise. No-op without
+    /// a granted microphone and a real input device. Call on `audioQ` only.
+    private func armEngine() {
+        guard !armed, !engine.isRunning else { return }
+        let authorized = Self.microphoneAuthorized
+        let inputs = authorized ? Self.inputDeviceCount() : 0
+        guard HostedAudioArm.allowed(microphoneAuthorized: authorized, inputDeviceCount: inputs) else { return }
+        var prepared = false
+        do {
+            try AVFAudioGuard.run {
+                let input = self.engine.inputNode
+                let format = input.outputFormat(forBus: 0)
+                guard format.sampleRate > 0, format.channelCount > 0 else { return }
+                self.engine.prepare()
+                prepared = true
+            }
+        } catch {
+            prepared = false
+        }
+        armed = prepared
+    }
+
+    private static var microphoneAuthorized: Bool {
+        AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+    }
+
+    /// Listing inputs does not open the microphone.
+    private static func inputDeviceCount() -> Int {
+        CoreAudioInputs().inputDevices().count
     }
 }

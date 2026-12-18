@@ -38,10 +38,12 @@ public struct HostedSettings: Equatable, Sendable {
     public var captureApp: String
     public var acceptedRecipients: [String]
     public var uiLanguage: String
+    public var useJev: Bool
+    public var jevKey: String
 
     public init(provider: String, model: String, talkShortcut: HostedShortcut, language: String, speakReplies: Bool,
                 mode: String, driveConsent: Bool, captureMode: String, captureApp: String, acceptedRecipients: [String],
-                uiLanguage: String) {
+                uiLanguage: String, useJev: Bool = true, jevKey: String = "") {
         self.provider = provider
         self.model = model
         self.talkShortcut = talkShortcut
@@ -53,6 +55,8 @@ public struct HostedSettings: Equatable, Sendable {
         self.captureApp = captureApp
         self.acceptedRecipients = acceptedRecipients
         self.uiLanguage = uiLanguage
+        self.useJev = useJev
+        self.jevKey = jevKey
     }
 }
 
@@ -76,10 +80,11 @@ public struct HostedStatus: Equatable, Sendable {
     public var lastModelMs: Double?
     public var apps: [String]
     public var engineVersion: String
+    public var lastDecisionMs: Double?
 
     public init(phase: String, activity: String, problem: HostedProblem?, requiredRecipients: [String],
                 permissions: [String: String], shortcutTaken: Bool, lastResponseMs: Double?, lastModelMs: Double?,
-                apps: [String], engineVersion: String) {
+                apps: [String], engineVersion: String, lastDecisionMs: Double? = nil) {
         self.phase = phase
         self.activity = activity
         self.problem = problem
@@ -90,6 +95,7 @@ public struct HostedStatus: Equatable, Sendable {
         self.lastModelMs = lastModelMs
         self.apps = apps
         self.engineVersion = engineVersion
+        self.lastDecisionMs = lastDecisionMs
     }
 
     /// One stdout line. Missing clocks and problem are JSON null.
@@ -108,6 +114,7 @@ public struct HostedStatus: Equatable, Sendable {
             "shortcutTaken": shortcutTaken,
             "lastResponseMs": lastResponseMs.map { $0 as Any } ?? NSNull(),
             "lastModelMs": lastModelMs.map { $0 as Any } ?? NSNull(),
+            "lastDecisionMs": lastDecisionMs.map { $0 as Any } ?? NSNull(),
             "apps": apps,
             "engineVersion": engineVersion,
         ]
@@ -126,7 +133,7 @@ public enum HostedInput: Equatable, Sendable {
 public enum HostedEngineEffect: Equatable, Sendable {
     /// Talk key, language or spoken replies: the running engine stays.
     case keep
-    /// Provider or model: stop it and start it again.
+    /// Provider, model, or whether Jev may run: stop it and start it again.
     case restart
 }
 
@@ -140,7 +147,7 @@ public enum HostedLine {
     public static let permissionNames = ["screen", "accessibility", "microphone", "speech"]
     public static let problemCodes: Set<String> = [
         "claude-missing", "claude-signed-out", "cursor-missing", "cursor-signed-out",
-        "codex-missing", "codex-signed-out", "plan-limit", "engine-failed", "unknown",
+        "codex-missing", "codex-signed-out", "plan-limit", "engine-failed", "jev-key-invalid", "unknown",
     ]
 
     /// nil is a closed stdin: the helper stops and exits.
@@ -208,12 +215,27 @@ extension HostedSettings {
               let accepted = json["acceptedRecipients"] as? [String],
               let uiLanguage = json["uiLanguage"] as? String,
               ["es", "en"].contains(uiLanguage),
-              ["claude-cli", "cursor-cli", "chatgpt"].contains(provider)
+              ["claude-cli", "cursor-cli", "chatgpt"].contains(provider),
+              let useJev = Self.flag(json, "useJev", fallback: true),
+              let jevKey = Self.text(json, "jevKey")
         else { return nil }
         self.init(provider: provider, model: model,
                   talkShortcut: HostedShortcut(keyCode: keyCode, control: control, option: option, shift: shift, command: command),
                   language: language, speakReplies: speakReplies, mode: mode, driveConsent: driveConsent,
-                  captureMode: captureMode, captureApp: captureApp, acceptedRecipients: accepted, uiLanguage: uiLanguage)
+                  captureMode: captureMode, captureApp: captureApp, acceptedRecipients: accepted, uiLanguage: uiLanguage,
+              useJev: useJev, jevKey: jevKey)
+    }
+
+    /// Missing `useJev` means on. A present value of the wrong type rejects the line.
+    static func flag(_ json: [String: Any], _ key: String, fallback: Bool) -> Bool? {
+        if json[key] == nil { return fallback }
+        return json[key] as? Bool
+    }
+
+    /// Missing `jevKey` means none. A present value that is not a string rejects the line.
+    static func text(_ json: [String: Any], _ key: String) -> String? {
+        if json[key] == nil { return "" }
+        return json[key] as? String
     }
 }
 
@@ -226,6 +248,8 @@ enum HostedJSON {
 }
 
 public enum HostedGate {
+    public static let typeSafeCompany = "TypeSafe"
+
     /// Protocol id to the name stored on the provider list. nil when it is not one of the three.
     public static func appProviderName(_ id: String) -> String? {
         switch id {
@@ -236,16 +260,46 @@ public enum HostedGate {
         }
     }
 
+    public static func trimmedKey(_ settings: HostedSettings) -> String {
+        settings.jevKey.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The switch is on and a key is saved. Acceptance is separate.
+    public static func jevWanted(_ settings: HostedSettings) -> Bool {
+        settings.useJev && !trimmedKey(settings).isEmpty
+    }
+
+    /// Wanted, and the user has accepted TypeSafe. Only then may the engine see the key.
+    public static func jevAllowed(_ settings: HostedSettings) -> Bool {
+        jevWanted(settings) && settings.acceptedRecipients.contains(typeSafeCompany)
+    }
+
+    /// Keys for the engine process only. Empty unless Jev may actually run.
+    public static func engineKeys(_ settings: HostedSettings) -> [String: String] {
+        guard jevAllowed(settings) else { return [:] }
+        return ["TYPESAFE_API_KEY": trimmedKey(settings), "FREEFALL_DECIDER": "jev"]
+    }
+
+    /// Drop the previous key from the stored copy when it changes.
+    public static func retireKey(_ previous: inout HostedSettings?, _ next: HostedSettings) {
+        if var old = previous, old.jevKey != next.jevKey {
+            old.jevKey = ""
+            previous = old
+        }
+    }
+
     /// Companies that would receive data with these settings. No API key is assumed.
-    public static func requiredRecipients(provider: String, model: String) -> [String] {
+    public static func requiredRecipients(provider: String, model: String, jev: Bool = false) -> [String] {
         guard let name = appProviderName(provider) else { return [] }
         let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        return Disclosure.recipients(provider: name, model: trimmed.isEmpty ? nil : trimmed, liveProvider: nil, openAIKey: false)
+        var names = Disclosure.recipients(provider: name, model: trimmed.isEmpty ? nil : trimmed, liveProvider: nil, openAIKey: false)
+        if jev, !names.contains(typeSafeCompany) { names.append(typeSafeCompany) }
+        return names
     }
 
     /// True only when every required company is in `acceptedRecipients`. Nothing is captured before that.
     public static func allowsCapture(_ settings: HostedSettings, extra: [String] = []) -> Bool {
-        var need = requiredRecipients(provider: settings.provider, model: settings.model)
+        var need = requiredRecipients(provider: settings.provider, model: settings.model, jev: jevWanted(settings))
         for name in extra where !need.contains(name) { need.append(name) }
         guard !need.isEmpty else { return false }
         return Set(need).isSubset(of: Set(settings.acceptedRecipients))
@@ -253,6 +307,7 @@ public enum HostedGate {
 
     public static func engineEffect(from old: HostedSettings, to new: HostedSettings) -> HostedEngineEffect {
         if old.provider != new.provider || old.model != new.model { return .restart }
+        if engineKeys(old) != engineKeys(new) { return .restart }
         return .keep
     }
 
@@ -267,5 +322,32 @@ public enum HostedGate {
         case .working: return "working"
         case .failed: return "error"
         }
+    }
+}
+
+public enum HostedDecision {
+    /// The engine's decision note. Only the two known fields come back; anything else is ignored.
+    public static func read(_ data: Data) -> (ms: Double?, problem: String?) {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return (nil, nil)
+        }
+        var ms: Double?
+        if let number = obj["lastDecisionMs"] as? Double, number.isFinite, number >= 0 {
+            ms = number
+        } else if let number = obj["lastDecisionMs"] as? Int, number >= 0 {
+            ms = Double(number)
+        }
+        let problem = obj["problem"] as? String == "jev-key-invalid" ? "jev-key-invalid" : nil
+        return (ms, problem)
+    }
+
+    public static func readFile(_ path: String) -> (ms: Double?, problem: String?) {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
+              let size = (attrs[.size] as? NSNumber)?.intValue,
+              size > 0, size <= 4096,
+              let data = FileManager.default.contents(atPath: path) else {
+            return (nil, nil)
+        }
+        return read(data)
     }
 }

@@ -100,6 +100,18 @@ public enum BrainLaunch {
     /// brain quits when the app closes its stdin, so a crashed app never
     /// leaves a brain with stale keys behind. A brain started by hand keeps
     /// its own environment; this is only the app's launch.
+    /// Drop an inherited `FREEFALL_DECIDER` that would turn Jev on by itself.
+    /// Another decider stays: that is the one already in use.
+    public static func withoutInheritedJev(_ env: [String: String]) -> [String: String] {
+        guard let spec = env["FREEFALL_DECIDER"] else { return env }
+        let kind = spec.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first
+            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines).lowercased() } ?? ""
+        guard kind == "jev" || kind == "typesafe" else { return env }
+        var copy = env
+        copy.removeValue(forKey: "FREEFALL_DECIDER")
+        return copy
+    }
+
     public static func childEnvironment(base: [String: String], keys: [String: String],
                                         ownerToken: String? = nil) -> [String: String] {
         var env = base.filter { !isInheritedAPIKeyEnv($0.key) }

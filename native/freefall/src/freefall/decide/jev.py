@@ -48,12 +48,21 @@ def systemone_answers(questions, reply, backend, start):
 
 
 class JevDecider:
-    def __init__(self, model="jev-latest", *, api_key=None, base_url="https://api.typesafe.ai/v1", openrouter=False):
+    def __init__(
+        self,
+        model="jev-latest",
+        *,
+        api_key=None,
+        base_url="https://api.typesafe.ai/v1",
+        openrouter=False,
+        timeout=30,
+    ):
         self.model = model
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         # OpenRouter serves Jev as "typesafe/jev-x.y" on POST /decisions.
         self.openrouter = openrouter
+        self.timeout = timeout
         self.name = f"openrouter:{model}" if openrouter else f"typesafe:{model}"
 
     async def decide(self, questions, *, text="", images=(), state=None):
@@ -89,7 +98,7 @@ class JevDecider:
         headers = {"Authorization": f"Bearer {key}"}
         if images and not self.openrouter:
             headers["TypeSafe-Danger-Zone-Images"] = "true"
-        async with httpx.AsyncClient(timeout=30) as client:
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(
                 f"{self.base_url}/{path}",
                 json=body,
@@ -100,16 +109,23 @@ class JevDecider:
 
 
 def create(model, config):
+    # Imported here so the guard can wrap this module without a cycle.
+    from .jev_guard import GuardedJev
+
     if model and model.startswith("openrouter:"):
         # jev:openrouter:typesafe/jev-1.14 -> OpenRouter Decisions API
-        return JevDecider(
+        inner = JevDecider(
             model.split(":", 1)[1],
             api_key=config.api_key("openrouter"),
             base_url=config.base_url("openrouter") or "https://openrouter.ai/api/v1",
             openrouter=True,
+            timeout=GuardedJev.LIMIT_S,
         )
-    return JevDecider(
-        model or "jev-latest",
-        api_key=config.api_key("typesafe"),
-        base_url=config.base_url("typesafe") or "https://api.typesafe.ai/v1",
-    )
+    else:
+        inner = JevDecider(
+            model or "jev-latest",
+            api_key=config.api_key("typesafe"),
+            base_url=config.base_url("typesafe") or "https://api.typesafe.ai/v1",
+            timeout=GuardedJev.LIMIT_S,
+        )
+    return GuardedJev(inner)

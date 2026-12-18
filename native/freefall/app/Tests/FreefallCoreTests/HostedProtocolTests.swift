@@ -99,6 +99,88 @@ import Testing
         #expect(!cmd.bundled)
     }
 
+    @Test func jevStaysOffUntilTypeSafeIsAccepted() {
+        let key = "ff-test-key-not-real"
+        var waiting = sample
+        waiting.useJev = true
+        waiting.jevKey = key
+        waiting.acceptedRecipients = ["Anthropic"]
+        #expect(HostedGate.jevWanted(waiting))
+        #expect(!HostedGate.jevAllowed(waiting))
+        #expect(HostedGate.engineKeys(waiting).isEmpty)
+        #expect(HostedGate.requiredRecipients(provider: "claude-cli", model: "haiku", jev: true) == ["Anthropic", "TypeSafe"])
+        #expect(!HostedGate.allowsCapture(waiting))
+
+        let base = BrainLaunch.withoutInheritedJev([
+            "PATH": "/usr/bin", "FREEFALL_DECIDER": "jev", "TYPESAFE_API_KEY": key,
+        ])
+        let blocked = BrainLaunch.childEnvironment(base: base, keys: HostedGate.engineKeys(waiting))
+        #expect(blocked["TYPESAFE_API_KEY"] == nil)
+        #expect(blocked["FREEFALL_DECIDER"] == nil)
+        #expect(!blocked.values.contains(key))
+        #expect(blocked["PATH"] == "/usr/bin")
+
+        var allowed = waiting
+        allowed.acceptedRecipients = ["Anthropic", "TypeSafe"]
+        #expect(HostedGate.jevAllowed(allowed))
+        #expect(HostedGate.engineEffect(from: waiting, to: allowed) == .restart)
+        let child = BrainLaunch.childEnvironment(base: base, keys: HostedGate.engineKeys(allowed))
+        #expect(child["TYPESAFE_API_KEY"] == key)
+        #expect(child["FREEFALL_DECIDER"] == "jev")
+        #expect(HostedGate.allowsCapture(allowed))
+
+        var off = allowed
+        off.useJev = false
+        #expect(HostedGate.engineKeys(off).isEmpty)
+        #expect(HostedGate.engineEffect(from: allowed, to: off) == .restart)
+        let kept = BrainLaunch.withoutInheritedJev(["FREEFALL_DECIDER": "openai:gpt-6-luna"])
+        #expect(kept["FREEFALL_DECIDER"] == "openai:gpt-6-luna")
+    }
+
+    @Test func aChangedKeyIsClearedAndNeverCopiedIntoStatus() throws {
+        let oldKey = "ff-test-key-not-real"
+        let newKey = "ff-test-key-other"
+        var previous: HostedSettings? = sample
+        previous?.jevKey = oldKey
+        previous?.useJev = true
+        previous?.acceptedRecipients = ["Anthropic", "TypeSafe"]
+        var next = try #require(previous)
+        next.jevKey = newKey
+        HostedGate.retireKey(&previous, next)
+        #expect(previous?.jevKey == "")
+        previous = next
+        #expect(previous?.jevKey == newKey)
+
+        let stuffed = #"{"lastDecisionMs":300,"problem":"jev-key-invalid","TYPESAFE_API_KEY":"ff-test-key-not-real"}"#
+        let data = try #require(stuffed.data(using: .utf8))
+        let decision = HostedDecision.read(data)
+        #expect(decision.ms == 300)
+        #expect(decision.problem == "jev-key-invalid")
+        let status = HostedStatus(
+            phase: "ready", activity: "idle",
+            problem: HostedProblem(code: "jev-key-invalid", message: HostedStrings.problem("jev-key-invalid", language: "es")),
+            requiredRecipients: ["Anthropic", "TypeSafe"],
+            permissions: ["screen": "granted", "accessibility": "granted", "microphone": "granted", "speech": "granted"],
+            shortcutTaken: false, lastResponseMs: nil, lastModelMs: nil, apps: [], engineVersion: "0.3.0",
+            lastDecisionMs: decision.ms)
+        let line = try #require(status.line())
+        #expect(line.contains("ff-test-key-not-real") == false)
+        #expect(line.contains("jev-key-invalid"))
+        #expect(line.contains("300"))
+        #expect(HostedLine.interpret(#"{"type":"settings","settings":{"jevKey":1}}"#) == .ignore(HostedLine.malformed))
+        #expect(HostedLine.malformed.contains(oldKey) == false)
+    }
+
+    @Test func missingJevFieldsKeepTheOldDecider() throws {
+        guard case .message(.settings(let settings)) = HostedLine.interpret(settingsLine) else {
+            Issue.record("settings did not parse")
+            return
+        }
+        #expect(settings.useJev)
+        #expect(settings.jevKey == "")
+        #expect(HostedGate.engineKeys(settings).isEmpty)
+    }
+
     private var sample: HostedSettings {
         HostedSettings(provider: "claude-cli", model: "haiku",
                        talkShortcut: HostedShortcut(keyCode: 49, control: true, option: false, shift: false, command: false),
