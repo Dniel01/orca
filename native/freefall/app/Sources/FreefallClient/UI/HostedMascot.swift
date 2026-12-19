@@ -358,6 +358,7 @@ enum CornerMascot {
     static let thought = Color(nsColor: NSColor(hex: 0x2B2F38))
     static let bringSize = CGSize(width: 72, height: 28)
     static let remoteSize = CGSize(width: 280, height: 112)
+    static let noteSize = CGSize(width: 260, height: 120)
     /// The face symbols sit in the 100-box, then scale 1.55 around the centre.
     static let faceScale: CGFloat = 1.55
     /// Pupil travel: 5 over 100 of the mascot, in the face's own units.
@@ -398,11 +399,15 @@ enum CornerMascot {
         CGPoint(x: c.x, y: c.y + side / 2 + 8 + remoteSize.height / 2)
     }
 
+    static func noteCenter(from c: CGPoint) -> CGPoint {
+        CGPoint(x: c.x, y: c.y + side / 2 + 8 + noteSize.height / 2)
+    }
+
     static func markCenter(from c: CGPoint) -> CGPoint {
         CGPoint(x: c.x, y: c.y - side / 2 - 14)
     }
 
-    static func hotRects(around c: CGPoint, typing: Bool, confirm: Bool, bring: Bool = false, bringOnRight: Bool = true, remote: Bool = false) -> [CGRect] {
+    static func hotRects(around c: CGPoint, typing: Bool, confirm: Bool, bring: Bool = false, bringOnRight: Bool = true, remote: Bool = false, note: Bool = false) -> [CGRect] {
         let pin = pinCenter(from: c)
         var rects = [
             CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side).insetBy(dx: -3, dy: -3),
@@ -422,6 +427,11 @@ enum CornerMascot {
             let r = remoteCenter(from: c)
             rects.append(CGRect(x: r.x - remoteSize.width / 2, y: r.y - remoteSize.height / 2,
                                 width: remoteSize.width, height: remoteSize.height).insetBy(dx: -3, dy: -3))
+        }
+        if note {
+            let n = noteCenter(from: c)
+            rects.append(CGRect(x: n.x - noteSize.width / 2, y: n.y - noteSize.height / 2,
+                                width: noteSize.width, height: noteSize.height).insetBy(dx: -3, dy: -3))
         }
         return rects
     }
@@ -591,7 +601,8 @@ struct CornerMascotButton: View {
         Button(action: { model.openCompose() }) {
             CornerMascotGlyph(state: model.state, kind: model.activityKind, micLevel: model.micLevel, time: time,
                               since: time - model.lastStateChange, burst: burst, sinceError: sinceError,
-                              look: model.pose.look, looking: model.pointed != nil)
+                              look: model.pose.look, looking: model.pointed != nil,
+                              reduceMotion: model.dragging ? true : nil)
         }
         .buttonStyle(.plain)
         .help("Escríbelo tú")
@@ -601,11 +612,39 @@ struct CornerMascotButton: View {
 
     private var drag: some Gesture {
         DragGesture(minimumDistance: 8)
-            .onChanged { value in
-                if !model.dragging { model.dragBegan() }
-                model.dragMoved(by: value.translation)
+            .onChanged { _ in
+                let pointer = Displays.pointer
+                if !model.dragging { model.dragBegan(at: pointer) }
+                model.dragMoved(to: pointer)
             }
             .onEnded { _ in model.dragEnded() }
+    }
+}
+
+struct CornerNoteBubble: View {
+    var text: String
+    var actionTitle: String
+    var action: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(text)
+                .font(Theme.Typography.body)
+                .foregroundStyle(Color.white)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: action) {
+                Text(actionTitle)
+                    .font(Theme.Typography.label)
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous).fill(CornerMascot.iris))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .frame(width: CornerMascot.noteSize.width, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(CornerMascot.fill))
     }
 }
 

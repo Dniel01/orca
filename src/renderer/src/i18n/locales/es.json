@@ -36429,6 +36429,7 @@
     "shortcutClear": "Quitar el atajo",
     "shortcutDuplicate": "Ese atajo ya lo usa Ghost.",
     "shortcutTaken": "Esa tecla ya la usa otra cosa.",
+    "shortcutMacOS": "macOS ya usa este atajo",
     "language": "Idioma",
     "languageAuto": "Automático",
     "languageSearch": "Buscar idiomas",

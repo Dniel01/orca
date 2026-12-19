@@ -74,6 +74,26 @@ function readPermissions(value: unknown): FreefallPermissions | null {
   return permissions
 }
 
+/** The mascot asked Corner to open Ajustes › Ghost › Atajos. Anything else is ignored. */
+export function parseFreefallOpenSettings(line: string): boolean {
+  const trimmed = line.trim()
+  if (!trimmed) {
+    return false
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(trimmed)
+  } catch {
+    return false
+  }
+  return (
+    isRecord(parsed) &&
+    parsed.type === 'openSettings' &&
+    parsed.pane === 'freefall' &&
+    parsed.section === 'freefall-shortcuts'
+  )
+}
+
 /** One stdout line. Malformed lines are dropped; the helper's reply text never leaves this parser. */
 export function parseFreefallLine(line: string): FreefallStatus | null {
   const trimmed = line.trim()

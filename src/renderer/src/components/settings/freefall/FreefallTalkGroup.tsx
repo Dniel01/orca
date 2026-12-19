@@ -5,9 +5,8 @@ import type { Translate } from '@/i18n/use-translate'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '../../../lib/class-names'
 import {
-  defaultFreefallShortcut,
   freefallShortcutConflicts,
-  sameFreefallShortcut,
+  macosUsesFreefallShortcut,
   type FreefallShortcutField
 } from '../../../../../shared/freefall/defaults'
 import {
@@ -115,7 +114,10 @@ export function FreefallTalkGroup({
   const emptyLabel = t('freefall.shortcutEmpty', 'No shortcut')
   const clearLabel = t('freefall.shortcutClear', 'Remove shortcut')
 
-  const noteFor = (field: FreefallShortcutField, hasShortcut: boolean): React.ReactNode => {
+  const noteFor = (
+    field: FreefallShortcutField,
+    shortcut: FreefallTalkShortcut | null
+  ): React.ReactNode => {
     if (duplicates[field]) {
       return (
         <p className="text-xs text-muted-foreground">
@@ -123,7 +125,14 @@ export function FreefallTalkGroup({
         </p>
       )
     }
-    if (hasShortcut && snapshot.shortcutTaken) {
+    if (macosUsesFreefallShortcut(shortcut)) {
+      return (
+        <p className="text-xs text-muted-foreground">
+          {t('freefall.shortcutMacOS', 'macOS ya usa este atajo')}
+        </p>
+      )
+    }
+    if (shortcut && snapshot.shortcutTaken) {
       return (
         <p className="text-xs text-muted-foreground">
           {t('freefall.shortcutTaken', 'Another app already uses that key.')}
@@ -163,10 +172,6 @@ export function FreefallTalkGroup({
       delete next[field]
       return next
     })
-    if (field === 'talkShortcut') {
-      onPatch({ talkShortcut: defaultFreefallShortcut() })
-      return
-    }
     onPatch({ [field]: null })
   }
 
@@ -175,12 +180,15 @@ export function FreefallTalkGroup({
     label: string,
     description: string | undefined,
     shortcut: FreefallTalkShortcut | null,
-    canClear: boolean
+    canClear: boolean,
+    marked = false
   ): React.JSX.Element => (
     <SettingsRow
       label={label}
       description={description}
-      note={noteFor(field, shortcut !== null)}
+      className={marked ? 'border-l-2 border-solid border-foreground pl-2' : undefined}
+      shortcutNeeded={marked}
+      note={noteFor(field, shortcut)}
       control={
         <div className="flex items-center gap-1">
           <ShortcutRecorderButton
@@ -216,7 +224,8 @@ export function FreefallTalkGroup({
         t('freefall.talk', 'Talk'),
         t('freefall.shortcutHold', 'Hold'),
         prefs.talkShortcut,
-        !sameFreefallShortcut(prefs.talkShortcut, defaultFreefallShortcut())
+        prefs.talkShortcut !== null,
+        prefs.talkShortcut === null
       )}
       {row(
         'pinShortcut',

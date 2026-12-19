@@ -8,7 +8,11 @@ export function applyFreefallSettingsPatch(
   current: FreefallPreferences,
   patch: FreefallSettingsPatch
 ): FreefallPreferences {
-  const record = shortcutPatchWithoutDuplicates(current, patch) as Record<string, unknown>
+  const next = shortcutPatchWithoutDuplicates(current, patch)
+  const record = { ...next } as Record<string, unknown>
+  if ('talkShortcut' in next) {
+    record.talkShortcutChosen = true
+  }
   const { acceptedRecipients: _ignored, enabled: _enabled, jevKey: _jevKey, ...rest } = record
   const merged = resolveFreefallPreferences(
     { ...current, ...rest, enabled: current.enabled },

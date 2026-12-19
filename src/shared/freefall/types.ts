@@ -34,7 +34,13 @@ export type FreefallTalkShortcut = {
 export type FreefallSettings = {
   provider: FreefallProvider
   model: string
-  talkShortcut: FreefallTalkShortcut
+  /** Null until the person picks one. Control+Space is not filled in. */
+  talkShortcut: FreefallTalkShortcut | null
+  /**
+   * True after the person picks or clears talk.
+   * A saved Control+Space without this flag is the old default and is removed.
+   */
+  talkShortcutChosen: boolean
   /** Null until the user picks one. The pin button still works. */
   pinShortcut: FreefallTalkShortcut | null
   /** Null until the user picks one. Holding the talk shortcut points instead. */

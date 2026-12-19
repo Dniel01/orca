@@ -1,7 +1,7 @@
 import { StringDecoder } from 'node:string_decoder'
 import { freefallChildEnv } from './child-env'
 import { freefallSettingsPayload, resolveFreefallPreferences } from '../../shared/freefall/defaults'
-import { parseFreefallLine } from '../../shared/freefall/parse-line'
+import { parseFreefallLine, parseFreefallOpenSettings } from '../../shared/freefall/parse-line'
 import type {
   FreefallPermissionId,
   FreefallPreferences,
@@ -199,6 +199,10 @@ function attach(
     }
     appendFreefallStdout(stdout, decodeFreefallChunk(stdoutDecoder, chunk), (line) => {
       if (takeFreefallRemoteLine(run, line)) {
+        return
+      }
+      if (parseFreefallOpenSettings(line)) {
+        deps.onOpenShortcuts?.()
         return
       }
       const status = parseFreefallLine(line)

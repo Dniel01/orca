@@ -14,8 +14,9 @@ import Testing
         }
         #expect(settings.provider == "claude-cli")
         #expect(settings.model == "haiku")
-        #expect(settings.talkShortcut.keyCode == 49)
-        #expect(settings.talkShortcut.control && !settings.talkShortcut.command)
+        #expect(settings.talkShortcut?.keyCode == 49)
+        #expect(settings.talkShortcut?.control == true && settings.talkShortcut?.command == false)
+        #expect(!settings.talkShortcutChosen)
         #expect(settings.pinShortcut == nil)
         #expect(settings.pointShortcut == nil)
         #expect(settings.uiLanguage == "es")
@@ -43,6 +44,25 @@ import Testing
         #expect(HostedLine.interpret("not json") == .ignore(HostedLine.malformed))
     }
 
+    @Test func aMissingTalkShortcutIsNone() throws {
+        let line = """
+        {"type":"settings","settings":{"acceptedRecipients":["Anthropic"],"captureApp":"","captureMode":"screen","driveConsent":false,"language":"es","mode":"background","model":"haiku","provider":"claude-cli","speakReplies":false,"talkShortcut":null,"uiLanguage":"es"}}
+        """
+        guard case .message(.settings(let settings)) = HostedLine.interpret(line) else {
+            Issue.record("null talk did not parse")
+            return
+        }
+        #expect(settings.talkShortcut == nil)
+        #expect(!settings.talkShortcutChosen)
+        let chosen = line.replacingOccurrences(of: "\"talkShortcut\":null", with: "\"talkShortcut\":{\"command\":false,\"control\":true,\"keyCode\":49,\"option\":false,\"shift\":false},\"talkShortcutChosen\":true")
+        guard case .message(.settings(let kept)) = HostedLine.interpret(chosen) else {
+            Issue.record("chosen talk did not parse")
+            return
+        }
+        #expect(kept.talkShortcut?.keyCode == 49)
+        #expect(kept.talkShortcutChosen)
+    }
+
     @Test func needsConsentDoesNotCapture() {
         var blocked = sample
         blocked.acceptedRecipients = []
@@ -54,11 +74,13 @@ import Testing
         #expect(!HostedGate.allowsCapture(covered, extra: ["Cursor"]))
     }
 
-    @Test func talkKeyDoesNotRestartTheEngine() {
+    @Test func talkKeyDoesNotRestartTheEngine() throws {
         let base = sample
         var key = base
-        key.talkShortcut.keyCode = 123
-        key.talkShortcut.shift = true
+        var talk = try #require(key.talkShortcut)
+        talk.keyCode = 123
+        talk.shift = true
+        key.talkShortcut = talk
         #expect(HostedGate.engineEffect(from: base, to: key) == .keep)
         var voice = base
         voice.language = "en"

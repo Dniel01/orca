@@ -35,6 +35,7 @@ public enum HostedStrings {
     }
 
     public static func problem(_ code: String, language: String) -> String {
+        if let line = HearingLines.sentence(code, language: language) { return line }
         let key = "problem." + code
         if language == "en" { return englishProblem[code] ?? "Something went wrong." }
         return spanish[key] ?? "Algo no salió bien."
@@ -73,6 +74,9 @@ public enum HostedStrings {
         "Copy": "Copiar",
         "Copied": "Copiado",
         "Close": "Cerrar",
+        "Choose a shortcut to talk to me": "Elige un atajo para hablarme",
+        "Shortcuts": "Atajos",
+        "Write it yourself": "Escríbelo tú",
         "Microphone unavailable": "No puedo usar el micrófono",
         "No microphone audio": "No llega sonido",
         "Microphone stopped: no sound": "Paré: no llega sonido",

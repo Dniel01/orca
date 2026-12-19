@@ -43,7 +43,9 @@ public struct HostedShortcut: Equatable, Sendable {
 public struct HostedSettings: Equatable, Sendable {
     public var provider: String
     public var model: String
-    public var talkShortcut: HostedShortcut
+    public var talkShortcut: HostedShortcut?
+    /// True after the person picks or clears talk. A saved ⌃Space without this is the old default.
+    public var talkShortcutChosen: Bool
     /// Nil until the user picks one. The pin button still works.
     public var pinShortcut: HostedShortcut?
     /// Nil until the user picks one. Holding talk then points at the element under the pointer.
@@ -63,14 +65,15 @@ public struct HostedSettings: Equatable, Sendable {
     /// `haiku` or `sonnet`. When omitted, Haiku.
     public var correctionModel: String
 
-    public init(provider: String, model: String, talkShortcut: HostedShortcut, language: String, speakReplies: Bool,
+    public init(provider: String, model: String, talkShortcut: HostedShortcut? = nil, language: String, speakReplies: Bool,
                 mode: String, driveConsent: Bool, captureMode: String, captureApp: String, acceptedRecipients: [String],
                 uiLanguage: String, useJev: Bool = true, jevKey: String = "",
                 pinShortcut: HostedShortcut? = nil, pointShortcut: HostedShortcut? = nil,
-                reviewDictation: Bool = true, correctionModel: String = "haiku") {
+                reviewDictation: Bool = true, correctionModel: String = "haiku", talkShortcutChosen: Bool = false) {
         self.provider = provider
         self.model = model
         self.talkShortcut = talkShortcut
+        self.talkShortcutChosen = talkShortcutChosen
         self.pinShortcut = pinShortcut
         self.pointShortcut = pointShortcut
         self.language = language
@@ -90,7 +93,7 @@ public struct HostedSettings: Equatable, Sendable {
 
 /// Which shortcuts to register. Pin and point stay off until chosen. A repeat of another Freefall shortcut is dropped.
 public struct HostedShortcutPlan: Equatable, Sendable {
-    public var talk: Shortcut
+    public var talk: Shortcut?
     public var pin: Shortcut?
     public var point: Shortcut?
     /// True when no point shortcut is chosen: holding talk points at the element under the pointer.
@@ -109,16 +112,19 @@ public enum HostedShortcuts {
     }
 
     public static func plan(_ settings: HostedSettings) -> HostedShortcutPlan {
-        let talk = shortcut(settings.talkShortcut)
+        let talk = settings.talkShortcut.map(shortcut)
         let pin: Shortcut? = {
             guard let raw = settings.pinShortcut else { return nil }
             let chosen = shortcut(raw)
-            return chosen == talk ? nil : chosen
+            if let talk, chosen == talk { return nil }
+            return chosen
         }()
         let point: Shortcut? = {
             guard let raw = settings.pointShortcut else { return nil }
             let chosen = shortcut(raw)
-            return chosen == talk || chosen == pin ? nil : chosen
+            if let talk, chosen == talk { return nil }
+            if let pin, chosen == pin { return nil }
+            return chosen
         }()
         return HostedShortcutPlan(talk: talk, pin: pin, point: point, pointWhileTalking: point == nil)
     }
@@ -274,8 +280,7 @@ extension HostedSettings {
     init?(json: [String: Any]) {
         guard let provider = json["provider"] as? String,
               let model = json["model"] as? String,
-              let talkRaw = json["talkShortcut"] as? [String: Any],
-              let talk = Self.shortcut(from: talkRaw),
+              let talk = Self.optionalShortcut(json, "talkShortcut"),
               let pinShortcut = Self.optionalShortcut(json, "pinShortcut"),
               let pointShortcut = Self.optionalShortcut(json, "pointShortcut"),
               let language = json["language"] as? String,
@@ -293,14 +298,15 @@ extension HostedSettings {
               let useJev = Self.flag(json, "useJev", fallback: true),
               let jevKey = Self.text(json, "jevKey"),
               let reviewDictation = Self.flag(json, "reviewDictation", fallback: true),
-              let correctionModel = Self.correctionModel(json)
+              let correctionModel = Self.correctionModel(json),
+              let talkShortcutChosen = Self.flag(json, "talkShortcutChosen", fallback: false)
         else { return nil }
         self.init(provider: provider, model: model,
                   talkShortcut: talk,
                   language: language, speakReplies: speakReplies, mode: mode, driveConsent: driveConsent,
                   captureMode: captureMode, captureApp: captureApp, acceptedRecipients: accepted, uiLanguage: uiLanguage,
               useJev: useJev, jevKey: jevKey, pinShortcut: pinShortcut, pointShortcut: pointShortcut,
-              reviewDictation: reviewDictation, correctionModel: correctionModel)
+              reviewDictation: reviewDictation, correctionModel: correctionModel, talkShortcutChosen: talkShortcutChosen)
     }
 
     static func shortcut(from raw: [String: Any]) -> HostedShortcut? {

@@ -9,6 +9,7 @@ import type {
 } from '../../../../../shared/freefall/types'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { FreefallSettingsView } from './FreefallSettingsBody'
+import { subscribeFreefallShortcuts, takeFreefallShortcutsScroll } from './open-freefall-shortcuts'
 
 export function FreefallPane({
   searchEntries
@@ -51,6 +52,27 @@ export function FreefallPane({
       window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onVisibility)
     }
+  }, [])
+
+  useEffect(() => {
+    const scroll = (): void => {
+      if (!takeFreefallShortcutsScroll()) {
+        return
+      }
+      const go = (tries: number): void => {
+        const node = document.getElementById('freefall-shortcuts')
+        if (node) {
+          node.scrollIntoView({ block: 'start' })
+          return
+        }
+        if (tries > 0) {
+          requestAnimationFrame(() => go(tries - 1))
+        }
+      }
+      requestAnimationFrame(() => go(8))
+    }
+    scroll()
+    return subscribeFreefallShortcuts(scroll)
   }, [])
 
   const patch = (next: FreefallSettingsPatch): void => {

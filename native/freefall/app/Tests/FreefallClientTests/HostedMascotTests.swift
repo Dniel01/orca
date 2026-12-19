@@ -29,8 +29,9 @@ import Testing
         #expect(abs(m.pose.tip.x - home.x) < 1)
         #expect(abs(m.pose.tip.y - home.y) < 1)
 
-        m.dragBegan()
-        m.dragMoved(by: CGSize(width: 36, height: -12))
+        m.dragBegan(at: home)
+        m.dragMoved(to: CGPoint(x: home.x + 10, y: home.y))
+        m.dragMoved(to: CGPoint(x: home.x + 36, y: home.y - 12))
         m.dragEnded()
         let parked = try #require(m.pinnedPoint)
         #expect(abs(parked.x - (home.x + 36)) < 0.1)
@@ -88,8 +89,10 @@ import Testing
         let m = BuddyModel()
         m.misheard("No te entendí.")
         #expect(m.state == .error)
-        #expect(m.composeOpen)
-        #expect(!m.followPointer)
+        #expect(!m.composeOpen)
+        #expect(m.writeOffer)
+        #expect(m.hearingNote == "No te entendí.")
+        #expect(m.followPointer)
     }
 
     @Test func reduceMotionHoldsTheMascotStill() {
@@ -219,7 +222,8 @@ import Testing
         #expect(m.pointed != nil)
         m.misheard("No te entendí.")
         #expect(m.pointed != nil)
-        #expect(m.composeOpen)
+        #expect(!m.composeOpen)
+        #expect(m.writeOffer)
         #expect(m.orderText("abre esto") == "abre esto\n" + line)
         #expect(m.orderText("otra") == "otra")
         #expect(m.pointed != nil)

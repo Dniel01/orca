@@ -27,6 +27,8 @@ type SettingsRowProps = {
   id?: string
   /** The setting the row edits; its declared scope labels the row while Settings shows another host. */
   setting?: keyof GlobalSettings
+  /** Marks a row that still needs a value, such as Ghost's talk shortcut. */
+  shortcutNeeded?: boolean
 }
 
 export function SettingsRow({
@@ -41,7 +43,8 @@ export function SettingsRow({
   note,
   alignTop,
   id,
-  setting
+  setting,
+  shortcutNeeded
 }: SettingsRowProps): React.JSX.Element {
   const labelElement = (
     <Label id={labelId} htmlFor={htmlFor} className={cn('select-text', htmlFor && 'w-fit')}>
@@ -52,6 +55,7 @@ export function SettingsRow({
     <div
       id={id}
       data-settings-row=""
+      data-shortcut-needed={shortcutNeeded ? '' : undefined}
       className={cn(
         // A narrow host (a bot's right panel) puts the control under the label.
         'flex flex-wrap gap-x-4 gap-y-2',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseFreefallLine } from './parse-line'
+import { parseFreefallLine, parseFreefallOpenSettings } from './parse-line'
 import type { FreefallStatus } from './types'
 
 function status(overrides: Partial<FreefallStatus> = {}): string {
@@ -60,5 +60,19 @@ describe('parseFreefallLine', () => {
     expect(parseFreefallLine(status({ phase: 'nope' as FreefallStatus['phase'] }))).toBeNull()
     expect(parseFreefallLine(status({ problem: { code: 'x', message: 1 } as never }))).toBeNull()
     expect(parseFreefallLine('{"type":"ask","text":"hello"}')).toBeNull()
+    expect(
+      parseFreefallLine('{"type":"openSettings","pane":"freefall","section":"freefall-shortcuts"}')
+    ).toBeNull()
+  })
+
+  it('opens Ghost shortcuts only for that one line', () => {
+    expect(
+      parseFreefallOpenSettings(
+        '{"type":"openSettings","pane":"freefall","section":"freefall-shortcuts"}'
+      )
+    ).toBe(true)
+    expect(parseFreefallOpenSettings('{"type":"ask","text":"hello"}')).toBe(false)
+    expect(parseFreefallOpenSettings(status())).toBe(false)
+    expect(parseFreefallOpenSettings('{"type":"openSettings","pane":"freefall"}')).toBe(false)
   })
 })

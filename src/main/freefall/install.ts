@@ -113,6 +113,9 @@ export function freefallService(): FreefallService {
       onSnapshot: (snapshot) => {
         sendToAllFullWindows('freefall:status', snapshot)
       },
+      onOpenShortcuts: () => {
+        sendToAllFullWindows('freefall:openShortcuts')
+      },
       prepare: () => jevKeys.load(),
       readJevKey: () => jevKeys.peek(),
       jevKeySaved: () => jevKeys.saved(),
