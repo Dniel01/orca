@@ -18,6 +18,7 @@ import { FreefallJevGroup } from './FreefallJevGroup'
 import { FreefallModeGroup } from './FreefallModeGroup'
 import { FreefallModelGroup } from './FreefallModelGroup'
 import { FreefallPermissionsGroup } from './FreefallPermissionsGroup'
+import { FreefallRemoteGroup } from './FreefallRemoteGroup'
 import { FreefallTalkGroup } from './FreefallTalkGroup'
 
 const STATUS_TEXT: Record<Exclude<FreefallStatusKind, 'consent'>, string> = {
@@ -100,6 +101,7 @@ export function FreefallSettingsView({
         onClearJevKey={onClearJevKey}
       />
       <FreefallTalkGroup snapshot={snapshot} onPatch={onPatch} />
+      <FreefallRemoteGroup snapshot={snapshot} onPatch={onPatch} />
       <FreefallModeGroup
         snapshot={snapshot}
         drivePrompt={drivePrompt}

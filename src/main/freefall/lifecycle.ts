@@ -10,6 +10,7 @@ import type {
 } from '../../shared/freefall/types'
 import { appendFreefallStdout, decodeFreefallChunk } from './line-reader'
 import { freefallRetryDelay } from './retry'
+import { failRemoteWaiters, takeFreefallRemoteLine, type RemoteWaiter } from './remote-order'
 import { redactFreefallSecret } from './redact-secret'
 import { freefallSnapshot } from './snapshot'
 import type { FreefallChild, FreefallServiceDeps } from './service-types'
@@ -38,6 +39,7 @@ export type FreefallRun = {
   cancelRetry: (() => void) | null
   cancelKill: (() => void) | null
   starting: Promise<void> | null
+  remoteWaiters: RemoteWaiter[]
 }
 
 export function createFreefallRun(): FreefallRun {
@@ -54,7 +56,8 @@ export function createFreefallRun(): FreefallRun {
     lastStatus: null,
     cancelRetry: null,
     cancelKill: null,
-    starting: null
+    starting: null,
+    remoteWaiters: []
   }
 }
 
@@ -160,6 +163,7 @@ function onChildEnded(deps: FreefallServiceDeps, run: FreefallRun, ended: number
     return
   }
   run.endedGeneration = ended
+  failRemoteWaiters(run, 'Ghost se detuvo.')
   if (run.child && run.generation === ended) {
     run.child = null
   }
@@ -194,6 +198,9 @@ function attach(
       return
     }
     appendFreefallStdout(stdout, decodeFreefallChunk(stdoutDecoder, chunk), (line) => {
+      if (takeFreefallRemoteLine(run, line)) {
+        return
+      }
       const status = parseFreefallLine(line)
       if (status) {
         applyStatus(deps, run, status)

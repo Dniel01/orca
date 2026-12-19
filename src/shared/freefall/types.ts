@@ -62,6 +62,8 @@ export type FreefallSettings = {
 
 export type FreefallPreferences = Omit<FreefallSettings, 'uiLanguage' | 'jevKey'> & {
   enabled: boolean
+  /** Off until Dani turns it on. Claude and Grok cannot give Ghost orders while this is off. */
+  acceptRemoteOrders: boolean
 }
 
 export type FreefallSettingsPatch = Partial<

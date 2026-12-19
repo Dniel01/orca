@@ -41,6 +41,13 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var lastHeard = ""
     /// The person is fixing what was heard: a question, or the type-in field after a miss.
     private var fixingHearing = false
+    /// The order waiting on the bubble. Nil once Dani answers or it starts.
+    private var remoteOrder: HostedAsk?
+    private var remoteText = ""
+    private var remoteStarted: TimeInterval?
+    /// shortcut: the first task update after the order is that order, upgrade when the brain echoes an ask id
+    private var remoteTask: String?
+    private var remoteReport = false
 
     override init() {
         VisibleProduct.name = "Ghost"
@@ -66,6 +73,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         companion.open = nil
         state.companion = companion
         state.hostedBeat = { [weak self] kind, value in self?.beat(kind, value) }
+        state.hostedTask = { [weak self] update in self?.noteRemote(update) }
         state.overlay.model.onCopyReply = { text in
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
@@ -80,6 +88,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.overlay.model.hostedCloseTitle = HostedStrings.ui("Close", language: "es")
         state.overlay.model.onCompose = { [weak self] open in self?.state.overlay.setTyping(open) }
         state.overlay.model.onOrder = { [weak self] text in self?.sendOrder(text) }
+        state.overlay.model.onRemoteAnswer = { [weak self] yes in self?.answerRemote(yes) }
         state.overlay.model.onPickApp = { [weak self] name in self?.pickApp(name) }
         DispatchQueue.global(qos: .utility).async { _ = InstalledApps.names() }
         state.overlay.model.onPlace = { MascotStore.save($0, MascotStore.defaults) }
@@ -123,10 +132,14 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             if !reason.isEmpty { fputs(reason + "\n", stderr) }
         case .message(.settings(let next)): apply(next)
         case .message(.stop): state.stop()
-        case .message(.ask(let text)):
-            state.overlay.model.hostedReply = nil
-            guard allowsCapture() else { publish(); return }
-            state.ask(state.overlay.model.orderText(text))
+        case .message(.ask(let ask)):
+            if ask.origin == "remote" {
+                handleRemote(ask)
+            } else {
+                state.overlay.model.hostedReply = nil
+                guard allowsCapture() else { publish(); return }
+                state.ask(state.overlay.model.orderText(ask.text))
+            }
         case .message(.openPermission(let name)): openPermission(name)
         case .message(.refresh): publish(force: true)
         case .message(.quit): shutdown()
@@ -199,6 +212,103 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         let base = HostedGate.requiredRecipients(
             provider: settings.provider, model: settings.model, jev: HostedGate.jevWanted(settings))
         return state.recipients(includeLive: false).filter { !base.contains($0) }
+    }
+
+    /// A remote order never includes what was on screen, and the caller cannot confirm it.
+    private func handleRemote(_ ask: HostedAsk) {
+        let text = ask.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let caller = ask.caller, caller == "claude" || caller == "grok" else {
+            emitRemote(outcome: "failed", corrected: text, summary: "No pude.", elapsedMs: 0)
+            return
+        }
+        guard !text.isEmpty else {
+            emitRemote(outcome: "failed", corrected: "", summary: "La orden está vacía.", elapsedMs: 0)
+            return
+        }
+        guard allowsCapture() else {
+            emitRemote(outcome: "failed", corrected: text, summary: "Ghost no está listo.", elapsedMs: 0)
+            return
+        }
+        if remoteOrder != nil || remoteStarted != nil {
+            emitRemote(outcome: "failed", corrected: text, summary: "Ghost ya está en una orden.", elapsedMs: 0)
+            return
+        }
+        if ask.hold || RemoteOrder.isDelicate(text) {
+            remoteOrder = HostedAsk(text: text, origin: "remote", caller: caller, hold: true)
+            let who = caller == "grok" ? "Grok" : "Claude"
+            state.overlay.model.showRemoteAsk(prompt: "\(who) pide: \(text) ¿Lo hago?")
+            emitRemote(outcome: "waiting", corrected: text, summary: "esperando a Dani", elapsedMs: 0)
+            publish()
+            return
+        }
+        beginRemote(text: text, caller: caller, report: true)
+    }
+
+    private func answerRemote(_ yes: Bool) {
+        guard let pending = remoteOrder, let caller = pending.caller else { return }
+        remoteOrder = nil
+        guard yes else {
+            state.overlay.model.remoteMark = nil
+            publish()
+            return
+        }
+        beginRemote(text: pending.text, caller: caller, report: false)
+    }
+
+    private func beginRemote(text: String, caller: String, report: Bool) {
+        guard state.checkReadiness(for: .typed) == nil else {
+            state.overlay.model.remoteMark = nil
+            if report {
+                emitRemote(outcome: "failed", corrected: text, summary: "Ghost no está listo.", elapsedMs: 0)
+            }
+            publish()
+            return
+        }
+        remoteText = text
+        remoteReport = report
+        remoteStarted = ProcessInfo.processInfo.systemUptime
+        remoteTask = nil
+        state.overlay.model.remoteAsk = nil
+        state.overlay.model.remoteMark = caller == "grok" ? "de Grok" : "de Claude"
+        state.ask(text)
+        publish()
+    }
+
+    private func noteRemote(_ update: TaskUpdated) {
+        guard remoteStarted != nil else { return }
+        if remoteTask == nil { remoteTask = update.task_id }
+        guard update.task_id == remoteTask else { return }
+        if update.state == "done" {
+            finishRemote(ok: true)
+        } else if update.state == "stopped" || update.state == "failed" {
+            finishRemote(ok: false)
+        }
+    }
+
+    private func finishRemote(ok: Bool) {
+        let text = remoteText
+        let started = remoteStarted
+        let report = remoteReport
+        remoteStarted = nil
+        remoteTask = nil
+        remoteReport = false
+        remoteText = ""
+        state.overlay.model.remoteMark = nil
+        if report, let started {
+            let elapsed = max(0, Int((ProcessInfo.processInfo.systemUptime - started) * 1000))
+            emitRemote(
+                outcome: ok ? "done" : "failed",
+                corrected: text,
+                summary: ok ? "Hecho." : "No pude.",
+                elapsedMs: elapsed)
+        }
+        publish()
+    }
+
+    private func emitRemote(outcome: String, corrected: String, summary: String, elapsedMs: Int) {
+        guard let line = HostedRemote.line(outcome: outcome, corrected: corrected, summary: summary, elapsedMs: elapsedMs) else { return }
+        var bytes = Array((line + "\n").utf8)
+        _ = bytes.withUnsafeMutableBytes { Darwin.write(STDOUT_FILENO, $0.baseAddress, $0.count) }
     }
 
     /// The written line joins the same path as a finished voice turn.

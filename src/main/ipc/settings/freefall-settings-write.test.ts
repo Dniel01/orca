@@ -31,7 +31,8 @@ describe('freefall stays off the generic settings write', () => {
         acceptedRecipients: ['Anthropic'],
         useJev: true,
         reviewDictation: true,
-        correctionModel: 'haiku'
+        correctionModel: 'haiku',
+        acceptRemoteOrders: false
       },
       theme: 'dark'
     })

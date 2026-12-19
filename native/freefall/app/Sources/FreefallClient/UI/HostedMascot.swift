@@ -357,6 +357,7 @@ enum CornerMascot {
     static let screen = pupil
     static let thought = Color(nsColor: NSColor(hex: 0x2B2F38))
     static let bringSize = CGSize(width: 72, height: 28)
+    static let remoteSize = CGSize(width: 280, height: 112)
     /// The face symbols sit in the 100-box, then scale 1.55 around the centre.
     static let faceScale: CGFloat = 1.55
     /// Pupil travel: 5 over 100 of the mascot, in the face's own units.
@@ -393,7 +394,15 @@ enum CornerMascot {
         return CGPoint(x: c.x + dx, y: c.y + dy)
     }
 
-    static func hotRects(around c: CGPoint, typing: Bool, confirm: Bool, bring: Bool = false, bringOnRight: Bool = true) -> [CGRect] {
+    static func remoteCenter(from c: CGPoint) -> CGPoint {
+        CGPoint(x: c.x, y: c.y + side / 2 + 8 + remoteSize.height / 2)
+    }
+
+    static func markCenter(from c: CGPoint) -> CGPoint {
+        CGPoint(x: c.x, y: c.y - side / 2 - 14)
+    }
+
+    static func hotRects(around c: CGPoint, typing: Bool, confirm: Bool, bring: Bool = false, bringOnRight: Bool = true, remote: Bool = false) -> [CGRect] {
         let pin = pinCenter(from: c)
         var rects = [
             CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side).insetBy(dx: -3, dy: -3),
@@ -408,6 +417,11 @@ enum CornerMascot {
             let b = bringCenter(from: c, onRight: bringOnRight)
             rects.append(CGRect(x: b.x - bringSize.width / 2, y: b.y - bringSize.height / 2,
                                 width: bringSize.width, height: bringSize.height).insetBy(dx: -3, dy: -3))
+        }
+        if remote {
+            let r = remoteCenter(from: c)
+            rects.append(CGRect(x: r.x - remoteSize.width / 2, y: r.y - remoteSize.height / 2,
+                                width: remoteSize.width, height: remoteSize.height).insetBy(dx: -3, dy: -3))
         }
         return rects
     }
@@ -627,6 +641,59 @@ struct CornerPinButton: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
+    }
+}
+
+struct CornerRemoteMark: View {
+    var title: String
+
+    var body: some View {
+        Text(title)
+            .font(Theme.Typography.label)
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous).fill(CornerMascot.fill))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous).stroke(Color.white, lineWidth: 1))
+            .allowsHitTesting(false)
+            .accessibilityLabel(title)
+    }
+}
+
+struct CornerRemoteBubble: View {
+    var prompt: String
+    var onYes: () -> Void
+    var onNo: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(prompt)
+                .font(Theme.Typography.body)
+                .foregroundStyle(Color.white)
+                .lineLimit(4)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 16) {
+                Button(action: onYes) {
+                    Text("Sí")
+                        .font(Theme.Typography.label)
+                        .foregroundStyle(CornerMascot.iris)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Sí")
+                Button(action: onNo) {
+                    Text("No")
+                        .font(Theme.Typography.label)
+                        .foregroundStyle(Color.white)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("No")
+            }
+        }
+        .padding(10)
+        .frame(width: CornerMascot.remoteSize.width, height: CornerMascot.remoteSize.height, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous).fill(CornerMascot.fill))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous).stroke(Color.white, lineWidth: 1))
     }
 }
 

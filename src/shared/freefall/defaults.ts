@@ -62,7 +62,8 @@ export function defaultFreefallPreferences(): FreefallPreferences {
     acceptedRecipients: [],
     useJev: true,
     reviewDictation: true,
-    correctionModel: 'haiku'
+    correctionModel: 'haiku',
+    acceptRemoteOrders: false
   }
 }
 
@@ -208,6 +209,7 @@ export function resolveFreefallPreferences(
     useJev: raw.useJev !== false,
     reviewDictation: raw.reviewDictation !== false,
     correctionModel: raw.correctionModel === 'sonnet' ? 'sonnet' : 'haiku',
+    acceptRemoteOrders: raw.acceptRemoteOrders === true,
     acceptedRecipients:
       acceptedRecipients !== undefined
         ? normalizeRecipients(acceptedRecipients)

@@ -1,10 +1,24 @@
 import Foundation
 
 /// One JSON line between Corner and the `--hosted` helper. stdout is only this.
+public struct HostedAsk: Equatable, Sendable {
+    public var text: String
+    public var origin: String
+    public var caller: String?
+    public var hold: Bool
+
+    public init(text: String, origin: String, caller: String?, hold: Bool) {
+        self.text = text
+        self.origin = origin
+        self.caller = caller
+        self.hold = hold
+    }
+}
+
 public enum HostedMessage: Equatable, Sendable {
     case settings(HostedSettings)
     case stop
-    case ask(String)
+    case ask(HostedAsk)
     case openPermission(String)
     case refresh
     case quit
@@ -221,7 +235,15 @@ public enum HostedLine {
         case "stop": return .message(.stop)
         case "ask":
             guard let text = obj["text"] as? String else { return .ignore(malformed) }
-            return .message(.ask(text))
+            let origin = obj["origin"] as? String ?? "user"
+            if origin == "user" {
+                return .message(.ask(HostedAsk(text: text, origin: "user", caller: nil, hold: false)))
+            }
+            guard origin == "remote",
+                  let caller = obj["caller"] as? String,
+                  caller == "claude" || caller == "grok" else { return .ignore(malformed) }
+            let hold = obj["hold"] as? Bool ?? false
+            return .message(.ask(HostedAsk(text: text, origin: "remote", caller: caller, hold: hold)))
         case "openPermission":
             guard let name = obj["permission"] as? String, permissionNames.contains(name) else { return .ignore(malformed) }
             return .message(.openPermission(name))

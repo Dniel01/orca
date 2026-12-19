@@ -244,6 +244,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('../speech/speech.js')).SPEECH_HANDLERS
   },
   {
+    name: 'ghost',
+    keys: ['ghost status', 'ghost ask'],
+    load: async () => (await import('../ghost/ghost.js')).GHOST_HANDLERS
+  },
+  {
     name: 'introspection',
     keys: ['agent-context'],
     load: async () =>

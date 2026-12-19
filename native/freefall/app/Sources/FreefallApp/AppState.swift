@@ -394,6 +394,8 @@ final class AppState: ObservableObject {
     var hostedDirectSpeech = false
     /// Corner's clocks. "answer", "action", "asked", "model" (the brain's inf ms), "status".
     var hostedBeat: ((String, Double?) -> Void)?
+    /// A remote order Corner is waiting on. Nil for everything Dani starts on this Mac.
+    var hostedTask: ((TaskUpdated) -> Void)?
     /// `session.created.brain`, when the engine names itself.
     var reportedBrainVersion: String?
     /// The account names saved in the Keychain (no values); `--self-test` lists none.
@@ -1532,6 +1534,7 @@ final class AppState: ObservableObject {
         }
         HistoryStore.save(tasks, session: brainSession)
         demoProgress(t)
+        hostedTask?(t)
     }
 
     func commandDone(_ c: WireCommand, _ out: ExecOutcome) {

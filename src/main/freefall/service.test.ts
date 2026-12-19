@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createFreefallService, type FreefallChild, type FreefallStreamChunk } from './service'
 import type { FreefallPreferences } from '../../shared/freefall/types'
@@ -336,6 +339,106 @@ describe('freefall service', () => {
     service.updateSettings({ jevKey: key, useJev: false } as never)
     expect(service.snapshot().preferences.useJev).toBe(false)
     expect(JSON.stringify(stored)).not.toContain(key)
+  })
+
+  it('passes a remote order to the helper and holds a delicate one', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-orders-'))
+    const clock = manualClock()
+    let stored: unknown = { acceptedRecipients: ['Anthropic'] }
+    const children: FakeChild[] = []
+    const service = createFreefallService({
+      spawn: () => {
+        const child = new FakeChild()
+        children.push(child)
+        return child
+      },
+      clock,
+      readPreferences: () => stored,
+      writePreferences: (next: FreefallPreferences) => {
+        stored = next
+      },
+      userEnvironment: async () => ({ PATH: '/usr/bin', HOME: '/Users/a' }),
+      availability: () => 'available',
+      resolveLaunch: () => ({ program: '/Freefall', args: ['--hosted'] }),
+      uiLanguage: () => 'es',
+      logStderr: () => {},
+      onSnapshot: () => {},
+      dataDir: dir
+    })
+
+    await service.setEnabled(true)
+    children[0]?.emitStdout(statusLine(['Anthropic']))
+    expect(service.ghostStatus()).toMatchObject({
+      encendido: true,
+      listo: true,
+      modo: 'en segundo plano',
+      permisosQueFaltan: []
+    })
+
+    const refused = await service.ghostAsk('abre Notas', 'claude')
+    expect(refused.quePaso).toBe('Ghost no acepta órdenes de fuera; actívalo en Ajustes')
+    expect(refused.estado).toBe('no acepta')
+    expect(children[0]?.stdinWrites.some((line) => line.includes('"type":"ask"'))).toBe(false)
+
+    service.updateSettings({ acceptRemoteOrders: true })
+    const pending = service.ghostAsk('abre Notas', 'claude')
+    const askLine = children[0]?.stdinWrites.find((line) => line.includes('"type":"ask"'))
+    expect(askLine).toContain('"origin":"remote"')
+    expect(askLine).toContain('"caller":"claude"')
+    expect(askLine).toContain('"hold":false')
+    children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'done',
+        corrected: 'abre Notas',
+        summary: 'Hecho.',
+        elapsedMs: 40
+      })}\n`
+    )
+    await expect(pending).resolves.toMatchObject({
+      quePaso: 'Hecho.',
+      textoCorregido: 'abre Notas',
+      estado: 'terminó',
+      tardoMs: 40
+    })
+
+    const held = service.ghostAsk('borra el archivo', 'grok')
+    const holdLine = children[0]?.stdinWrites.findLast((line) => line.includes('"type":"ask"'))
+    expect(holdLine).toContain('"hold":true')
+    expect(holdLine).not.toContain('apps')
+    children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'waiting',
+        corrected: 'borra el archivo',
+        summary: 'esperando a Dani',
+        elapsedMs: 3
+      })}\n`
+    )
+    await expect(held).resolves.toMatchObject({
+      quePaso: 'esperando a Dani',
+      estado: 'esperando a Dani'
+    })
+
+    const rows = (await readFile(join(dir, 'ordenes.jsonl'), 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+    expect(rows.map((row) => Object.keys(row).toSorted())).toEqual([
+      ['at', 'caller', 'elapsedMs', 'result', 'text'],
+      ['at', 'caller', 'elapsedMs', 'result', 'text'],
+      ['at', 'caller', 'elapsedMs', 'result', 'text']
+    ])
+    expect(rows.map((row) => row.result)).toEqual(['no acepta', 'terminó', 'esperando a Dani'])
+
+    const slow = service.ghostAsk('mira la hora', 'claude')
+    clock.advance(120_000)
+    await expect(slow).resolves.toMatchObject({
+      estado: 'falló',
+      quePaso: 'Tardó demasiado.',
+      tardoMs: 120_000
+    })
+    await rm(dir, { recursive: true, force: true })
   })
 })
 

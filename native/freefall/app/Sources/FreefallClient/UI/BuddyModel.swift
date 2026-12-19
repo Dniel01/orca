@@ -106,6 +106,12 @@ public final class BuddyModel: ObservableObject {
     /// `--hosted` translates labels, confirmations and errors. Model text is left as it is.
     public var localize: ((String) -> String)?
     @Published public var confirm: Confirm?
+    /// The bubble «Claude pide: … ¿Lo hago?». Nil while the order is actually running.
+    @Published public var remoteAsk: String?
+    /// «de Claude» or «de Grok», only while a remote order is running.
+    @Published public var remoteMark: String?
+    /// Sí or No on the remote bubble. The caller cannot answer this.
+    public var onRemoteAnswer: ((Bool) -> Void)?
     @Published public var micLevel: Double = 0
     @Published public var ink: [Ink] = []
     @Published public var visible = true
@@ -476,6 +482,17 @@ public final class BuddyModel: ObservableObject {
         pointed = nil
         pointLine = nil
         if bubble?.text.hasPrefix("esto: «") == true { bubble = nil }
+    }
+
+    public func showRemoteAsk(prompt: String) {
+        remoteAsk = prompt
+        remoteMark = nil
+        visible = true
+    }
+
+    public func answerRemote(_ yes: Bool) {
+        remoteAsk = nil
+        onRemoteAnswer?(yes)
     }
 
     /// The order, with the pointed element on the next line. One order only.

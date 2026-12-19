@@ -13,6 +13,7 @@ import { freefallAvailability } from './availability'
 import { resolveFreefallLaunch } from './helper-path'
 import { createJevKeyStore } from './jev-key-store'
 import { createFreefallStderrLog } from './stderr-log'
+import { setGhostRuntime } from './ghost-runtime'
 import { createFreefallService, type FreefallChild, type FreefallService } from './service'
 
 let service: FreefallService | null = null
@@ -116,8 +117,10 @@ export function freefallService(): FreefallService {
       readJevKey: () => jevKeys.peek(),
       jevKeySaved: () => jevKeys.saved(),
       saveJevKey: (key) => jevKeys.save(key),
-      clearJevKey: () => jevKeys.clear()
+      clearJevKey: () => jevKeys.clear(),
+      dataDir: join(app.getPath('userData'), 'freefall')
     })
+    setGhostRuntime(service)
   }
   return service
 }

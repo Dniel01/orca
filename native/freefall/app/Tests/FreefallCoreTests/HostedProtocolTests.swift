@@ -216,6 +216,37 @@ import Testing
         }
     }
 
+    @Test func aPlainAskStaysFromTheUser() {
+        guard case .message(.ask(let ask)) = HostedLine.interpret(#"{"type":"ask","text":"abre Notas"}"#) else {
+            Issue.record("ask did not parse")
+            return
+        }
+        #expect(ask.origin == "user")
+        #expect(ask.caller == nil)
+        #expect(ask.hold == false)
+        #expect(ask.text == "abre Notas")
+    }
+
+    @Test func aRemoteAskNeedsACaller() {
+        #expect(HostedLine.interpret(#"{"type":"ask","text":"abre","origin":"remote"}"#) == .ignore(HostedLine.malformed))
+        guard case .message(.ask(let ask)) = HostedLine.interpret(
+            #"{"type":"ask","text":"borra esto","origin":"remote","caller":"claude","hold":true}"#) else {
+            Issue.record("remote ask did not parse")
+            return
+        }
+        #expect(ask.caller == "claude")
+        #expect(ask.hold)
+        #expect(ask.origin == "remote")
+    }
+
+    @Test func delicateWordsWait() {
+        #expect(RemoteOrder.isDelicate("borra el archivo"))
+        #expect(RemoteOrder.isDelicate("Envía el correo"))
+        #expect(RemoteOrder.isDelicate("please delete it"))
+        #expect(!RemoteOrder.isDelicate("abre Notas"))
+        #expect(!RemoteOrder.isDelicate("payload"))
+    }
+
     @Test func theReviewSwitchDoesNotRestartTheEngine() {
         let base = sample
         var off = base

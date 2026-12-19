@@ -14,5 +14,14 @@ export const getFreefallPaneSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('freefall.search.screen', 'screen'),
       ...translateSearchKeyword('freefall.search.voice', 'voice')
     ]
+  },
+  {
+    targetSectionId: 'freefall-remote',
+    title: translate('freefall.remote.title', 'Órdenes de fuera'),
+    description: translate('freefall.remote.accept', 'Aceptar órdenes de Claude y Grok Bot'),
+    keywords: [
+      ...translateSearchKeyword('freefall.remote.keyword', 'claude'),
+      ...translateSearchKeyword('freefall.remote.grok', 'grok')
+    ]
   }
 ])

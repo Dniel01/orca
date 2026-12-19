@@ -1,3 +1,5 @@
+import { mkdir, appendFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { resolveFreefallPreferences } from '../../shared/freefall/defaults'
 import { acceptShownRecipients } from '../../shared/freefall/recipients'
 import {
@@ -17,6 +19,14 @@ import {
   sendFreefallSettings,
   spawnFreefall
 } from './lifecycle'
+import { askFreefallRemote } from './remote-order'
+import {
+  ghostEstado,
+  ghostHacer,
+  remoteOrderLogLine,
+  type GhostCaller,
+  type RemoteOrderLog
+} from './ghost-bridge'
 import { applyFreefallSettingsPatch } from './settings-patch'
 import type { FreefallServiceDeps } from './service-types'
 
@@ -32,12 +42,34 @@ function isPermission(value: string): value is FreefallPermissionId {
   return (FREEFALL_PERMISSIONS as readonly string[]).includes(value)
 }
 
+async function rememberRemoteOrder(dir: string | undefined, entry: RemoteOrderLog): Promise<void> {
+  if (!dir) {
+    return
+  }
+  try {
+    await mkdir(dir, { recursive: true })
+    await appendFile(join(dir, 'ordenes.jsonl'), `${remoteOrderLogLine(entry)}\n`, 'utf8')
+  } catch {
+    // A full disk must not hide what Ghost answered.
+  }
+}
+
 export function createFreefallService(deps: FreefallServiceDeps) {
   const run = createFreefallRun()
 
   const preferences = (): FreefallPreferences => resolveFreefallPreferences(deps.readPreferences())
 
   const snapshot = (): FreefallSnapshot => readFreefallSnapshot(deps, run)
+
+  const helper = {
+    status: () => {
+      const status = run.lastStatus
+      return status ? { phase: status.phase, permissions: status.permissions } : null
+    },
+    mode: () => preferences().mode,
+    acceptRemote: () => preferences().acceptRemoteOrders,
+    ask: (message: Parameters<typeof askFreefallRemote>[2]) => askFreefallRemote(deps, run, message)
+  }
 
   const write = (next: FreefallPreferences): void => {
     deps.writePreferences(resolveFreefallPreferences(next, next.acceptedRecipients))
@@ -166,6 +198,16 @@ export function createFreefallService(deps: FreefallServiceDeps) {
         sendFreefall(run, { type: 'refresh' })
       }
       return snapshot()
+    },
+    ghostStatus() {
+      return ghostEstado(helper)
+    },
+    ghostAsk(text: string, caller: GhostCaller) {
+      return ghostHacer(helper, text, {
+        caller,
+        hasKey: true,
+        log: (entry) => rememberRemoteOrder(deps.dataDir, entry)
+      })
     }
   }
 }

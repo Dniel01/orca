@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { registerAgentTools } from './agent-tools.mts'
 import { registerAppViewTools } from './app-view-tools.mts'
+import { registerGhostTools } from './ghost-tools.mts'
 import { registerArtifactTools } from './artifact-tools.mts'
 import { registerAutomationTools } from './automation-tools.mts'
 import { registerBotGroupTools } from './bot-group-tools.mts'
@@ -29,6 +30,7 @@ const INSTRUCTIONS = [
   'Escape hatch: orca_cli for any other `orca` subcommand.',
   'Typical handoff: create_project (or list_projects) → create_workspace or open_workspace → start_work with the idea, OR message_bot to a bot like Builder with message_bot.',
   'Example: create_project {name: my-app} then message_bot {bot: Builder, text: "Start from this spec…"} — Orca runs the agents; Grok plans.',
+  'Ghost: ghost_estado says if it is on; ghost_hacer gives it an order. Deleting, sending, paying, buying or publishing waits for Dani on this Mac.',
   'Call status first when unsure whether Orca is reachable. Responses are trimmed to 18k characters.'
 ].join(' ')
 
@@ -40,6 +42,7 @@ registerAgentTools(server)
 registerBotTools(server)
 registerBotGroupTools(server)
 registerAppViewTools(server)
+registerGhostTools(server)
 registerAutomationTools(server)
 registerArtifactTools(server)
 registerProjectArtifactTools(server)

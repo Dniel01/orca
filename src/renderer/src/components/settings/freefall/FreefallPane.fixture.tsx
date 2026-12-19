@@ -226,6 +226,53 @@ export const dictado = defineFixture({
   render: () => <Shown snapshot={readySnapshot} />
 })
 
+function showRemoteOrders(frame: HTMLElement): void {
+  const card = frame.querySelector('#freefall-remote')
+  const section = card instanceof HTMLElement ? card : card?.closest('[data-settings-group]')
+  if (!(section instanceof HTMLElement)) {
+    throw new Error('Órdenes de fuera group missing')
+  }
+  const limit = window.innerHeight - 24
+  const hidden = section.getBoundingClientRect().bottom - limit
+  if (hidden > 0) {
+    frame.style.transform = `translateY(${-hidden}px)`
+  }
+  const painted = section.innerText
+  if (!painted.includes('Aceptar órdenes de Claude y Grok Bot')) {
+    throw new Error('El interruptor de órdenes no está en español')
+  }
+  const blurred = [...section.querySelectorAll<HTMLElement>('*')].filter((element) => {
+    const style = getComputedStyle(element)
+    const shadow = style.textShadow
+    const filter = style.filter
+    const backdrop = style.backdropFilter
+    return (
+      (shadow !== '' && shadow !== 'none') ||
+      (filter !== '' && filter !== 'none') ||
+      (backdrop !== '' && backdrop !== 'none')
+    )
+  })
+  if (blurred.length > 0) {
+    const sample = blurred[0]
+    const style = getComputedStyle(sample)
+    throw new Error(
+      `text effect on ${sample.tagName}.${sample.className}: textShadow=${style.textShadow} filter=${style.filter} backdrop=${style.backdropFilter}`
+    )
+  }
+}
+
+export const ordenes = defineFixture({
+  width: 560,
+  interact: async (frame) => {
+    await setRendererUiLanguage('es')
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))
+    })
+    showRemoteOrders(frame)
+  },
+  render: () => <Shown snapshot={readySnapshot} />
+})
+
 export const shortcuts = defineFixture({
   width: 560,
   interact: async (frame) => {

@@ -207,6 +207,14 @@ struct OverlayRootView: View {
                     CornerComposeField(model: model)
                         .position(CornerMascot.fieldCenter(from: center, confirm: model.confirm != nil))
                 }
+                if Theme.hostedSolid, let prompt = model.remoteAsk {
+                    CornerRemoteBubble(prompt: prompt, onYes: { model.answerRemote(true) }, onNo: { model.answerRemote(false) })
+                        .position(CornerMascot.remoteCenter(from: center))
+                }
+                if Theme.hostedSolid, let mark = model.remoteMark {
+                    CornerRemoteMark(title: mark)
+                        .position(CornerMascot.markCenter(from: center))
+                }
             }
         }
         .coordinateSpace(name: "overlay")
@@ -404,7 +412,7 @@ public final class OverlayController {
                 centerX: c.x - (screen?.x ?? 0), screenWidth: screen?.widthPt ?? 0, bubble: model.bubble != nil)
             hot.append(contentsOf: CornerMascot.hotRects(
                 around: c, typing: model.composeOpen, confirm: model.confirm != nil,
-                bring: model.bringOffer, bringOnRight: onRight))
+                bring: model.bringOffer, bringOnRight: onRight, remote: model.remoteAsk != nil))
         }
         // The pill takes clicks once the pointer reaches it, so drive mode
         // treats it as a window on top even while the panel lets clicks through.
