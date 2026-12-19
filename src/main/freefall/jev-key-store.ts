@@ -44,14 +44,17 @@ function decode(raw: Buffer): Buffer {
 
 export function createJevKeyStore(options: JevKeyStoreOptions = {}): JevKeyStore {
   const path = options.path ?? join(homedir(), '.orca', FILE_NAME)
-  const cipher = options.cipher ?? getSecretStore()
+  // Why: resolve lazily; the secret store is only set during app startup.
+  const cipher = () => options.cipher ?? getSecretStore()
   let cached = ''
 
   const readSaved = async (): Promise<string> => {
     if (!(await credentialFileExists(path))) {
       return ''
     }
-    return cipher.decryptString(decode(await readFile(path))).trim()
+    return cipher()
+      .decryptString(decode(await readFile(path)))
+      .trim()
   }
 
   return {
@@ -70,10 +73,10 @@ export function createJevKeyStore(options: JevKeyStoreOptions = {}): JevKeyStore
       if (!trimmed || /[\r\n]/.test(key)) {
         throw new Error('key must be a single line')
       }
-      if (!cipher.isEncryptionAvailable()) {
+      if (!cipher().isEncryptionAvailable()) {
         throw new Error('TypeSafe key could not be stored securely on this device')
       }
-      const envelope = encode(cipher.encryptString(trimmed))
+      const envelope = encode(cipher().encryptString(trimmed))
       await inCredentialFileOrder(path, async () => {
         const wrote = await writeCredentialEnvelope(path, envelope)
         if (!wrote) {
