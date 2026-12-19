@@ -737,6 +737,9 @@ public final class Executor {
 
     /// Set by the session. Missing capture identity must never select a default browser.
     public var targetBrowser: () -> URL? = { nil }
+    /// Background just opened this process without activating it. The session
+    /// moves its windows onto the private screen.
+    public var onBackgroundOpen: ((pid_t) -> Void)?
     public var defaultHandler: (URL) -> URL? = { NSWorkspace.shared.urlForApplication(toOpen: $0) }
 
     /// With a target app, `open` may only bring that app forward.
@@ -797,15 +800,29 @@ public final class Executor {
         // "Safari"` came back as no_target_app, or went to the app used before.
         // The app just opened is now the one that receives pointless commands
         // (keys, typing) until a click names another.
-        if mode == .background, held.isEmpty {
+        if mode == .background {
+            // Opened without being brought forward. The session slides the
+            // window onto the private screen; keys still go to this process.
+            var opened: pid_t?
             switch target {
             case .app(let path):
-                if let pid = runningPID(path) { lastPID = pid }
+                opened = runningPID(path)
             case .link(let url, let browser):
-                // A following key must not go to the app used before the link.
-                lastPID = (browser ?? defaultHandler(url)).flatMap { runningPID($0.path) }
-            case .folder: break
+                opened = (browser ?? defaultHandler(url)).flatMap { runningPID($0.path) }
+            case .folder:
+                opened = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.processIdentifier
             }
+            if held.isEmpty {
+                switch target {
+                case .app:
+                    if let opened { lastPID = opened }
+                case .link:
+                    lastPID = opened
+                case .folder:
+                    break
+                }
+            }
+            if let opened { onBackgroundOpen?(opened) }
         }
         var observed = ["open": kind]
         if mode == .drive, case .app(let path) = target, let pid = runningPID(path),

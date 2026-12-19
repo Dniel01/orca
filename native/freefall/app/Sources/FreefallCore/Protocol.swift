@@ -504,9 +504,12 @@ public enum AgentLabel: String, Codable, CaseIterable, Sendable {
 public struct LabelUpdated: Codable, Equatable, Sendable {
     public var label: String
     public var detail: String?
-    public init(label: String, detail: String? = nil) {
+    /// design, code, debug, think, plan, write or search. Only with Working.
+    public var activityKind: String?
+    public init(label: String, detail: String? = nil, activityKind: String? = nil) {
         self.label = label
         self.detail = detail
+        self.activityKind = activityKind
     }
     public var known: AgentLabel { AgentLabel(rawValue: label) ?? .working }
 }

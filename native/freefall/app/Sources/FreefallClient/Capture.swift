@@ -57,7 +57,21 @@ public struct CaptureOptions: Sendable {
     /// targets for the model to point at. The window mask still applies.
     public var cropToTarget = true
     public var displayID: CGDirectDisplayID = CGMainDisplayID()
+    /// Background's private screen. Capture that display or nothing: never
+    /// the one under the pointer, and never some other display as a stand-in.
+    public var lockDisplay = false
     public init() {}
+}
+
+/// Which display a frame may come from.
+enum CaptureDisplay {
+    static func choose(requested: CGDirectDisplayID, locked: Bool, windowDisplay: CGDirectDisplayID?,
+                       available: [CGDirectDisplayID]) -> CGDirectDisplayID? {
+        if locked { return available.contains(requested) ? requested : nil }
+        if let windowDisplay, available.contains(windowDisplay) { return windowDisplay }
+        if available.contains(requested) { return requested }
+        return available.first
+    }
 }
 
 /// Continuous ScreenCaptureKit capture of one display, change-gated by
@@ -135,15 +149,20 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
             throw NSError(domain: "Freefall", code: 2, userInfo: [NSLocalizedDescriptionKey: why])
         }
         // With a target app, capture the display that holds its first
-        // on-screen window (it may live on a secondary display).
-        var displayID = options.displayID
-        if let app = targetApp, let w = content.windows.first(where: {
+        // on-screen window (it may live on a secondary display). A locked
+        // display (the private screen) never follows a window elsewhere.
+        var windowDisplay: CGDirectDisplayID?
+        if !options.lockDisplay, let app = targetApp, let w = content.windows.first(where: {
             $0.owningApplication?.processID == app.processID && $0.isOnScreen && $0.windowLayer == 0
         }), let d = content.displays.first(where: { $0.frame.contains(CGPoint(x: w.frame.midX, y: w.frame.midY)) }) {
-            displayID = d.displayID
+            windowDisplay = d.displayID
         }
-        guard let scDisplay = content.displays.first(where: { $0.displayID == displayID }) ?? content.displays.first else {
-            throw NSError(domain: "Freefall", code: 1, userInfo: [NSLocalizedDescriptionKey: "no display to capture"])
+        let available = content.displays.map(\.displayID)
+        guard let displayID = CaptureDisplay.choose(requested: options.displayID, locked: options.lockDisplay,
+                                                    windowDisplay: windowDisplay, available: available),
+              let scDisplay = content.displays.first(where: { $0.displayID == displayID }) else {
+            let missing = options.lockDisplay ? "virtual display is not in the capture list" : "no display to capture"
+            throw NSError(domain: "Freefall", code: options.lockDisplay ? 4 : 1, userInfo: [NSLocalizedDescriptionKey: missing])
         }
         fullDisplay = Displays.geometry(for: scDisplay.displayID)
         display = fullDisplay

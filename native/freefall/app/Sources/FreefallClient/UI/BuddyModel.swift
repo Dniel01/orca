@@ -156,9 +156,32 @@ public final class BuddyModel: ObservableObject {
 
     // MARK: - Commands from the session
 
-    public func setLabel(_ label: String, detail: String? = nil) {
+    /// What the work is. `think` until a Working label names another.
+    @Published public var activityKind: ActivityKind = .think
+    /// The private screen has a window to bring back.
+    @Published public var bringOffer = false
+    public var onBring: (() -> Void)?
+
+    public func setLabel(_ label: String, detail: String? = nil, activityKind rawKind: String? = nil) {
         let s = BuddyState(label: label)
+        if s == .working {
+            activityKind = ActivityKind(rawValue: rawKind ?? "") ?? .think
+        } else if s != .working {
+            activityKind = .think
+        }
+        if s == .working || s == .listening { bringOffer = false }
         set(state: s, text: s == .working ? String((detail ?? label).prefix(28)) : (s == .idle ? "" : label))
+    }
+
+    public func offerBring() {
+        bringOffer = true
+        visible = true
+        hideAt = nil
+    }
+
+    public func bring() {
+        onBring?()
+        bringOffer = false
     }
 
     public func set(state s: BuddyState, text: String? = nil) {
@@ -490,7 +513,7 @@ public final class BuddyModel: ObservableObject {
             if !visible { visible = true }
             return
         }
-        let busy = composeOpen || pointed != nil
+        let busy = composeOpen || pointed != nil || bringOffer
             || state == .listening || state == .thinking || state == .working || state == .waiting
         if busy {
             hideAt = nil

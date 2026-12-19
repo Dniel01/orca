@@ -106,6 +106,14 @@ public struct AXNode: CustomStringConvertible {
         AXUIElementSetAttributeValue(element, name as CFString, value) == .success
     }
 
+    /// Move a window. `point` is Quartz global, the same space as `frame`.
+    @discardableResult
+    public func setPosition(_ point: CGPoint) -> Bool {
+        var p = point
+        guard let value = AXValueCreate(.cgPoint, &p) else { return false }
+        return set(kAXPositionAttribute, value)
+    }
+
     /// Hit test. On an application element the app itself answers, so this
     /// works even when other windows cover the point.
     public func element(at point: CGPoint) -> AXNode? {

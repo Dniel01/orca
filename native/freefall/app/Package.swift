@@ -49,10 +49,18 @@ let package = Package(
     targets: [
         // Pure Foundation: protocol, parser, mapping, event planning, kill switch.
         .target(name: "FreefallCore", swiftSettings: v5),
+        // Private CGVirtualDisplay, looked up by name. No link to a private symbol.
+        .target(
+            name: "CornerVirtualDisplay",
+            path: "Sources/CornerVirtualDisplay",
+            publicHeadersPath: "include",
+            cSettings: [.headerSearchPath("include")],
+            linkerSettings: [.linkedFramework("CoreGraphics"), .linkedFramework("Foundation")]
+        ),
         // macOS frameworks: capture, audio, executor, input tap, overlay, session.
         .target(
             name: "FreefallClient",
-            dependencies: ["FreefallCore"],
+            dependencies: ["FreefallCore", "CornerVirtualDisplay"],
             swiftSettings: v5,
             linkerSettings: [
                 .linkedFramework("ScreenCaptureKit"),

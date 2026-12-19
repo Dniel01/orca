@@ -124,13 +124,18 @@ import Testing
         #expect(aimed.sway == 0)
 
         let work = MascotMotion.frame(state: .working, time: 0, mic: 0, burst: nil, sinceError: nil, reduce: false)
-        #expect(work.symbol == .dots)
-        #expect(work.dots[0] > 0.9)
-        #expect(work.dots[1] < 0.5)
-        #expect(work.animating)
-        let next = MascotMotion.frame(state: .working, time: 0.5, mic: 0, burst: nil, sinceError: nil, reduce: false)
-        #expect(next.dots[1] > 0.9)
-        #expect(next.dots[0] < 0.5)
+        #expect(work.symbol == .eye)
+        let readEarly = ReadingGaze.shift(at: 0.15, reduce: false)
+        let readLater = ReadingGaze.shift(at: 1.05, reduce: false)
+        #expect(readLater.width > readEarly.width)
+
+        let think = MascotMotion.frame(state: .thinking, time: 0.4, mic: 0, burst: nil, sinceError: nil, reduce: false)
+        #expect(think.symbol == .eye)
+        let upLeft = ThinkGaze.shift(at: 0, reduce: false)
+        let upRight = ThinkGaze.shift(at: 1.5, reduce: false)
+        #expect(upLeft.height < 0)
+        #expect(upRight.height < 0)
+        #expect(upLeft.width != upRight.width)
 
         let done = MascotMotion.frame(state: .done, time: 3, mic: 0, burst: 0.1, sinceError: nil, reduce: false)
         #expect(done.symbol == .check)
@@ -249,5 +254,83 @@ import Testing
         #expect(!source.contains(".shadow"))
         #expect(!source.contains("blur"))
         #expect(!source.contains("Material"))
+        let icons = file.deletingLastPathComponent().appendingPathComponent("ActivityIcons.swift")
+        let iconSource = try String(contentsOf: icons, encoding: .utf8)
+        #expect(iconSource.contains("reduce: Theme.Motion.reduce"))
+        #expect(!iconSource.contains(".shadow"))
+        #expect(!iconSource.contains("blur"))
+        #expect(!iconSource.contains("Material"))
+    }
+
+    @Test func theEyeReadsDownAndThinksUp() {
+        let down = CornerMascot.side * 5 / 100
+        for i in 0..<48 {
+            let read = ReadingGaze.shift(at: Double(i) * 0.1, reduce: false)
+            #expect(read.height >= down - 0.01)
+        }
+        let still = ReadingGaze.shift(at: 1.2, reduce: true)
+        #expect(still.width == 0)
+        #expect(abs(still.height - down) < 0.01)
+
+        for i in 0..<30 {
+            let up = ThinkGaze.shift(at: Double(i) * 0.1, reduce: false)
+            let unit = up.width / CornerMascot.side * 100
+            #expect(unit >= 3 - 0.01)
+            #expect(unit <= 5.5 + 0.01)
+            #expect(abs(up.height + CornerMascot.side * 0.05) < 0.01)
+        }
+        let frozen = ThinkGaze.shift(at: 1, reduce: true)
+        #expect(abs(frozen.width / CornerMascot.side * 100 - 4.25) < 0.01)
+        #expect(frozen.height < 0)
+    }
+
+    @Test func theLaptopRisesAndTheBubblePops() {
+        #expect(LaptopEntrance.shown(since: 0, reduce: false) == 0)
+        #expect(LaptopEntrance.shown(since: 0.45, reduce: false) == 1)
+        #expect(LaptopEntrance.shown(since: 0, reduce: true) == 1)
+        #expect(ThoughtEntrance.scale(since: 0, reduce: false) == 0.72)
+        #expect(abs(ThoughtEntrance.scale(since: 0.16, reduce: false) - 1.08) < 0.001)
+        #expect(ThoughtEntrance.scale(since: 0.32, reduce: false) == 1)
+        #expect(ThoughtEntrance.scale(since: 0, reduce: true) == 1)
+    }
+
+    @Test func theIconsRestWhenMotionIsReduced() {
+        let design = ActivityMotion.design(at: 1.1, reduce: true)
+        #expect(design.mix == 1)
+        let glow = ActivityMotion.codeGlow(at: 0.2, reduce: true)
+        #expect(glow.0 == 1 && glow.1 == 1)
+        let blinking = ActivityMotion.codeGlow(at: 0.2, reduce: false)
+        #expect(blinking.0 > blinking.1)
+        let later = ActivityMotion.codeGlow(at: 0.9, reduce: false)
+        #expect(later.1 > later.0)
+        #expect(ActivityMotion.bugSwing(at: 0.2, reduce: true) == 0)
+        #expect(ActivityMotion.bugSwing(at: 0.175, reduce: false) != 0)
+        #expect(ActivityMotion.planTrim(at: 0, reduce: false) == 0)
+        #expect(ActivityMotion.planTrim(at: 2.4, reduce: false) == 1)
+        #expect(ActivityMotion.planTrim(at: 0.2, reduce: true) == 1)
+        let written = ActivityMotion.write(at: 0.4, reduce: true)
+        #expect(written.lines == [1, 1, 1])
+        let writing = ActivityMotion.write(at: 0.4, reduce: false)
+        #expect(writing.lines[0] > 0.4 && writing.lines[0] < 0.6)
+        #expect(writing.lines[1] == 0)
+        #expect(ActivityMotion.searchNudge(at: 0.3, reduce: true) == .zero)
+        #expect(ActivityMotion.thinkDots(at: 0.1, reduce: true) == [1, 1, 1])
+    }
+
+    @Test func bringStaysUntilSheIsAsked() {
+        let m = BuddyModel()
+        m.hidesWhenIdle = true
+        m.offerBring()
+        m.advance(pointer: .zero, now: 20)
+        #expect(m.visible)
+        #expect(m.bringOffer)
+        m.setLabel("Working", activityKind: "code")
+        #expect(m.activityKind == .code)
+        #expect(!m.bringOffer)
+        m.setLabel("Working", activityKind: "nope")
+        #expect(m.activityKind == .think)
+        m.offerBring()
+        m.bring()
+        #expect(!m.bringOffer)
     }
 }

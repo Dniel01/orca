@@ -146,6 +146,77 @@ public enum MascotSymbol: Equatable, Sendable {
     case eye, ear, dots, check, question
 }
 
+/// What the work is. The engine sends it with the Working label. Unclear work is think.
+public enum ActivityKind: String, Equatable, Sendable {
+    case design, code, debug, think, plan, write, search
+}
+
+/// The whole eye, in points. y is down, same as the pupil.
+enum ReadingGaze {
+    static let cycle = 4.8
+    /// Down 5/100, then three lines. Each line pauses as it crosses, snaps back, and drops a little.
+    static func shift(at time: Double, reduce: Bool) -> CGSize {
+        let side = CornerMascot.side
+        func pt(_ unit: CGFloat) -> CGFloat { side * unit / 100 }
+        if reduce { return CGSize(width: 0, height: pt(5)) }
+        var t = time.truncatingRemainder(dividingBy: cycle)
+        if t < 0 { t += cycle }
+        let lineT = cycle / 3
+        let line = min(2, Int(t / lineT))
+        let local = t - Double(line) * lineT
+        let sweep = lineT * 0.82
+        let xs: [CGFloat] = [-7, -2.3, 2.3, 7]
+        let y = 5 + CGFloat(line) * 1.6
+        if local >= sweep {
+            let k = CGFloat((local - sweep) / (lineT - sweep))
+            let nextY: CGFloat = line == 2 ? 5 : y + 1.6
+            return CGSize(width: pt(7 + (-7 - 7) * k), height: pt(y + (nextY - y) * k))
+        }
+        let seg = sweep / Double(xs.count)
+        let i = min(xs.count - 1, Int(local / seg))
+        let into = local - Double(i) * seg
+        let hold = seg * 0.62
+        let x: CGFloat
+        if into < hold || i == xs.count - 1 {
+            x = xs[i]
+        } else {
+            let k = CGFloat((into - hold) / (seg - hold))
+            x = xs[i] + (xs[i + 1] - xs[i]) * k
+        }
+        return CGSize(width: pt(x), height: pt(y))
+    }
+}
+
+/// Up and to the right. The sway stays up; it never drops.
+enum ThinkGaze {
+    static func shift(at time: Double, reduce: Bool) -> CGSize {
+        let side = CornerMascot.side
+        let unit: CGFloat = reduce ? 4.25 : 3 + 2.5 * CGFloat(0.5 - 0.5 * cos(2 * .pi * time / 3))
+        return CGSize(width: side * unit / 100, height: -side * 0.05)
+    }
+}
+
+enum LaptopEntrance {
+    static let duration = 0.45
+    /// 0 is still below. 1 has arrived. Reduce Motion is already there.
+    static func shown(since: Double, reduce: Bool) -> CGFloat {
+        if reduce { return 1 }
+        let t = min(1, max(0, since / duration))
+        return 1 - (1 - t) * (1 - t) * (1 - t)
+    }
+}
+
+enum ThoughtEntrance {
+    /// A small scale hop, then rest. Reduce Motion is full size at once.
+    static func scale(since: Double, reduce: Bool) -> CGFloat {
+        if reduce { return 1 }
+        if since <= 0 { return 0.72 }
+        if since >= 0.32 { return 1 }
+        if since < 0.16 { return 0.72 + (since / 0.16) * 0.36 }
+        return 1.08 - ((since - 0.16) / 0.16) * 0.08
+    }
+}
+
 public struct MascotFrame: Equatable, Sendable {
     public var symbol: MascotSymbol
     public var lid: Double
@@ -183,9 +254,8 @@ public enum MascotMotion {
     static func symbol(state: BuddyState, looking: Bool) -> MascotSymbol {
         if looking, state == .idle || state == .listening { return .eye }
         switch state {
-        case .idle, .waiting, .paused: return .eye
+        case .idle, .waiting, .paused, .thinking, .working: return .eye
         case .listening: return .ear
-        case .thinking, .working: return .dots
         case .done: return .check
         case .error: return .question
         }
@@ -262,6 +332,8 @@ enum CornerMascot {
     static let pupil = Color(nsColor: NSColor(hex: 0x14161B))
     /// The hexagon is the screen. The type-in field keeps `fill`.
     static let screen = pupil
+    static let thought = Color(nsColor: NSColor(hex: 0x2B2F38))
+    static let bringSize = CGSize(width: 72, height: 28)
     /// Mockup symbols sit in a 100-unit box, scaled 1.55 around the centre, once.
     static var symbolScale: CGFloat { side / 100 * 1.55 }
     /// Pupil travel: 5 over 100 of the mascot.
@@ -276,7 +348,23 @@ enum CornerMascot {
         return CGPoint(x: c.x, y: c.y + side / 2 + 8 + fieldSize.height / 2 + extra)
     }
 
-    static func hotRects(around c: CGPoint, typing: Bool, confirm: Bool) -> [CGRect] {
+    /// Opposite the speech bubble, so «Traer» is not sitting on «Hecho».
+    static func bringOnRight(centerX: CGFloat, screenWidth: CGFloat, bubble: Bool) -> Bool {
+        let speechOnRight = bubble && centerX + 24 + 240 <= screenWidth
+        return !speechOnRight
+    }
+
+    static func bringCenter(from c: CGPoint, onRight: Bool) -> CGPoint {
+        let dx = side / 2 + 8 + bringSize.width / 2
+        return CGPoint(x: c.x + (onRight ? dx : -dx), y: c.y + 4)
+    }
+
+    /// Above the mascot, to her right, clear of the pin. The two little bubbles sit toward her.
+    static func thoughtCenter(from c: CGPoint) -> CGPoint {
+        CGPoint(x: c.x + side / 2 + 52, y: c.y - side / 2 - 36)
+    }
+
+    static func hotRects(around c: CGPoint, typing: Bool, confirm: Bool, bring: Bool = false, bringOnRight: Bool = true) -> [CGRect] {
         let pin = pinCenter(from: c)
         var rects = [
             CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side).insetBy(dx: -3, dy: -3),
@@ -286,6 +374,11 @@ enum CornerMascot {
             let f = fieldCenter(from: c, confirm: confirm)
             rects.append(CGRect(x: f.x - fieldSize.width / 2, y: f.y - fieldSize.height / 2,
                                 width: fieldSize.width, height: fieldSize.height).insetBy(dx: -3, dy: -3))
+        }
+        if bring {
+            let b = bringCenter(from: c, onRight: bringOnRight)
+            rects.append(CGRect(x: b.x - bringSize.width / 2, y: b.y - bringSize.height / 2,
+                                width: bringSize.width, height: bringSize.height).insetBy(dx: -3, dy: -3))
         }
         return rects
     }
@@ -322,6 +415,21 @@ struct RoundedHexagon: Shape {
         let dy = toward.y - from.y
         let length = max(0.001, hypot(dx, dy))
         return CGPoint(x: from.x + dx / length * distance, y: from.y + dy / length * distance)
+    }
+}
+
+/// The lid, seen from behind. Orange, a small white hexagon, no base under it.
+struct LaptopLid: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
+                .fill(CornerMascot.iris)
+            RoundedHexagon()
+                .fill(Color.white)
+                .frame(width: 22, height: 22)
+                .scaleEffect(0.45)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -425,8 +533,10 @@ struct ScreenQuestion: View {
 
 struct CornerMascotGlyph: View {
     var state: BuddyState
+    var kind: ActivityKind = .think
     var micLevel: Double
     var time: Double
+    var since: Double = 0
     var burst: Double?
     var sinceError: Double?
     var look: CGSize = .zero
@@ -437,16 +547,41 @@ struct CornerMascotGlyph: View {
                            reduce: Theme.Motion.reduce, look: look, looking: looking)
     }
 
+    private var thinking: Bool { state == .thinking || (state == .working && kind == .think) }
+    private var reading: Bool { state == .working && kind != .think }
+
+    private var eyeShift: CGSize {
+        let reduce = Theme.Motion.reduce
+        if thinking { return ThinkGaze.shift(at: time, reduce: reduce) }
+        if reading { return ReadingGaze.shift(at: time, reduce: reduce) }
+        return .zero
+    }
+
     var body: some View {
         let m = motion
         ZStack {
-            RoundedHexagon().fill(CornerMascot.screen)
-            symbol(m)
+            ZStack {
+                RoundedHexagon().fill(CornerMascot.screen)
+                symbol(m)
+            }
+            .overlay(RoundedHexagon().stroke(Color.white, lineWidth: 3.2))
+            if reading { laptop }
         }
-        .overlay(RoundedHexagon().stroke(Color.white, lineWidth: 3.2))
         .offset(x: m.nod, y: -m.hop)
         .frame(width: CornerMascot.side, height: CornerMascot.side)
         .accessibilityHidden(true)
+    }
+
+    /// The lid, seen from behind. 72/100 of the mascot, no base under it.
+    private var laptop: some View {
+        let w = CornerMascot.side * 0.72
+        let h = w * 0.62
+        let rise = LaptopEntrance.shown(since: since, reduce: Theme.Motion.reduce)
+        let hidden = (1 - rise) * (h + 12)
+        return LaptopLid()
+            .frame(width: w, height: h)
+            .offset(y: CornerMascot.side * 0.40 + hidden)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private func symbol(_ m: MascotFrame) -> some View {
@@ -454,7 +589,8 @@ struct CornerMascotGlyph: View {
         Group {
             switch m.symbol {
             case .eye:
-                ScreenEye(lid: m.lid, look: m.look)
+                ScreenEye(lid: m.lid, look: (reading || thinking) ? .zero : m.look)
+                    .offset(eyeShift)
             case .ear:
                 ZStack {
                     ScreenEar().stroke(CornerMascot.iris, style: StrokeStyle(lineWidth: 4 * ScreenSpace.s, lineCap: .round, lineJoin: .round))
@@ -483,7 +619,8 @@ struct CornerMascotButton: View {
 
     var body: some View {
         Button(action: { model.openCompose() }) {
-            CornerMascotGlyph(state: model.state, micLevel: model.micLevel, time: time, burst: burst, sinceError: sinceError,
+            CornerMascotGlyph(state: model.state, kind: model.activityKind, micLevel: model.micLevel, time: time,
+                              since: time - model.lastStateChange, burst: burst, sinceError: sinceError,
                               look: model.pose.look, looking: model.pointed != nil)
         }
         .buttonStyle(.plain)
@@ -499,6 +636,23 @@ struct CornerMascotButton: View {
                 model.dragMoved(by: value.translation)
             }
             .onEnded { _ in model.dragEnded() }
+    }
+}
+
+struct CornerBringButton: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text("Traer")
+                .font(Theme.Typography.label)
+                .foregroundStyle(Color.white)
+                .frame(width: CornerMascot.bringSize.width, height: CornerMascot.bringSize.height)
+                .background(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous).fill(CornerMascot.fill))
+        }
+        .buttonStyle(.plain)
+        .help("Traer")
+        .accessibilityLabel("Traer")
     }
 }
 

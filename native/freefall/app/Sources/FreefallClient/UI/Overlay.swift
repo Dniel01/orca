@@ -145,6 +145,16 @@ struct OverlayRootView: View {
                         .position(center)
                     CornerPinButton(model: model)
                         .position(CornerMascot.pinCenter(from: center))
+                    if model.state == .thinking || model.state == .working {
+                        let kind: ActivityKind = model.state == .thinking ? .think : model.activityKind
+                        ThoughtBubble(kind: kind, time: pose.time, since: pose.time - model.lastStateChange)
+                            .position(CornerMascot.thoughtCenter(from: center))
+                    }
+                    if model.bringOffer {
+                        let onRight = CornerMascot.bringOnRight(centerX: center.x, screenWidth: size.width, bubble: model.bubble != nil)
+                        CornerBringButton(action: { model.bring() })
+                            .position(CornerMascot.bringCenter(from: center, onRight: onRight))
+                    }
                 } else {
                     BuddyView(state: model.state, micLevel: model.micLevel, time: pose.time, breath: pose.breath,
                               burst: model.burstStart.map { pose.time - $0 })
@@ -383,7 +393,12 @@ public final class OverlayController {
         if Theme.hostedSolid && model.visible {
             let c = CGPoint(x: model.pose.tip.x + Theme.Buddy.tipToCenter.width,
                             y: model.pose.tip.y + Theme.Buddy.tipToCenter.height)
-            hot.append(contentsOf: CornerMascot.hotRects(around: c, typing: model.composeOpen, confirm: model.confirm != nil))
+            let screen = Displays.containing(c)
+            let onRight = CornerMascot.bringOnRight(
+                centerX: c.x - (screen?.x ?? 0), screenWidth: screen?.widthPt ?? 0, bubble: model.bubble != nil)
+            hot.append(contentsOf: CornerMascot.hotRects(
+                around: c, typing: model.composeOpen, confirm: model.confirm != nil,
+                bring: model.bringOffer, bringOnRight: onRight))
         }
         // The pill takes clicks once the pointer reaches it, so drive mode
         // treats it as a window on top even while the panel lets clicks through.

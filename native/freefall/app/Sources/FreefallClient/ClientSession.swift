@@ -271,7 +271,13 @@ public final class ClientSession {
 
     // MARK: - Lifecycle
 
+    /// The private screen, only in Background. Nil when this Mac cannot make one:
+    /// capture and opens then stay on the person's own screen.
+    var stage: VirtualStage?
+    var stageCaptureTries = 0
+
     public func start() {
+        prepareStage()
         KeyboardLayout.shared.warmUp()
         connection.onOpen = { [weak self] in self?.opened() }
         connection.onEvent = { [weak self] in self?.handle($0) }
@@ -318,6 +324,10 @@ public final class ClientSession {
         installCrashRelease()
     }
 
+    deinit {
+        stage?.remove()
+    }
+
     public func close() {
         stopped = true
         connection.onEvent = nil
@@ -328,6 +338,8 @@ public final class ClientSession {
         appObservers.removeAll()
         capturing = true  // no more retries
         capturer?.stop()
+        stage?.remove()
+        stage = nil
         // Electron apps and browsers asked for their accessibility tree go
         // back as they were: here, not on a capture restart inside the session.
         if capturer != nil { SecureFieldMask.restoreManualAccessibility() }
@@ -444,6 +456,25 @@ public final class ClientSession {
         guard capturer === source, !source.stopped else { return }
         capturing = false
         let cause = error as NSError
+        // The private screen can take a moment to join the capture list.
+        // Never start capturing the person's display while we still hold one.
+        if stage != nil, cause.domain == "Freefall", cause.code == 4 {
+            if stageCaptureTries < 8 {
+                stageCaptureTries += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                    guard let self, self.stage != nil, !self.stopped else { return }
+                    self.startCapture()
+                }
+                return
+            }
+            events.log("virtual display never appeared in capture; dropping it")
+            stage?.remove()
+            stage = nil
+            stageCaptureTries = 0
+            warnStageFallback()
+            startCapture()
+            return
+        }
         let message: String
         if !permitted {
             message = "Check Screen Recording permission"
@@ -490,8 +521,31 @@ public final class ClientSession {
         if o.targetApp == nil { o.targetApp = config.targetApp }
         o.mode = config.captureMode
         // Screen mode: the display the user is working on (the pointer's).
-        if o.mode == .screen, let d = Displays.containing(Displays.pointer) { o.displayID = d.id }
+        if let stage, !stage.removed {
+            o.displayID = stage.id
+            o.lockDisplay = true
+        } else if o.mode == .screen, let d = Displays.containing(Displays.pointer) {
+            o.displayID = d.id
+        }
         return o
+    }
+
+    /// Background only. One try. A miss keeps today's Background and says so once.
+    func prepareStage() {
+        guard config.mode == .background, stage == nil else { return }
+        guard let opened = VirtualStage.open() else {
+            warnStageFallback()
+            return
+        }
+        stage = opened
+        executor.onBackgroundOpen = { [weak self] pid in self?.stage?.park(pid) }
+        overlay?.model.onBring = { [weak self] in self?.stage?.bringToMain() }
+    }
+
+    func warnStageFallback() {
+        events.log("virtual display unavailable; background stays on this screen")
+        guard overlay != nil else { return }
+        StageNotice.tellOnce(MascotStore.defaults) { overlay?.model.say($0) }
     }
 
     // MARK: - Outgoing
@@ -910,7 +964,8 @@ public final class ClientSession {
                     takeoverPending = false
                     halt(nack: nil)
                 }
-                overlay?.model.setLabel(Self.shownLabel(l.label, microphoneOpen: microphoneCapturing), detail: l.detail)
+                overlay?.model.setLabel(Self.shownLabel(l.label, microphoneOpen: microphoneCapturing), detail: l.detail,
+                                         activityKind: l.activityKind)
                 events.label(l)
             }
         case EventType.commands:
@@ -947,6 +1002,10 @@ public final class ClientSession {
                 if t.state == "done" {
                     if overlay?.model.state != .error { overlay?.model.set(state: .done) }
                     overlay?.model.clearPoint()
+                    if stage?.hasParked == true {
+                        overlay?.model.say("Hecho")
+                        overlay?.model.offerBring()
+                    }
                 }
                 events.task(t)
             }
@@ -1394,7 +1453,10 @@ public final class ClientSession {
     /// Release held keys and buttons if the process dies with them down.
     func installCrashRelease() {
         ClientSession.current = self
-        atexit { ClientSession.current?.executor.releaseAll() }
+        atexit {
+            ClientSession.current?.executor.releaseAll()
+            ClientSession.current?.stage?.remove()
+        }
         for sig in [SIGINT, SIGTERM, SIGHUP] {
             signal(sig) { s in
                 ClientSession.current?.executor.releaseAll()

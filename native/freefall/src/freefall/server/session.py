@@ -17,6 +17,7 @@ from io import BytesIO
 from PIL import Image
 
 from .. import draw, instant
+from ..activity_kind import activity_kind
 from ..app_notes import AppNotes
 from ..audio import local_speech
 from ..audio.local_speech import LocalSpeechError, is_local
@@ -302,6 +303,7 @@ class Session:
         # Unlike held, Paused and Listening keep it: the terminal keeps the line.
         self.typed_line = TypedLine()
         self.status = "Listening"
+        self._shown_kind = None  # activityKind last sent with Working; None on every other label
         self.fresh_after = None
         self.capture = None
         self.transcription = None
@@ -407,11 +409,28 @@ class Session:
             self.media_seq += 1
             await self.ws.send(HEADER.pack(kind, self.clock.now(), self.media_seq) + payload)
 
+    def _work_kind(self):
+        """What this task is, for the mascot. The order first, then the app."""
+        title = ""
+        if self.current and (task := self.tasks.get(self.current)):
+            title = task.title or ""
+        app = self.target_app if isinstance(self.target_app, str) else ""
+        if not app:
+            front = self.state.get("frontmost_app")
+            app = front if isinstance(front, str) else ""
+        return activity_kind(title, app)
+
     async def label(self, value):
         if value in ("Paused", "Listening"):
             self.held.clear()
-        if value != self.status:
-            self.status = value
+        kind = self._work_kind() if value == "Working" else None
+        if value == self.status and kind == self._shown_kind:
+            return
+        self.status = value
+        self._shown_kind = kind
+        if kind:
+            await self.emit("computer.label.updated", label=value, activityKind=kind)
+        else:
             await self.emit("computer.label.updated", label=value)
 
     async def request(self, key, kind, timeout, **data):
