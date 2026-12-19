@@ -35846,5 +35846,12 @@
   "rightSidebar": {
     "loadingNamedPanel": "Loading {{panel}}…",
     "loadingPanel": "Loading panel…"
+  },
+  "taskAdvance": {
+    "openPercent": "{{percent}}%, {{count}} en marcha",
+    "panel": "Tareas en marcha",
+    "running": "{{count}} en marcha",
+    "steps": "{{done}} de {{total}} pasos",
+    "working": "trabajando"
   }
 }

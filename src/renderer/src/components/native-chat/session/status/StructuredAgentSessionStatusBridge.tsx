@@ -1,6 +1,7 @@
 import { createStructuredSessionStatusBurst } from './structured-agent-session-status-burst'
 import { useEffect } from 'react'
 import { projectStatus } from './structured-agent-session-status-projection'
+import { syncTaskAdvance } from './structured-agent-session-task-advance'
 import { getStructuredAgentSessionLaunchLifecycle } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
 import { subscribeStructuredAgentLaunchStatus } from '@/lib/agent-session/launch/structured-agent-session-launch-state-store'
 import { getStructuredAgentSessionLaunchFailedAt } from '@/lib/agent-session/launch/structured-agent-session-launch-failed-at'
@@ -164,7 +165,7 @@ function installStatusProjection(): () => void {
             projectStatus(transaction, input.tab, input.summary, input.observation, input.failedAt)
           }
         }
-        transaction.afterCommit(clean)
+        transaction.afterCommit(() => syncTaskAdvance(removed, dirty, members, current, clean))
       })
       for (const input of dirty) {
         if (current(input)) {
