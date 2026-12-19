@@ -126,7 +126,7 @@ export function useRightSidebarActivityItems({
     s.rightSidebarOpen && !creatingWorktree ? getActiveChecksStatus(s) : null
   )
 
-  // A bot's page labels every tab (labeledTab): Home, Connectors, Chats, Files.
+  // On a bot's page every tab is icon-only; its name lives in the tooltip.
   const activityItems = useMemo<ActivityBarItem[]>(() => {
     const builtInItems = getDefaultRightSidebarActivityItems({
       t,
@@ -148,10 +148,7 @@ export function useRightSidebarActivityItems({
         visiblePluginPanels,
         pluginPanelErrors,
         builtInTabNames(builtInItems, t)
-      ).map((item) => ({
-        ...item,
-        labeledTab: isBot
-      }))
+      )
     ]
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate() reads the UI language implicitly.
   }, [

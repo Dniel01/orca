@@ -47,8 +47,7 @@ export function getDefaultRightSidebarActivityItems({
         ? t('bots.files.tab', 'Files')
         : t('auto.components.right.sidebar.index.8bc2bbc3a0', 'Explorer'),
       shortcut: explorerShortcut === 'Unassigned' ? '' : explorerShortcut,
-      onBotPage: true,
-      labeledTab: isBot
+      onBotPage: true
     },
     {
       id: 'artifacts',
@@ -71,7 +70,6 @@ export function getDefaultRightSidebarActivityItems({
       title: showsHomeTab ? t('bots.items.tab', 'Home') : t('bots.activity.title', 'Activity'),
       shortcut: '',
       botOnly: true,
-      labeledTab: showsHomeTab,
       ...(needsYou > 0
         ? {
             count: needsYou,
@@ -88,7 +86,6 @@ export function getDefaultRightSidebarActivityItems({
       title: t('bots.connectors.tab', 'Connectors'),
       shortcut: '',
       botPageOnly: true,
-      labeledTab: isBot,
       ...(connectorsNeedingOwner > 0
         ? {
             count: connectorsNeedingOwner,
@@ -104,8 +101,7 @@ export function getDefaultRightSidebarActivityItems({
       icon: MessagesSquare,
       title: t('bots.chats.title', 'Chats'),
       shortcut: '',
-      botPageOnly: true,
-      labeledTab: isBot
+      botPageOnly: true
     },
     ...(showsPeopleTab
       ? [
@@ -114,8 +110,7 @@ export function getDefaultRightSidebarActivityItems({
             icon: Users,
             title: t('bots.people.tab', 'People'),
             shortcut: '',
-            botPageOnly: true,
-            labeledTab: isBot
+            botPageOnly: true
           }
         ]
       : []),
