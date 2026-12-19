@@ -24,13 +24,13 @@ export function orcaAppBundlePath(cliPath = ORCA_CLI): string {
   return cliPath.slice(0, index + 4)
 }
 
-export async function orcaCli(args: string[], json = true): Promise<unknown> {
+export async function orcaCli(args: string[], json = true, timeoutMs = 120_000): Promise<unknown> {
   const argv = json ? [...args, '--json'] : args
   try {
     const { stdout } = await execFileAsync(ORCA_CLI, argv, {
       // Outside any workspace, so Orca never infers this checkout as parent or target.
       cwd: os.homedir(),
-      timeout: 120_000,
+      timeout: timeoutMs,
       maxBuffer: 8 * 1024 * 1024,
       env: process.env
     })
@@ -56,6 +56,10 @@ export async function orcaCli(args: string[], json = true): Promise<unknown> {
   }
 }
 
-export async function orcaCliResult(args: string[]): Promise<unknown> {
-  return cliResultOf(await orcaCli(args))
+export async function orcaCliResult(
+  args: string[],
+  json = true,
+  timeoutMs = 120_000
+): Promise<unknown> {
+  return cliResultOf(await orcaCli(args, json, timeoutMs))
 }

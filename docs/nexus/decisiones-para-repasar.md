@@ -317,3 +317,20 @@ Pedido de Dani con capturas: ver solo los proyectos del bot elegido, proyectos g
 - **El modelo de cada chat** sale al pasar el ratón por su fila.
 - **El lienzo tiene una flecha para volver** a la lista de artefactos. Si estaba abierto como pestaña del chat, se muda al panel. Se guarda solo.
 - **En pantallas estrechas (iPad de pie)** el lienzo y el chat no caben con la barra izquierda abierta: al abrir un lienzo, esa barra se pliega sola y el chat se queda a la vista.
+
+## Freefall dentro de Corner (17 dic 2026)
+
+Pedido de Dani: que Freefall sea una función de Corner con su apartado en Ajustes, con modelos de Claude y Cursor, y lo más rápido posible. Decisiones que tomé yo:
+
+- **Va dentro de Corner, con el motor aparte por debajo.** Corner lo enciende y lo deja caliente. Si el motor falla, Corner sigue.
+- **Claude Haiku por defecto**, porque fue el más rápido en las pruebas. Cursor se puede elegir, pero tarda más.
+- **Se usa el Claude y el Cursor que ya tienes en el Mac**, con tu sesión. Las normas de Anthropic no hablan claro de este uso personal; para repartir Corner a otras personas habría que cambiarlo.
+- **La voz se entiende en el propio Mac**, con el reconocimiento de Apple, sin descargar nada más.
+- **Arranca apagado** y siempre pregunta antes de algo delicado.
+
+## Freefall: mascota (19 dic 2026)
+
+- La gota naranja pasa a ser la mascota con el icono de Corner. Tiene cinco estados animados: quieta, escuchando, trabajando, hecho y no entendió.
+- Los atajos de fijar y de señalar los elige Dani en Ajustes; ninguno viene puesto de fábrica. Arranca suelta, siguiendo el ratón como antes. Fija, se puede arrastrar y recuerda dónde la dejaste.
+- Un clic en ella abre una casilla para escribir la orden. Cuando no te entiende, la casilla se abre sola.
+- Se construyó sin esperar el visto bueno de Dani, siguiendo su regla de que en Corner las maquetas no esperan. Maqueta: https://claude.ai/artifact/QVSmhHcVwbDuWiSHt6cMZt

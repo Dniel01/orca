@@ -37,6 +37,7 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
     async () => (await import('./emulator/emulator')).EMULATOR_METHODS
   ),
   prefixRpcMethodGroup(['speech.'], async () => (await import('./speech/speech')).SPEECH_METHODS),
+  prefixRpcMethodGroup(['freefall.'], async () => (await import('./freefall/ghost')).GHOST_METHODS),
   prefixRpcMethodGroup(
     ['gitlab.'],
     async () => (await import('./source-control/gitlab/gitlab')).GITLAB_METHODS

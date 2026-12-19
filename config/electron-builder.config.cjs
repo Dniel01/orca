@@ -341,6 +341,8 @@ const macUsageDescriptions = {
 }
 // Developer ID team that signs every release-channel mac build.
 const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
+// Copied only when the native build has already produced it, so a pack without Freefall still succeeds.
+const FREEFALL_HELPER_APP = 'native/freefall/app/build/Corner Freefall.app'
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -952,6 +954,8 @@ module.exports = {
       '/Contents/Resources/Orca Menu Bar\\.app(?:/|$)',
       // afterPack signs these with their own entitlements; osx-sign would replace them with entitlementsInherit (#27320).
       '/Contents/Resources/Orca Computer Use\\.app(?:/|$)',
+      // Freefall's brain is signed inside out. osx-sign, and a --deep re-sign, would replace that and its entitlements.
+      '/Contents/Resources/Corner Freefall\\.app(?:/|$)',
       '/Contents/MacOS/orca-(notification-status|keyboard-layout|process-footprint|socket-owner|provider-exec)$',
       ...macTerminalHostSignIgnore
     ],
@@ -976,6 +980,14 @@ module.exports = {
         from: 'native/computer-use-macos/.build/release/Orca Computer Use.app',
         to: 'Orca Computer Use.app'
       },
+      ...(existsSync(resolve(__dirname, '..', FREEFALL_HELPER_APP))
+        ? [
+            {
+              from: FREEFALL_HELPER_APP,
+              to: 'Corner Freefall.app'
+            }
+          ]
+        : []),
       {
         from: 'native/menu-bar-macos/.build/release/Orca Menu Bar.app',
         to: 'Orca Menu Bar.app'

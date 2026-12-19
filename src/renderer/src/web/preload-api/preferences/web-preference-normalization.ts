@@ -10,6 +10,7 @@ import {
   carriedChatUiLaunchSettings
 } from '../../../../../shared/native-chat/settings/native-chat-providers'
 import { normalizeAutoRenameBranchFromWorkDefaultOn } from '../../../../../shared/source-control/ai/settings/auto-rename-branch-from-work-settings'
+import { omitFreefallSetting } from '../../../../../shared/freefall/omit-freefall-setting'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -143,9 +144,10 @@ function migrateBrowserSavedAgentPermission(stored: Partial<GlobalSettings>) {
 
 export function mergeSettings(
   base: GlobalSettings,
-  updates: Partial<GlobalSettings>,
+  incoming: Partial<GlobalSettings>,
   options: { preserveAutoRenameBranchFromWorkUpdate?: boolean } = {}
 ): GlobalSettings {
+  const updates = omitFreefallSetting(incoming)
   const defaults = getDefaultSettings('~')
   const merged = {
     ...base,

@@ -1,0 +1,472 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { createFreefallService, type FreefallChild, type FreefallStreamChunk } from './service'
+import type { FreefallPreferences } from '../../shared/freefall/types'
+
+class FakeChild implements FreefallChild {
+  stdinWrites: string[] = []
+  killed = false
+  signal: NodeJS.Signals | undefined
+  private stdoutListeners: ((chunk: FreefallStreamChunk) => void)[] = []
+  private stderrListeners: ((chunk: FreefallStreamChunk) => void)[] = []
+  private exitListeners: ((code: number | null, signal: NodeJS.Signals | null) => void)[] = []
+  private errorListeners: ((error: Error) => void)[] = []
+
+  stdin = {
+    write: (chunk: string): void => {
+      this.stdinWrites.push(chunk)
+    }
+  }
+
+  stdout = {
+    on: (_event: 'data', cb: (chunk: FreefallStreamChunk) => void): void => {
+      this.stdoutListeners.push(cb)
+    }
+  }
+
+  stderr = {
+    on: (_event: 'data', cb: (chunk: FreefallStreamChunk) => void): void => {
+      this.stderrListeners.push(cb)
+    }
+  }
+
+  on(
+    event: 'exit' | 'error',
+    cb: ((code: number | null, signal: NodeJS.Signals | null) => void) | ((error: Error) => void)
+  ): void {
+    if (event === 'exit') {
+      this.exitListeners.push(cb as (code: number | null, signal: NodeJS.Signals | null) => void)
+      return
+    }
+    this.errorListeners.push(cb as (error: Error) => void)
+  }
+
+  kill(signal?: NodeJS.Signals): void {
+    this.killed = true
+    this.signal = signal
+  }
+
+  emitStdout(chunk: FreefallStreamChunk): void {
+    for (const listener of this.stdoutListeners) {
+      listener(chunk)
+    }
+  }
+
+  emitStderr(chunk: FreefallStreamChunk): void {
+    for (const listener of this.stderrListeners) {
+      listener(chunk)
+    }
+  }
+
+  crash(): void {
+    for (const listener of this.exitListeners) {
+      listener(1, null)
+    }
+  }
+}
+
+function manualClock(): {
+  schedule(ms: number, fn: () => void): () => void
+  advance(ms: number): void
+} {
+  let now = 0
+  const timers: { at: number; fn: () => void; cancelled: boolean }[] = []
+  return {
+    schedule(ms, fn) {
+      const timer = { at: now + ms, fn, cancelled: false }
+      timers.push(timer)
+      return () => {
+        timer.cancelled = true
+      }
+    },
+    advance(ms) {
+      const target = now + ms
+      for (;;) {
+        const next = timers
+          .filter((timer) => !timer.cancelled && timer.at <= target)
+          .sort((left, right) => left.at - right.at)[0]
+        if (!next) {
+          break
+        }
+        now = next.at
+        next.cancelled = true
+        next.fn()
+      }
+      now = target
+    }
+  }
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 6; i += 1) {
+    await Promise.resolve()
+  }
+}
+
+function statusLine(requiredRecipients: string[] = []): string {
+  return `${JSON.stringify({
+    type: 'status',
+    phase: 'ready',
+    activity: 'idle',
+    problem: null,
+    requiredRecipients,
+    permissions: {
+      screen: 'granted',
+      accessibility: 'granted',
+      microphone: 'granted',
+      speech: 'granted'
+    },
+    shortcutTaken: false,
+    lastResponseMs: 900,
+    lastModelMs: null,
+    apps: [],
+    engineVersion: '1'
+  })}\n`
+}
+
+describe('freefall service', () => {
+  it('starts, retries a crash, and stops without coming back', async () => {
+    let stored: unknown = { acceptedRecipients: [] }
+    const children: FakeChild[] = []
+    const logs: string[] = []
+    const clock = manualClock()
+    const service = createFreefallService({
+      spawn: (spec) => {
+        const child = new FakeChild()
+        children.push(child)
+        expect(spec.env.PATH).toBe('/usr/bin')
+        expect(spec.env.SSH_AUTH_SOCK).toBe('/sock')
+        expect(spec.env.ANTHROPIC_API_KEY).toBeUndefined()
+        return child
+      },
+      clock,
+      readPreferences: () => stored,
+      writePreferences: (next: FreefallPreferences) => {
+        stored = next
+      },
+      userEnvironment: async () => ({
+        PATH: '/usr/bin',
+        HOME: '/Users/a',
+        SSH_AUTH_SOCK: '/sock',
+        ANTHROPIC_API_KEY: 'secret'
+      }),
+      availability: () => 'available',
+      resolveLaunch: () => ({ program: '/Freefall', args: ['--hosted'] }),
+      uiLanguage: () => 'es',
+      logStderr: (text) => logs.push(text),
+      onSnapshot: () => {}
+    })
+
+    await service.setEnabled(true)
+    const first = children[0]
+    expect(first).toBeDefined()
+    const settings = JSON.parse(first?.stdinWrites[0] ?? '{}') as {
+      type: string
+      settings: { provider: string; model: string; uiLanguage: string; enabled?: boolean }
+    }
+    expect(settings.type).toBe('settings')
+    expect(settings.settings.provider).toBe('claude-cli')
+    expect(settings.settings.model).toBe('haiku')
+    expect(settings.settings.uiLanguage).toBe('es')
+    expect(settings.settings.enabled).toBeUndefined()
+
+    first?.emitStdout('{\n')
+    first?.emitStdout('{"type":"nope"}\n')
+    first?.emitStdout(statusLine(['OpenAI']))
+    first?.emitStderr('helper log\n')
+    expect(logs).toEqual(['helper log\n'])
+    expect(logs.join('')).not.toContain('OpenAI')
+    expect((stored as FreefallPreferences).acceptedRecipients).toEqual([])
+
+    service.updateSettings({
+      speakReplies: true,
+      acceptedRecipients: ['Nope']
+    } as FreefallPreferences)
+    expect((stored as FreefallPreferences).acceptedRecipients).toEqual([])
+    expect((stored as FreefallPreferences).speakReplies).toBe(true)
+    expect(service.acceptRecipients(['Anthropic']).accepted).toBe(false)
+    expect(service.acceptRecipients(['OpenAI']).accepted).toBe(true)
+    expect((stored as FreefallPreferences).acceptedRecipients).toEqual(['OpenAI'])
+
+    first?.crash()
+    clock.advance(1000)
+    await settle()
+    const retried = children[1]
+    expect(retried).toBeDefined()
+    await service.setEnabled(false)
+    expect(retried?.stdinWrites.at(-1)).toBe('{"type":"quit"}\n')
+    clock.advance(2000)
+    expect(retried?.killed).toBe(true)
+    expect(retried?.signal).toBe('SIGKILL')
+    clock.advance(30000)
+    await settle()
+    expect(children).toHaveLength(2)
+    expect((stored as FreefallPreferences).enabled).toBe(false)
+
+    await service.setEnabled(true)
+    expect(children).toHaveLength(3)
+    children[2]?.crash()
+    clock.advance(1000)
+    await settle()
+    children[3]?.crash()
+    clock.advance(5000)
+    await settle()
+    children[4]?.crash()
+    clock.advance(30000)
+    await settle()
+    children[5]?.crash()
+    expect(service.snapshot().retryable).toBe(true)
+    clock.advance(60000)
+    await settle()
+    expect(children).toHaveLength(6)
+  })
+
+  it('starts a new child when turned back on before the old one exits', async () => {
+    const { service, children } = harness()
+    await service.setEnabled(true)
+    expect(children).toHaveLength(1)
+    await service.setEnabled(false)
+    await service.setEnabled(true)
+    expect(children).toHaveLength(1)
+    children[0]?.crash()
+    await settle()
+    expect(children).toHaveLength(2)
+    expect(service.snapshot().preferences.enabled).toBe(true)
+    expect(children[1]?.stdinWrites[0]).toContain('"type":"settings"')
+  })
+
+  it('keeps an accent that arrives split across two chunks', async () => {
+    const { service, children, logs } = harness()
+    await service.setEnabled(true)
+    const child = children[0]
+    const accent = Buffer.from('á', 'utf8')
+    child?.emitStderr(accent.subarray(0, 1))
+    child?.emitStderr(accent.subarray(1))
+    expect(logs.join('')).toBe('á')
+
+    const line = Buffer.from(statusLine(['José']), 'utf8')
+    const splitAt = line.indexOf(0xc3) + 1
+    child?.emitStdout(line.subarray(0, splitAt))
+    child?.emitStdout(line.subarray(splitAt))
+    expect(service.snapshot().requiredRecipients).toEqual(['José'])
+  })
+
+  it('does not switch to one app until an app is chosen, and keeps a useful unknown message', async () => {
+    const { service, children } = harness()
+    await service.setEnabled(true)
+    service.updateSettings({ captureMode: 'app' })
+    expect(service.snapshot().preferences.captureMode).toBe('screen')
+    service.updateSettings({ captureMode: 'app', captureApp: '   ' })
+    expect(service.snapshot().preferences.captureMode).toBe('screen')
+    service.updateSettings({ captureMode: 'app', captureApp: 'Safari' })
+    expect(service.snapshot().preferences.captureMode).toBe('app')
+    expect(service.snapshot().preferences.captureApp).toBe('Safari')
+    service.updateSettings({ captureApp: '' })
+    expect(service.snapshot().preferences.captureMode).toBe('app')
+    expect(service.snapshot().preferences.captureApp).toBe('Safari')
+
+    const problem = statusLine().replace(
+      '"problem":null',
+      '"problem":{"code":"unknown","message":" No entendió la voz. "}'
+    )
+    children[0]?.emitStdout(problem)
+    expect(service.snapshot().problemCode).toBe('unknown')
+    expect(service.snapshot().problemMessage).toBe('No entendió la voz.')
+  })
+
+  it('keeps the typesafe key out of the log, the snapshot and the helper environment', async () => {
+    const key = 'ff-test-key-not-real'
+    let stored: unknown = { acceptedRecipients: ['Anthropic'] }
+    const children: FakeChild[] = []
+    const logs: string[] = []
+    const specs: { args: string[]; env: Record<string, string> }[] = []
+    const service = createFreefallService({
+      spawn: (spec) => {
+        specs.push({ args: spec.args, env: spec.env })
+        const child = new FakeChild()
+        children.push(child)
+        return child
+      },
+      clock: manualClock(),
+      readPreferences: () => stored,
+      writePreferences: (next) => {
+        stored = next
+      },
+      userEnvironment: async () => ({
+        PATH: '/usr/bin',
+        HOME: '/Users/a',
+        TYPESAFE_API_KEY: key,
+        FREEFALL_DECIDER: 'jev'
+      }),
+      availability: () => 'available',
+      resolveLaunch: () => ({ program: '/Freefall', args: ['--hosted'] }),
+      uiLanguage: () => 'es',
+      logStderr: (text) => logs.push(text),
+      onSnapshot: () => {},
+      prepare: async () => {},
+      readJevKey: () => key,
+      jevKeySaved: () => true
+    })
+
+    await service.setEnabled(true)
+    const stdin = children[0]?.stdinWrites.join('') ?? ''
+    const settings = JSON.parse(stdin) as { settings: { jevKey: string; useJev: boolean } }
+    expect(settings.settings.jevKey).toBe(key)
+    expect(settings.settings.useJev).toBe(true)
+    expect(JSON.stringify(service.snapshot())).not.toContain(key)
+    expect(service.snapshot().jevKeySaved).toBe(true)
+    expect(JSON.stringify(stored)).not.toContain(key)
+    expect(logs.join('')).not.toContain(key)
+    expect(JSON.stringify(specs[0]?.env)).not.toContain(key)
+    expect(specs[0]?.env.TYPESAFE_API_KEY).toBeUndefined()
+    expect(specs[0]?.args.join(' ')).not.toContain(key)
+
+    children[0]?.emitStderr(`helper said ${key}\n`)
+    expect(logs.join('')).not.toContain(key)
+    expect(logs.join('')).toContain('[redacted]')
+
+    const leaked = statusLine(['Anthropic']).replace(
+      '"problem":null',
+      `"problem":{"code":"jev-key-invalid","message":"rejected ${key}"}`
+    )
+    children[0]?.emitStdout(leaked)
+    expect(service.snapshot().problemCode).toBe('jev-key-invalid')
+    expect(service.snapshot().problemMessage).not.toContain(key)
+    expect(JSON.stringify(service.snapshot())).not.toContain(key)
+
+    service.updateSettings({ jevKey: key, useJev: false } as never)
+    expect(service.snapshot().preferences.useJev).toBe(false)
+    expect(JSON.stringify(stored)).not.toContain(key)
+  })
+
+  it('passes a remote order to the helper and holds a delicate one', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-orders-'))
+    const clock = manualClock()
+    let stored: unknown = { acceptedRecipients: ['Anthropic'] }
+    const children: FakeChild[] = []
+    const service = createFreefallService({
+      spawn: () => {
+        const child = new FakeChild()
+        children.push(child)
+        return child
+      },
+      clock,
+      readPreferences: () => stored,
+      writePreferences: (next: FreefallPreferences) => {
+        stored = next
+      },
+      userEnvironment: async () => ({ PATH: '/usr/bin', HOME: '/Users/a' }),
+      availability: () => 'available',
+      resolveLaunch: () => ({ program: '/Freefall', args: ['--hosted'] }),
+      uiLanguage: () => 'es',
+      logStderr: () => {},
+      onSnapshot: () => {},
+      dataDir: dir
+    })
+
+    await service.setEnabled(true)
+    children[0]?.emitStdout(statusLine(['Anthropic']))
+    expect(service.ghostStatus()).toMatchObject({
+      encendido: true,
+      listo: true,
+      modo: 'en segundo plano',
+      permisosQueFaltan: []
+    })
+
+    const refused = await service.ghostAsk('abre Notas', 'claude')
+    expect(refused.quePaso).toBe('Ghost no acepta órdenes de fuera; actívalo en Ajustes')
+    expect(refused.estado).toBe('no acepta')
+    expect(children[0]?.stdinWrites.some((line) => line.includes('"type":"ask"'))).toBe(false)
+
+    service.updateSettings({ acceptRemoteOrders: true })
+    const pending = service.ghostAsk('abre Notas', 'claude')
+    const askLine = children[0]?.stdinWrites.find((line) => line.includes('"type":"ask"'))
+    expect(askLine).toContain('"origin":"remote"')
+    expect(askLine).toContain('"caller":"claude"')
+    expect(askLine).toContain('"hold":false')
+    children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'done',
+        corrected: 'abre Notas',
+        summary: 'Hecho.',
+        elapsedMs: 40
+      })}\n`
+    )
+    await expect(pending).resolves.toMatchObject({
+      quePaso: 'Hecho.',
+      textoCorregido: 'abre Notas',
+      estado: 'terminó',
+      tardoMs: 40
+    })
+
+    const held = service.ghostAsk('borra el archivo', 'grok')
+    const holdLine = children[0]?.stdinWrites.findLast((line) => line.includes('"type":"ask"'))
+    expect(holdLine).toContain('"hold":true')
+    expect(holdLine).not.toContain('apps')
+    children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'waiting',
+        corrected: 'borra el archivo',
+        summary: 'esperando a Dani',
+        elapsedMs: 3
+      })}\n`
+    )
+    await expect(held).resolves.toMatchObject({
+      quePaso: 'esperando a Dani',
+      estado: 'esperando a Dani'
+    })
+
+    const rows = (await readFile(join(dir, 'ordenes.jsonl'), 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+    expect(rows.map((row) => Object.keys(row).toSorted())).toEqual([
+      ['at', 'caller', 'elapsedMs', 'result', 'text'],
+      ['at', 'caller', 'elapsedMs', 'result', 'text'],
+      ['at', 'caller', 'elapsedMs', 'result', 'text']
+    ])
+    expect(rows.map((row) => row.result)).toEqual(['no acepta', 'terminó', 'esperando a Dani'])
+
+    const slow = service.ghostAsk('mira la hora', 'claude')
+    clock.advance(120_000)
+    await expect(slow).resolves.toMatchObject({
+      estado: 'falló',
+      quePaso: 'Tardó demasiado.',
+      tardoMs: 120_000
+    })
+    await rm(dir, { recursive: true, force: true })
+  })
+})
+
+function harness(): {
+  service: ReturnType<typeof createFreefallService>
+  children: FakeChild[]
+  logs: string[]
+} {
+  let stored: unknown = { acceptedRecipients: [] }
+  const children: FakeChild[] = []
+  const logs: string[] = []
+  const service = createFreefallService({
+    spawn: () => {
+      const child = new FakeChild()
+      children.push(child)
+      return child
+    },
+    clock: manualClock(),
+    readPreferences: () => stored,
+    writePreferences: (next: FreefallPreferences) => {
+      stored = next
+    },
+    userEnvironment: async () => ({ PATH: '/usr/bin', HOME: '/Users/a' }),
+    availability: () => 'available',
+    resolveLaunch: () => ({ program: '/Freefall', args: ['--hosted'] }),
+    uiLanguage: () => 'es',
+    logStderr: (text) => logs.push(text),
+    onSnapshot: () => {}
+  })
+  return { service, children, logs }
+}

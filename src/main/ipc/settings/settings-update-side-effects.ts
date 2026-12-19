@@ -107,6 +107,8 @@ export async function applySettingsUpdateSideEffects(args: {
     await setMainUiLanguage(result.uiLanguage)
     rebuildAppMenu()
     rebuildSystemTrayMenu()
+    const { resendFreefallLanguage } = await import('../../freefall/install')
+    resendFreefallLanguage()
   }
   if (
     ('workspaceDir' in sanitizedArgs && before.workspaceDir !== result.workspaceDir) ||
