@@ -203,6 +203,16 @@ struct OverlayRootView: View {
                     .frame(width: 600, height: 60)
                     .allowsHitTesting(model.confirm != nil || Self.labelShown(model))
                     .position(x: center.x, y: center.y + Theme.Buddy.pillGap + 15)
+                if Theme.hostedSolid && model.shortcutPrompt {
+                    let text = model.localize?("Choose a shortcut to talk to me") ?? "Choose a shortcut to talk to me"
+                    let title = model.localize?("Shortcuts") ?? "Shortcuts"
+                    CornerNoteBubble(text: text, actionTitle: title, action: { model.onOpenShortcuts?() })
+                        .position(CornerMascot.noteCenter(from: center))
+                } else if Theme.hostedSolid, let note = model.hearingNote {
+                    let title = model.localize?("Write it yourself") ?? "Write it yourself"
+                    CornerNoteBubble(text: note, actionTitle: title, action: { model.openWrite() })
+                        .position(CornerMascot.noteCenter(from: center))
+                }
                 if Theme.hostedSolid && model.composeOpen {
                     CornerComposeField(model: model)
                         .position(CornerMascot.fieldCenter(from: center, confirm: model.confirm != nil))
@@ -412,7 +422,8 @@ public final class OverlayController {
                 centerX: c.x - (screen?.x ?? 0), screenWidth: screen?.widthPt ?? 0, bubble: model.bubble != nil)
             hot.append(contentsOf: CornerMascot.hotRects(
                 around: c, typing: model.composeOpen, confirm: model.confirm != nil,
-                bring: model.bringOffer, bringOnRight: onRight, remote: model.remoteAsk != nil))
+                bring: model.bringOffer, bringOnRight: onRight, remote: model.remoteAsk != nil,
+                note: model.shortcutPrompt || model.hearingNote != nil))
         }
         // The pill takes clicks once the pointer reaches it, so drive mode
         // treats it as a window on top even while the panel lets clicks through.

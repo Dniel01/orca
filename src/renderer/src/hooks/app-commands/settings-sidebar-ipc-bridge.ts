@@ -18,6 +18,7 @@ import { openPluginInstallLink } from '../../store/plugins/navigation/plugin-pre
 import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-window-event'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { registerMobilePairingIpcBridge } from '@/components/settings/mobile/pairing/mobile-qr-auto-generate'
+import { requestFreefallShortcuts } from '@/components/settings/freefall/open-freefall-shortcuts'
 
 export function openSettingsFromShortcut(): void {
   useAppStore.getState().openSettingsPage()
@@ -63,6 +64,16 @@ export function toggleFloatingTerminalFromShortcut(): void {
 
 export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): void {
   unsubs.push(window.api.ui.onOpenSettings(openSettingsFromShortcut))
+  if (window.api.freefall?.onOpenShortcuts) {
+    unsubs.push(
+      window.api.freefall.onOpenShortcuts(() => {
+        requestFreefallShortcuts()
+        const store = useAppStore.getState()
+        store.openSettingsTarget({ pane: 'freefall', repoId: null })
+        store.openSettingsPage()
+      })
+    )
+  }
   registerMobilePairingIpcBridge(unsubs)
 
   const unsubscribeOpenSkillShare = window.api.ui.onOpenSkillShare?.((shareId) => {

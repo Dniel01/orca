@@ -15,4 +15,5 @@ export type FreefallApi = {
   saveJevKey: (key: string) => Promise<FreefallSnapshot>
   clearJevKey: () => Promise<FreefallSnapshot>
   onStatus: (listener: (snapshot: FreefallSnapshot) => void) => () => void
+  onOpenShortcuts: (listener: () => void) => () => void
 }

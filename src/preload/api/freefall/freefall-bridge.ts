@@ -25,5 +25,9 @@ export const freefallApi = {
   onStatus: (listener: (snapshot: FreefallSnapshot) => void): (() => void) =>
     subscribeToIpc('freefall:status', (_event, snapshot: FreefallSnapshot) => {
       listener(snapshot)
+    }),
+  onOpenShortcuts: (listener: () => void): (() => void) =>
+    subscribeToIpc('freefall:openShortcuts', () => {
+      listener()
     })
 } satisfies PreloadApi['freefall']

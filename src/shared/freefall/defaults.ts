@@ -14,9 +14,12 @@ import type {
 const MODES = new Set<FreefallMode>(['background', 'drive', 'guide', 'dry-run'])
 const CAPTURE_MODES = new Set<FreefallCaptureMode>(['screen', 'app'])
 
+/** The old factory talk chord, Control+Space. It is not a default anymore. */
 export function defaultFreefallShortcut(): FreefallTalkShortcut {
   return { keyCode: 49, control: true, option: false, shift: false, command: false }
 }
+
+export { macosUsesFreefallShortcut } from './macos-chords'
 
 export function sameFreefallShortcut(a: FreefallTalkShortcut, b: FreefallTalkShortcut): boolean {
   return (
@@ -50,7 +53,8 @@ export function defaultFreefallPreferences(): FreefallPreferences {
     enabled: false,
     provider: 'claude-cli',
     model: 'haiku',
-    talkShortcut: defaultFreefallShortcut(),
+    talkShortcut: null,
+    talkShortcutChosen: false,
     pinShortcut: null,
     pointShortcut: null,
     language: 'es',
@@ -113,8 +117,30 @@ function readShortcut(value: unknown): FreefallTalkShortcut | null {
   }
 }
 
-function shortcutChoice(value: unknown): FreefallTalkShortcut {
-  return readShortcut(value) ?? defaultFreefallShortcut()
+function isLegacyDefaultTalk(shortcut: FreefallTalkShortcut): boolean {
+  return sameFreefallShortcut(shortcut, defaultFreefallShortcut())
+}
+
+/**
+ * Missing talk stays empty. Control+Space is removed unless the person chose it.
+ * Any other saved shortcut is kept.
+ */
+function resolveTalkShortcut(
+  value: unknown,
+  chosen: unknown
+): { talkShortcut: FreefallTalkShortcut | null; talkShortcutChosen: boolean } {
+  const flagged = chosen === true
+  if (value == null) {
+    return { talkShortcut: null, talkShortcutChosen: flagged }
+  }
+  const read = readShortcut(value)
+  if (!read) {
+    return { talkShortcut: null, talkShortcutChosen: flagged }
+  }
+  if (!flagged && isLegacyDefaultTalk(read)) {
+    return { talkShortcut: null, talkShortcutChosen: false }
+  }
+  return { talkShortcut: read, talkShortcutChosen: true }
 }
 
 /** Missing or unusable means no shortcut. It does not invent one. */
@@ -137,7 +163,7 @@ export function shortcutPatchWithoutDuplicates(
   if (next.talkShortcut && freefallShortcutConflicts(current, 'talkShortcut', next.talkShortcut)) {
     delete next.talkShortcut
   }
-  const talkShortcut = next.talkShortcut ?? current.talkShortcut
+  const talkShortcut = next.talkShortcut === undefined ? current.talkShortcut : next.talkShortcut
   if (
     next.pinShortcut &&
     freefallShortcutConflicts(
@@ -180,15 +206,16 @@ export function resolveFreefallPreferences(
   const captureMode = CAPTURE_MODES.has(raw.captureMode as FreefallCaptureMode)
     ? (raw.captureMode as FreefallCaptureMode)
     : 'screen'
-  const talkShortcut = shortcutChoice(raw.talkShortcut)
+  const talk = resolveTalkShortcut(raw.talkShortcut, raw.talkShortcutChosen)
+  const talkShortcut = talk.talkShortcut
   let pinShortcut = optionalShortcut(raw.pinShortcut)
   let pointShortcut = optionalShortcut(raw.pointShortcut)
-  if (pinShortcut && sameFreefallShortcut(pinShortcut, talkShortcut)) {
+  if (pinShortcut && talkShortcut && sameFreefallShortcut(pinShortcut, talkShortcut)) {
     pinShortcut = null
   }
   if (
     pointShortcut &&
-    (sameFreefallShortcut(pointShortcut, talkShortcut) ||
+    ((talkShortcut && sameFreefallShortcut(pointShortcut, talkShortcut)) ||
       (pinShortcut !== null && sameFreefallShortcut(pointShortcut, pinShortcut)))
   ) {
     pointShortcut = null
@@ -198,6 +225,7 @@ export function resolveFreefallPreferences(
     provider: model.provider,
     model: model.model,
     talkShortcut,
+    talkShortcutChosen: talk.talkShortcutChosen,
     pinShortcut,
     pointShortcut,
     language: languageChoice(raw.language),
@@ -228,6 +256,7 @@ export function freefallSettingsPayload(
       provider: prefs.provider,
       model: prefs.model,
       talkShortcut: prefs.talkShortcut,
+      talkShortcutChosen: prefs.talkShortcutChosen,
       pinShortcut: prefs.pinShortcut,
       pointShortcut: prefs.pointShortcut,
       language: prefs.language,

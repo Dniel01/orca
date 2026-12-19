@@ -38,6 +38,8 @@ export type FreefallServiceDeps = {
   uiLanguage: () => FreefallUiLanguage
   logStderr: (text: string) => void
   onSnapshot: (snapshot: FreefallSnapshot) => void
+  /** The mascot asked to open Ajustes › Ghost › Atajos. */
+  onOpenShortcuts?: () => void
   /** Ghost's data folder. Remote orders are appended here, never what was on screen. */
   dataDir?: string
   /** Loads the sealed key into memory. The value never crosses this boundary. */

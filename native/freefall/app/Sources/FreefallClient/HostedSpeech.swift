@@ -63,6 +63,14 @@ public final class HostedSpeech: @unchecked Sendable {
         SFSpeechRecognizer(locale: locale)?.supportsOnDeviceRecognition ?? false
     }
 
+    /// Locale identifiers this Mac can recognize without sending audio away.
+    public static func onDeviceIdentifiers() -> [String] {
+        SFSpeechRecognizer.supportedLocales().compactMap { locale in
+            guard SFSpeechRecognizer(locale: locale)?.supportsOnDeviceRecognition == true else { return nil }
+            return locale.identifier.replacingOccurrences(of: "_", with: "-")
+        }
+    }
+
     public static func authorization() -> String {
         switch SFSpeechRecognizer.authorizationStatus() {
         case .authorized: return "granted"

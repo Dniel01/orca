@@ -128,10 +128,19 @@ public final class BuddyModel: ObservableObject {
     /// Loose mascot held still while the type-in field is open.
     public private(set) var heldForTyping = false
     public private(set) var dragging = false
-    var dragStartTip: CGPoint?
+    /// Tip minus the pointer at the moment the drag started. The pointer is in screen points.
+    var dragGrab = CGSize.zero
     /// Text the person types under the mascot. Enter sends it as an order.
     @Published public var draft = ""
     @Published public private(set) var composeOpen = false
+    /// A full sentence under the pet when a listen fails. Stays until the next listen or until they write.
+    @Published public var hearingNote: String?
+    /// The «Escríbelo tú» button under `hearingNote`. The field stays closed until they press it.
+    @Published public var writeOffer = false
+    /// First launch with no talk shortcut: «Elige un atajo para hablarme».
+    @Published public var shortcutPrompt = false
+    /// Opens Ajustes › Ghost › Atajos. The overlay does not take the keyboard for this.
+    public var onOpenShortcuts: (() -> Void)?
     /// The trimmed line, the same text a finished voice turn would hand on.
     public var onOrder: ((String) -> Void)?
     /// True when the field opens, false when it closes. The window takes the
@@ -405,24 +414,42 @@ public final class BuddyModel: ObservableObject {
         onOrder?(text)
     }
 
-    /// Head-shake state plus the type-in field, so the person can write it.
+    /// The reason stays on the pet. Writing is a button, so the field does not take the keyboard by itself.
     public func misheard(_ text: String) {
-        showError(text)
+        hearingNote = text
+        writeOffer = true
+        shortcutPrompt = false
+        set(state: .error, text: "")
+    }
+
+    /// The person asked to type. Only then does the field open.
+    public func openWrite() {
+        hearingNote = nil
+        writeOffer = false
         openCompose()
     }
 
-    public func dragBegan() {
+    /// `pointer` is the screen position. The grab offset keeps the pet on the same pixel of the cursor.
+    public func dragBegan(at pointer: CGPoint) {
         guard !dragging, flight == nil, pinned || heldForTyping else { return }
-        dragStartTip = pose.tip
+        dragGrab = CGSize(width: pose.tip.x - pointer.x, height: pose.tip.y - pointer.y)
         dragging = true
         velocity = .zero
+        var p = pose
+        p.tilt = 0
+        p.scale = 1
+        p.trail = []
+        pose = p
     }
 
-    public func dragMoved(by translation: CGSize) {
-        guard dragging, let start = dragStartTip else { return }
-        let next = CGPoint(x: start.x + translation.width, y: start.y + translation.height)
+    public func dragMoved(to pointer: CGPoint) {
+        guard dragging else { return }
+        let next = CGPoint(x: pointer.x + dragGrab.width, y: pointer.y + dragGrab.height)
         var p = pose
         p.tip = next
+        p.tilt = 0
+        p.scale = 1
+        p.trail = []
         pose = p
         velocity = .zero
         if pinned { pinnedPoint = next }
@@ -431,7 +458,7 @@ public final class BuddyModel: ObservableObject {
     public func dragEnded() {
         let was = dragging
         dragging = false
-        dragStartTip = nil
+        dragGrab = .zero
         if was, pinned { onPlace?(currentPlace) }
     }
 

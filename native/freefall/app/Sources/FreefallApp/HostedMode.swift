@@ -11,7 +11,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     let state: AppState
     let speech = HostedSpeech()
     private var settings: HostedSettings?
-    private var hotkey: Hotkey?
+    private var talkCapture: TalkCapture?
     private var pinHotkey: Hotkey?
     private var pointHotkey: Hotkey?
     private var samplingFromTalk = false
@@ -33,6 +33,12 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var pointEscapeLocal: Any?
     private var escapes = KillSwitch()
     private var speechProblem: String?
+    /// Shown once per launch when talk has no shortcut.
+    private var offeredShortcut = false
+    /// True only after the microphone has started for this hold.
+    private var listeningNow = false
+    private var askedMic = false
+    private var askedSpeech = false
     private let decisionPath = FileManager.default.temporaryDirectory
         .appendingPathComponent("freefall-decision-\(UUID().uuidString).json").path
     /// How long the last review of a dictated order took. Nil when it did not run.
@@ -90,6 +96,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.overlay.model.onOrder = { [weak self] text in self?.sendOrder(text) }
         state.overlay.model.onRemoteAnswer = { [weak self] yes in self?.answerRemote(yes) }
         state.overlay.model.onPickApp = { [weak self] name in self?.pickApp(name) }
+        state.overlay.model.onOpenShortcuts = { [weak self] in self?.askForShortcut() }
         DispatchQueue.global(qos: .utility).async { _ = InstalledApps.names() }
         state.overlay.model.onPlace = { MascotStore.save($0, MascotStore.defaults) }
         state.overlay.model.apply(MascotStore.load(MascotStore.defaults))
@@ -98,6 +105,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.overlay.show()
         watchPointing()
         speech.warm()
+        requestHearingIfNeeded()
         state.shortcutsChanged = { [weak self] in self?.registerTalk() }
         SecureFieldMask.restoreAfterCrash()
         watch = state.objectWillChange.sink { [weak self] _ in
@@ -175,16 +183,14 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         if !next.reviewDictation { lastCorrectionMs = nil }
         state.session?.noteHearing(review: next.reviewDictation, model: next.correctionModel)
         var companion = state.companion
-        companion.talk = HostedShortcuts.shortcut(next.talkShortcut)
+        if let raw = next.talkShortcut {
+            companion.talk = HostedShortcuts.shortcut(raw)
+        }
         companion.memoryEnabled = false
         companion.open = nil
-        if companion != state.companion { state.companion = companion } else { registerTalk() }
-        let locale = SpeechFallback.locale(voiceLanguage: next.language)
-        if !speech.supportsOnDevice(locale) {
-            speechProblem = "speech-language"
-        } else if speechProblem == "speech-language" {
-            speechProblem = nil
-        }
+        if companion != state.companion { state.companion = companion }
+        registerTalk()
+        refreshSpeechLanguage()
         guard allowsCapture() else {
             state.session?.close()
             state.session = nil
@@ -338,7 +344,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func registerTalk() {
-        hotkey = nil
+        talkCapture?.stop()
+        talkCapture = nil
         pinHotkey = nil
         pointHotkey = nil
         guard let settings else {
@@ -355,10 +362,25 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             if !made.registered || held { taken = true }
             return made.registered ? made : nil
         }
-        let talk = plan.talk
-        hotkey = keep(Hotkey(id: 1, keyCode: UInt32(talk.keyCode), modifiers: talk.carbonModifiers,
-                             down: { [weak self] in self?.talkDown() },
-                             up: { [weak self] in self?.talkUp() }), shortcut: talk)
+        if let raw = plan.talk, let talk = TalkShortcutPolicy.kept(raw, chosen: settings.talkShortcutChosen) {
+            state.overlay.model.shortcutPrompt = false
+            let capture = TalkCapture(
+                shortcut: talk,
+                onDown: { [weak self] in self?.talkDown() },
+                onUp: { [weak self] in self?.talkUp() })
+            talkCapture = capture
+            if !capture.registered { taken = true }
+            GhostLog.shared.write(event: "shortcut-install", fields: [
+                "registered": capture.registered ? "yes" : "no",
+                "macos": TalkShortcutPolicy.macOSUses(talk) ? "yes" : "no",
+            ])
+        } else {
+            if !offeredShortcut {
+                offeredShortcut = true
+                state.overlay.model.shortcutPrompt = true
+            }
+            GhostLog.shared.write(event: "shortcut-install", fields: ["registered": "none", "macos": "no"])
+        }
         if let pin = plan.pin {
             pinHotkey = keep(Hotkey(id: 4, keyCode: UInt32(pin.keyCode), modifiers: pin.carbonModifiers,
                                     down: { [weak self] in
@@ -388,40 +410,47 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     // MARK: speech
 
     private func talkDown() {
+        GhostLog.shared.write(event: "shortcut", fields: ["edge": "down"])
         state.overlay.model.reveal()
         guard allowsCapture() else { return }
-        listenTurn += 1
+        guard !listeningNow else { return }
+        let lang = settings?.uiLanguage ?? "es"
+        let mic = microphone()
+        let speechAuth = HostedSpeech.authorization()
+        GhostLog.shared.write(event: "permissions", fields: ["mic": mic, "speech": speechAuth])
+        if mic == "not-asked" || speechAuth == "not-asked" {
+            requestHearingIfNeeded()
+            showHearing("ask-permission", sticky: false)
+            return
+        }
+        if mic != "granted" {
+            showHearing("mic-permission")
+            return
+        }
+        if speechAuth != "granted" {
+            showHearing("speech-permission")
+            return
+        }
+        let ids = HostedSpeech.onDeviceIdentifiers()
+        let parts = speechParts()
+        if !ids.isEmpty, SpeechLocalePick.pick(language: parts.language, region: parts.region, macLanguage: parts.mac, identifiers: ids) == nil {
+            showHearing("speech-language")
+            return
+        }
+        let locale = listenLocale(ids: ids, parts: parts)
+        speechProblem = nil
         dropListen = false
         fixingHearing = false
+        state.overlay.model.hearingNote = nil
+        state.overlay.model.writeOffer = false
         state.overlay.model.appChoice = nil
         state.overlay.model.hostedReply = nil
-        watchEscape()
-        let lang = settings?.uiLanguage ?? "es"
-        let locale = SpeechFallback.locale(voiceLanguage: settings?.language ?? "")
-        if !speech.supportsOnDevice(locale) {
-            speechProblem = "speech-language"
-            state.overlay.model.showError(HostedStrings.problem("speech-language", language: lang))
-            publish()
-            return
-        }
-        if HostedSpeech.authorization() != "granted" {
-            speechProblem = "speech-permission"
-            state.overlay.model.showError(HostedStrings.problem("speech-permission", language: lang))
-            publish()
-            return
-        }
-        if microphone() != "granted" {
-            speechProblem = "mic-permission"
-            state.overlay.model.showError(HostedStrings.problem("mic-permission", language: lang))
-            publish()
-            return
-        }
-        speechProblem = nil
         speech.warm()
         let pointWhileTalking = settings.map { HostedShortcuts.plan($0).pointWhileTalking } ?? true
         let hints = InstalledApps.hints()
         let review = settings?.reviewDictation ?? true
         do {
+            listenTurn += 1
             try speech.start(locale: locale, hints: hints) { [weak self] text in
                 guard let self else { return }
                 let shown = review
@@ -429,23 +458,80 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
                     : text
                 self.state.overlay.model.transcript(shown)
             }
+            listeningNow = true
             state.overlay.model.set(state: .listening)
+            GhostLog.shared.write(event: "listen-start", fields: ["locale": locale.identifier])
+            watchEscape()
             if pointWhileTalking {
                 samplingFromTalk = true
                 state.overlay.model.onSample = { [weak self] point in self?.sample(at: point) }
                 sample(at: Displays.pointer)
             }
         } catch HostedSpeechError.notOnDevice {
-            speechProblem = "speech-language"
-            state.overlay.model.showError(HostedStrings.problem("speech-language", language: lang))
+            showHearing("speech-language")
+            return
+        } catch HostedSpeechError.noAudio {
+            showHearing("no-audio")
+            return
+        } catch HostedSpeechError.noPermission {
+            showHearing(microphone() == "granted" ? "speech-permission" : "mic-permission")
+            return
         } catch {
-            speechProblem = "mic-permission"
-            state.overlay.model.showError(HostedStrings.problem("mic-permission", language: lang))
+            showHearing("no-audio")
+            return
         }
         publish()
     }
 
+    private func showHearing(_ code: String, sticky: Bool = true) {
+        let lang = settings?.uiLanguage ?? "es"
+        if sticky {
+            speechProblem = code
+        }
+        let line = HearingLines.sentence(code, language: lang) ?? HostedStrings.problem(code, language: lang)
+        state.overlay.model.hearingNote = line
+        state.overlay.model.writeOffer = true
+        state.overlay.model.set(state: .error, text: "")
+        GhostLog.shared.write(event: "hear-error", fields: ["code": code])
+        publish()
+    }
+
+    private func speechParts() -> (language: String, region: String, mac: String) {
+        let region = Locale.current.region?.identifier ?? ""
+        let mac = Locale.current.language.languageCode?.identifier ?? ""
+        return (settings?.language ?? "", region, mac)
+    }
+
+    private func listenLocale(ids: [String], parts: (language: String, region: String, mac: String)) -> Locale {
+        if let id = SpeechLocalePick.pick(language: parts.language, region: parts.region, macLanguage: parts.mac, identifiers: ids) {
+            return Locale(identifier: id)
+        }
+        return Locale(identifier: SpeechLocalePick.guess(language: parts.language, region: parts.region, macLanguage: parts.mac))
+    }
+
+    private func refreshSpeechLanguage() {
+        let ids = HostedSpeech.onDeviceIdentifiers()
+        let parts = speechParts()
+        if ids.isEmpty {
+            if speechProblem == "speech-language" { speechProblem = nil }
+            return
+        }
+        if SpeechLocalePick.pick(language: parts.language, region: parts.region, macLanguage: parts.mac, identifiers: ids) == nil {
+            speechProblem = "speech-language"
+        } else if speechProblem == "speech-language" {
+            speechProblem = nil
+        }
+    }
+
+    /// Corner opens Ajustes › Ghost › Atajos. Ghost itself does not become the front app.
+    private func askForShortcut() {
+        let line = "{\"type\":\"openSettings\",\"pane\":\"freefall\",\"section\":\"freefall-shortcuts\"}\n"
+        var bytes = Array(line.utf8)
+        _ = bytes.withUnsafeMutableBytes { Darwin.write(STDOUT_FILENO, $0.baseAddress, $0.count) }
+    }
+
     private func talkUp() {
+        GhostLog.shared.write(event: "shortcut", fields: ["edge": "up"])
         if samplingFromTalk {
             samplingFromTalk = false
             state.overlay.model.onSample = nil
@@ -453,11 +539,17 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         silenceEscape()
         if dropListen {
             dropListen = false
+            listeningNow = false
             speech.cancel()
             state.overlay.model.clearTranscript()
             publish()
             return
         }
+        guard listeningNow else {
+            publish()
+            return
+        }
+        listeningNow = false
         let turn = listenTurn
         let review = settings?.reviewDictation ?? true
         let model = settings?.correctionModel ?? "haiku"
@@ -472,9 +564,14 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             }
             DispatchQueue.main.async {
                 guard let self, turn == self.listenTurn, !self.dropListen else { return }
+                let heard = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                GhostLog.shared.write(event: "listen-end", fields: [
+                    "chars": String(text.count),
+                    "empty": heard.isEmpty ? "yes" : "no",
+                ])
                 self.lastHeard = text
                 self.lastCorrectionMs = outcome.milliseconds
-                if text.isEmpty {
+                if heard.isEmpty {
                     self.fixingHearing = true
                     self.speechProblem = "nothing-heard"
                     self.state.overlay.model.misheard(HostedStrings.problem("nothing-heard", language: lang))
@@ -514,6 +611,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 
     private func cancelListen() {
         dropListen = true
+        listeningNow = false
         listenTurn += 1
         samplingFromTalk = false
         silenceEscape()
@@ -586,6 +684,36 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: permissions
+
+    private func requestHearingIfNeeded() {
+        let mic = microphone()
+        let speechAuth = HostedSpeech.authorization()
+        GhostLog.shared.write(event: "permissions", fields: ["mic": mic, "speech": speechAuth])
+        if mic == "not-asked" {
+            guard !askedMic else { return }
+            askedMic = true
+            AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
+                DispatchQueue.main.async {
+                    GhostLog.shared.write(event: "permission-result", fields: ["mic": granted ? "granted" : "missing"])
+                    self?.requestSpeechIfNeeded()
+                    self?.permissionsTick()
+                }
+            }
+            return
+        }
+        requestSpeechIfNeeded()
+    }
+
+    private func requestSpeechIfNeeded() {
+        guard HostedSpeech.authorization() == "not-asked", !askedSpeech else { return }
+        askedSpeech = true
+        speech.requestAuthorization { [weak self] granted in
+            DispatchQueue.main.async {
+                GhostLog.shared.write(event: "permission-result", fields: ["speech": granted ? "granted" : "missing"])
+                self?.permissionsTick()
+            }
+        }
+    }
 
     private func permissionsTick() {
         // Corner is gone: the helper must not stay on screen by itself.
@@ -755,6 +883,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 
     private func cleanup() {
         poll?.invalidate()
+        talkCapture?.stop()
+        talkCapture = nil
         silenceEscape()
         silencePointing()
         speech.cancel()
