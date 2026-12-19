@@ -5,8 +5,8 @@ import { ORCA_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-comma
 
 const ORCA = process.platform === 'win32' ? 'orca' : ORCA_CLI_SHELL_LAUNCHER
 
-/** NeXus: what every bot does the moment a job it was given ends, whoever gave it. */
-export const REPORT_BACK_RULE = `- The moment a job another bot or agent gave you is finished, blocked or needs your owner, tell whoever gave it at once: reply to its message (\`${ORCA} orchestration reply --id <message_id>\`) with the outcome in a few lines (done and where the result is, or what blocks it). Never end the job in silence; Orca also passes your final message back to them when you forget.`
+/** NeXus: every job gets a word at once, then progress, then the result, whoever gave it. */
+export const REPORT_BACK_RULE = `- Every job, whoever gives it (your owner, Grok Bot, or another bot), gets a word at once. Reply "received" the moment it arrives, then progress with the percent done, and at the end the result. If the work stops or is blocked, tell whoever gave it at once; do not wait for them to ask. A decision that does not need your owner's hand (accounts, keys, Mac permissions, publishing, spending, or deleting) you take, note, and go on. Never stay silent. Reply to its message (\`${ORCA} orchestration reply --id <message_id>\`) with those words in a few lines. Orca also passes your final message back to them when you forget.`
 
 /** NeXus: the owner does not want to hear who does what; delegation is quiet and the result speaks. */
 export const QUIET_DELEGATION_RULE =
