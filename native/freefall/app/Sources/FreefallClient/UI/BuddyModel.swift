@@ -113,6 +113,24 @@ public final class BuddyModel: ObservableObject {
     }
 
     public var followPointer = true
+    /// Corner mascot: pinned stays at `pinnedPoint` and can be dragged.
+    /// Loose follows the pointer. Remembered by the caller (`onPlace`).
+    @Published public private(set) var pinned = false
+    public private(set) var pinnedPoint: CGPoint?
+    /// Loose mascot held still while the type-in field is open.
+    public private(set) var heldForTyping = false
+    public private(set) var dragging = false
+    var dragStartTip: CGPoint?
+    /// Text the person types under the mascot. Enter sends it as an order.
+    @Published public var draft = ""
+    @Published public private(set) var composeOpen = false
+    /// The trimmed line, the same text a finished voice turn would hand on.
+    public var onOrder: ((String) -> Void)?
+    /// True when the field opens, false when it closes. The window takes the
+    /// keyboard for the open call and gives it back on the close call.
+    public var onCompose: ((Bool) -> Void)?
+    /// Pin, release, or a finished drag. The hosted app writes this to disk.
+    public var onPlace: ((MascotPlace) -> Void)?
     /// Global frame of the visible pill (for click routing), set by the view.
     public var pillRect: CGRect?
     public var onStop: (() -> Void)?
@@ -237,6 +255,127 @@ public final class BuddyModel: ObservableObject {
     }
 
     public func setMicLevel(_ level: Double) { rawLevel = min(1, max(0, level)) }
+
+    // MARK: - Corner mascot (hosted)
+
+    public var currentPlace: MascotPlace {
+        if pinned, let p = pinnedPoint { return .pinned(at: p) }
+        return .loose
+    }
+
+    /// Restores a place saved on a previous launch. Does not write it back.
+    public func apply(_ place: MascotPlace) {
+        guard let p = place.point else {
+            pinned = false
+            pinnedPoint = nil
+            if !composeOpen {
+                heldForTyping = false
+                followPointer = true
+            }
+            return
+        }
+        pinned = true
+        pinnedPoint = p
+        followPointer = false
+        heldForTyping = false
+        velocity = .zero
+        var next = pose
+        next.tip = p
+        pose = next
+    }
+
+    /// The ⌥⌘F shortcut and the pin button. While the field is open, releasing
+    /// the pin keeps the mascot still until the field closes.
+    public func togglePin() {
+        if pinned {
+            pinned = false
+            pinnedPoint = nil
+            if composeOpen {
+                heldForTyping = true
+                followPointer = false
+            } else {
+                heldForTyping = false
+                followPointer = true
+            }
+        } else {
+            pinned = true
+            pinnedPoint = pose.tip
+            heldForTyping = false
+            followPointer = false
+        }
+        velocity = .zero
+        onPlace?(currentPlace)
+    }
+
+    /// A click on the mascot, or a turn the helper did not understand.
+    public func openCompose() {
+        let opening = !composeOpen
+        if !pinned {
+            heldForTyping = true
+            followPointer = false
+            velocity = .zero
+        }
+        composeOpen = true
+        if opening { onCompose?(true) }
+    }
+
+    public func closeCompose() {
+        guard composeOpen else { return }
+        composeOpen = false
+        draft = ""
+        if heldForTyping {
+            heldForTyping = false
+            if !pinned { followPointer = true }
+        }
+        velocity = .zero
+        onCompose?(false)
+    }
+
+    /// Blank text stays in the field. Anything else is one order, then the field closes.
+    public func submitCompose() {
+        guard let text = TypedOrder.command(draft) else { return }
+        closeCompose()
+        onOrder?(text)
+    }
+
+    /// Head-shake state plus the type-in field, so the person can write it.
+    public func misheard(_ text: String) {
+        showError(text)
+        openCompose()
+    }
+
+    public func dragBegan() {
+        guard !dragging, flight == nil, pinned || heldForTyping else { return }
+        dragStartTip = pose.tip
+        dragging = true
+        velocity = .zero
+    }
+
+    public func dragMoved(by translation: CGSize) {
+        guard dragging, let start = dragStartTip else { return }
+        let next = CGPoint(x: start.x + translation.width, y: start.y + translation.height)
+        var p = pose
+        p.tip = next
+        pose = p
+        velocity = .zero
+        if pinned { pinnedPoint = next }
+    }
+
+    public func dragEnded() {
+        let was = dragging
+        dragging = false
+        dragStartTip = nil
+        if was, pinned { onPlace?(currentPlace) }
+    }
+
+    /// Where the mascot rests this frame. Nil keeps the last tip (a drag, a
+    /// typed line, or a flight). Pinned wins over the pointer.
+    func homeTarget(pointer: CGPoint) -> CGPoint? {
+        if dragging { return nil }
+        if pinned, let point = pinnedPoint { return point }
+        if heldForTyping || !followPointer { return nil }
+        return CGPoint(x: pointer.x + Theme.Buddy.restOffset.width, y: pointer.y + Theme.Buddy.restOffset.height)
+    }
 
     public func draw(_ i: Ink) {
         ink.append(i)
@@ -372,9 +511,9 @@ public final class BuddyModel: ObservableObject {
                 p.scale = 1
                 if flightRipples { clickRipple(at: f.end) }
             }
-        } else if followPointer && state != .working && state != .waiting && !(holdUntil.map { t < $0 } ?? false) {
-            // Critically-damped-ish spring toward pointer + rest offset.
-            let target = CGPoint(x: pointer.x + Theme.Buddy.restOffset.width, y: pointer.y + Theme.Buddy.restOffset.height)
+        } else if let target = homeTarget(pointer: pointer), state != .working, state != .waiting,
+                  !(holdUntil.map { t < $0 } ?? false) {
+            // Critically-damped-ish spring toward the pointer, or the pinned point.
             let k = 120.0, damp = 2 * sqrt(k) * 0.72
             let ax = k * (target.x - p.tip.x) - damp * velocity.x
             let ay = k * (target.y - p.tip.y) - damp * velocity.y

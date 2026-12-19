@@ -1,4 +1,5 @@
 import AppKit
+import FreefallCore
 import SwiftUI
 
 /// Transparent panel covering one screen at screen-saver level. Click-through
@@ -126,12 +127,23 @@ struct OverlayRootView: View {
                     .allowsHitTesting(false)
             }
             if model.visible && onThisScreen {
-                BuddyView(state: model.state, micLevel: model.micLevel, time: pose.time, breath: pose.breath,
-                          burst: model.burstStart.map { pose.time - $0 })
-                    .scaleEffect(pose.scale, anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
-                    .rotationEffect(.degrees(pose.tilt), anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
-                    .position(x: tip.x - 3 + 14 + pose.shake, y: tip.y - 3 + 14)
-                    .allowsHitTesting(false)
+                if Theme.hostedSolid {
+                    let burst = model.burstStart.map { pose.time - $0 }
+                    let sinceError = model.errorStart.map { pose.time - $0 }
+                    CornerMascotButton(model: model, time: pose.time, burst: burst, sinceError: sinceError)
+                        .scaleEffect(pose.scale)
+                        .rotationEffect(.degrees(pose.tilt))
+                        .position(center)
+                    CornerPinButton(model: model)
+                        .position(CornerMascot.pinCenter(from: center))
+                } else {
+                    BuddyView(state: model.state, micLevel: model.micLevel, time: pose.time, breath: pose.breath,
+                              burst: model.burstStart.map { pose.time - $0 })
+                        .scaleEffect(pose.scale, anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
+                        .rotationEffect(.degrees(pose.tilt), anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
+                        .position(x: tip.x - 3 + 14 + pose.shake, y: tip.y - 3 + 14)
+                        .allowsHitTesting(false)
+                }
                 if let reply = model.hostedReply {
                     let maxBox = CGSize(width: min(340, max(1, size.width - 16)), height: min(300, max(1, size.height - 16)))
                     let measured = replySize ?? maxBox
@@ -164,7 +176,12 @@ struct OverlayRootView: View {
                         Color.clear.preference(key: PillFrameKey.self, value: g.frame(in: .named("overlay")))
                     })
                     .frame(width: 600, height: 60)
+                    .allowsHitTesting(model.confirm != nil || Self.labelShown(model))
                     .position(x: center.x, y: center.y + Theme.Buddy.pillGap + 15)
+                if Theme.hostedSolid && model.composeOpen {
+                    CornerComposeField(model: model)
+                        .position(CornerMascot.fieldCenter(from: center, confirm: model.confirm != nil))
+                }
             }
         }
         .coordinateSpace(name: "overlay")
@@ -180,6 +197,11 @@ struct OverlayRootView: View {
             else if next != .zero, next != replySize { replySize = next }
         }
         .accessibilityHidden(model.confirm == nil)
+    }
+
+    /// The word under the mascot. Hidden while the type-in field is open, so the two don't stack.
+    static func labelShown(_ model: BuddyModel) -> Bool {
+        model.state != .idle && !model.labelText.isEmpty && !(Theme.hostedSolid && model.composeOpen)
     }
 }
 
@@ -265,7 +287,7 @@ struct PillContent: View {
                 ConfirmPill(summary: c.summary, remaining: c.remaining(at: time), total: c.total, hovering: c.hoverStart != nil,
                             onApprove: { model.answerConfirm(true, source: $0) }, onCancel: { model.answerConfirm(false) })
                     .onHover { model.hoverConfirm($0) }
-            } else if model.state != .idle && !model.labelText.isEmpty {
+            } else if OverlayRootView.labelShown(model) {
                 LabelPill(state: model.state, text: model.labelText, time: time, onStop: { model.onStop?() })
             }
         }
@@ -304,6 +326,7 @@ public final class OverlayController {
     }
 
     public func hide() {
+        silenceTypingKeys()
         timer?.invalidate()
         timer = nil
         panels.forEach { $0.orderOut(nil) }
@@ -345,15 +368,66 @@ public final class OverlayController {
         let pointer = Displays.pointer
         model.advance(pointer: pointer)
         drawing.step(pointer: pointer, now: model.pose.time)
-        // Clicks pass through except over a pill or the hosted reply.
+        // Clicks pass through except over a pill, the hosted reply, or the mascot.
         let reply = model.hostedReply == nil ? nil : model.replyRect
-        let hot = [model.pillRect, reply].compactMap { $0?.insetBy(dx: -2, dy: -2) }
+        var hot = [model.pillRect, reply].compactMap { $0?.insetBy(dx: -2, dy: -2) }
+        if Theme.hostedSolid && model.visible {
+            let c = CGPoint(x: model.pose.tip.x + Theme.Buddy.tipToCenter.width,
+                            y: model.pose.tip.y + Theme.Buddy.tipToCenter.height)
+            hot.append(contentsOf: CornerMascot.hotRects(around: c, typing: model.composeOpen, confirm: model.confirm != nil))
+        }
         // The pill takes clicks once the pointer reaches it, so drive mode
         // treats it as a window on top even while the panel lets clicks through.
         OwnWindows.setTakingClicks(hot)
-        let overHot = hot.contains { $0.contains(pointer) }
+        let overHot = hot.contains { $0.contains(pointer) } || model.dragging
         for p in panels where p.ignoresMouseEvents == overHot {
             p.ignoresMouseEvents = !overHot
         }
+    }
+
+    /// The type-in field needs the keyboard. On close, focus goes back to the app that had it.
+    public func setTyping(_ open: Bool) {
+        if open {
+            let front = NSWorkspace.shared.frontmostApplication
+            let mine = Bundle.main.bundleIdentifier
+            focusPID = front?.bundleIdentifier == mine ? nil : front?.processIdentifier
+            guard let panel = panel(at: model.pose.tip) else { return }
+            panel.ignoresMouseEvents = false
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKey()
+            watchTypingKeys()
+            DispatchQueue.main.async { [weak panel] in panel?.makeKey() }
+        } else {
+            silenceTypingKeys()
+            let pid = focusPID
+            focusPID = nil
+            panels.forEach { if $0.isKeyWindow { $0.resignKey() } }
+            if let pid, let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated {
+                app.activate()
+            } else {
+                NSApp.deactivate()
+            }
+        }
+    }
+
+    private var focusPID: pid_t?
+    private var typingKeys: Any?
+
+    private func panel(at tip: CGPoint) -> OverlayPanel? {
+        panels.first { CGDisplayBounds($0.displayID).contains(tip) } ?? panels.first
+    }
+
+    private func watchTypingKeys() {
+        silenceTypingKeys()
+        typingKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, self.model.composeOpen, event.keyCode == Keys.escapeKeyCode else { return event }
+            self.model.closeCompose()
+            return nil
+        }
+    }
+
+    private func silenceTypingKeys() {
+        if let typingKeys { NSEvent.removeMonitor(typingKeys) }
+        typingKeys = nil
     }
 }

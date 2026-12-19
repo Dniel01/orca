@@ -12,6 +12,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     let speech = HostedSpeech()
     private var settings: HostedSettings?
     private var hotkey: Hotkey?
+    private var pinHotkey: Hotkey?
     private var shortcutTaken = false
     private var askedScreen = false
     private var askedAccessibility = false
@@ -63,8 +64,13 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.overlay.model.localize = { HostedStrings.ui($0, language: "es") }
         state.overlay.model.hostedCopyTitle = HostedStrings.ui("Copy", language: "es")
         state.overlay.model.hostedCloseTitle = HostedStrings.ui("Close", language: "es")
+        state.overlay.model.onCompose = { [weak self] open in self?.state.overlay.setTyping(open) }
+        state.overlay.model.onOrder = { [weak self] text in self?.sendOrder(text) }
+        state.overlay.model.onPlace = { MascotStore.save($0, MascotStore.defaults) }
+        state.overlay.model.apply(MascotStore.load(MascotStore.defaults))
         state.overlay.model.visible = true
         state.overlay.show()
+        registerPin()
         speech.warm()
         state.shortcutsChanged = { [weak self] in self?.registerTalk() }
         SecureFieldMask.restoreAfterCrash()
@@ -183,8 +189,17 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         return Shortcut(keyCode: UInt16(clamping: talk.keyCode), modifiers: mods)
     }
 
+    /// The written line joins the same path as a finished voice turn.
+    private func sendOrder(_ raw: String) {
+        guard let text = TypedOrder.command(raw) else { return }
+        state.overlay.model.hostedReply = nil
+        guard allowsCapture() else { publish(); return }
+        state.ask(text)
+    }
+
     private func registerTalk() {
         hotkey = nil
+        registerPin()
         guard let settings else { return }
         let talk = shortcut(settings.talkShortcut)
         let h = Hotkey(id: 1, keyCode: UInt32(talk.keyCode), modifiers: talk.carbonModifiers,
@@ -194,6 +209,16 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
                                          keyboardSources: AppState.keyboardSources)
         shortcutTaken = !h.registered || held
         if h.registered { hotkey = h }
+    }
+
+    /// ⌥⌘F pins or releases the mascot. Yields when the talk shortcut is the same keys.
+    private func registerPin() {
+        pinHotkey = nil
+        if let settings, shortcut(settings.talkShortcut) == Shortcut.defaultPin { return }
+        let pin = Shortcut.defaultPin
+        let h = Hotkey(id: 4, keyCode: UInt32(pin.keyCode), modifiers: pin.carbonModifiers,
+                       down: { [weak self] in self?.state.overlay.model.togglePin() }, up: {})
+        if h.registered { pinHotkey = h }
     }
 
     // MARK: speech
@@ -258,11 +283,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
                 if text.isEmpty {
                     self.speechProblem = "nothing-heard"
                     let lang = self.settings?.uiLanguage ?? "es"
-                    self.state.overlay.model.showError(HostedStrings.problem("nothing-heard", language: lang))
+                    self.state.overlay.model.misheard(HostedStrings.problem("nothing-heard", language: lang))
                 } else {
                     self.speechProblem = nil
-                    self.state.overlay.model.hostedReply = nil
-                    self.state.ask(text)
+                    self.sendOrder(text)
                 }
                 self.publish()
             }

@@ -62,6 +62,8 @@ public struct Shortcut: Codable, Equatable, Hashable, Sendable {
     /// shortcut where macOS holds ⌃Space for input sources), not ⌃⌥ (the
     /// VoiceOver keys), and none of macOS's own Space shortcuts.
     public static let defaultOpen = Shortcut(keyCode: 49, modifiers: [.shift, .cmd])
+    /// Pin or release the Corner mascot from any app: ⌥⌘F.
+    public static let defaultPin = Shortcut(keyCode: 3, modifiers: [.option, .cmd])
 
     public var carbonModifiers: UInt32 { modifiers.reduce(0) { $0 | $1.carbon } }
 

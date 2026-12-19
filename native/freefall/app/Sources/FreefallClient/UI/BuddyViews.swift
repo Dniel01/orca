@@ -53,13 +53,15 @@ public struct BuddyView: View {
     public var time: Double = 0
     public var breath: Double = 0
     public var burst: Double? = nil  // seconds since a done burst started
+    public var sinceError: Double? = nil
 
-    public init(state: BuddyState, micLevel: Double = 0, time: Double = 0, breath: Double = 0, burst: Double? = nil) {
+    public init(state: BuddyState, micLevel: Double = 0, time: Double = 0, breath: Double = 0, burst: Double? = nil, sinceError: Double? = nil) {
         self.state = state
         self.micLevel = micLevel
         self.time = time
         self.breath = breath
         self.burst = burst
+        self.sinceError = sinceError
     }
 
     var glow: (Color, CGFloat, CGFloat) {
@@ -72,6 +74,15 @@ public struct BuddyView: View {
     }
 
     public var body: some View {
+        if Theme.hostedSolid {
+            CornerMascotGlyph(state: state, micLevel: micLevel, time: time, burst: burst, sinceError: sinceError)
+        } else {
+            dropBody
+        }
+    }
+
+    /// The orange drop. Normal Freefall only; `--hosted` draws the Corner mascot.
+    @ViewBuilder private var dropBody: some View {
         let reduce = Theme.Motion.reduce
         ZStack {
             if state == .listening {
