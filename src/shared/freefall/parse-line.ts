@@ -99,6 +99,8 @@ export function parseFreefallLine(line: string): FreefallStatus | null {
   const lastModelMs = readMillis(parsed.lastModelMs)
   const lastDecisionMs =
     parsed.lastDecisionMs === undefined ? null : readMillis(parsed.lastDecisionMs)
+  const lastCorrectionMs =
+    parsed.lastCorrectionMs === undefined ? null : readMillis(parsed.lastCorrectionMs)
   if (
     !phase ||
     !activity ||
@@ -109,6 +111,7 @@ export function parseFreefallLine(line: string): FreefallStatus | null {
     lastResponseMs === undefined ||
     lastModelMs === undefined ||
     lastDecisionMs === undefined ||
+    lastCorrectionMs === undefined ||
     typeof parsed.shortcutTaken !== 'boolean' ||
     typeof parsed.engineVersion !== 'string'
   ) {
@@ -125,6 +128,7 @@ export function parseFreefallLine(line: string): FreefallStatus | null {
     lastResponseMs,
     lastModelMs,
     lastDecisionMs,
+    lastCorrectionMs,
     apps,
     engineVersion: parsed.engineVersion
   }

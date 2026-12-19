@@ -131,6 +131,12 @@ class Hub:
             await ws.close(1008, "expected /v1/session")
             return
         s = Session(self.cfg, ws, task_ids=self.task_ids)
+        # App names stay on this Mac. The reviewer, when a name is in doubt,
+        # receives only that order and its few candidates.
+        from ..hearing import app_names, claude_review
+
+        s._hearing_loader = app_names
+        s._hearing_reviewer = claude_review
         try:
             async with asyncio.timeout(10):
                 raw = await ws.recv()

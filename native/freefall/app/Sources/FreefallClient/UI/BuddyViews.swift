@@ -344,3 +344,37 @@ public struct SpeechBubble: View {
         .accessibilityHidden(true)
     }
 }
+
+/// Two solid buttons when two app names are too close to guess.
+public struct AppChoiceBubble: View {
+    public let choice: BuddyModel.AppChoice
+    public let onPick: (String) -> Void
+
+    public init(choice: BuddyModel.AppChoice, onPick: @escaping (String) -> Void) {
+        self.choice = choice
+        self.onPick = onPick
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(choice.prompt)
+                .font(Theme.Typography.bubble)
+                .foregroundStyle(Theme.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                ForEach(choice.options, id: \.self) { name in
+                    Button(name) { onPick(name) }
+                        .buttonStyle(.plain)
+                        .font(Theme.Typography.bubble)
+                        .foregroundStyle(Theme.Palette.surface)
+                        .padding(.horizontal, 10)
+                        .frame(height: 28)
+                        .background(Capsule().fill(Theme.Palette.ink))
+                }
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.bubble, style: .continuous).fill(Theme.Palette.surface))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.bubble, style: .continuous).stroke(Theme.Palette.ink, lineWidth: 1))
+    }
+}

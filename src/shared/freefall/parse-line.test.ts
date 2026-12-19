@@ -37,6 +37,12 @@ describe('parseFreefallLine', () => {
     expect(parseFreefallLine(status({ lastDecisionMs: -1 }))).toBeNull()
   })
 
+  it('reads the correction time and drops a bad one', () => {
+    expect(parseFreefallLine(status())?.lastCorrectionMs).toBeNull()
+    expect(parseFreefallLine(status({ lastCorrectionMs: 12 }))?.lastCorrectionMs).toBe(12)
+    expect(parseFreefallLine(status({ lastCorrectionMs: -1 }))).toBeNull()
+  })
+
   it('does not keep a key that was stuffed into a status line', () => {
     const key = 'ff-test-key-not-real'
     const raw = JSON.parse(status({ lastDecisionMs: 300 })) as Record<string, unknown>

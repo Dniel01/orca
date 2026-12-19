@@ -84,7 +84,7 @@ public final class HostedSpeech: @unchecked Sendable {
     }
 
     /// Starts listening. Throws when this Mac cannot do `locale` on device.
-    public func start(locale: Locale, partial: @escaping (String) -> Void) throws {
+    public func start(locale: Locale, hints: [String] = [], partial: @escaping (String) -> Void) throws {
         try audioQ.sync {
             let turn = withLock { turns.start() }
             haltEngine()
@@ -100,6 +100,7 @@ public final class HostedSpeech: @unchecked Sendable {
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.requiresOnDeviceRecognition = true
             request.shouldReportPartialResults = true
+            if !hints.isEmpty { request.contextualStrings = hints }
             do {
                 try AVFAudioGuard.run {
                     let input = self.engine.inputNode

@@ -36,6 +36,19 @@ export function FreefallJevGroup({
         checked={snapshot.preferences.useJev}
         onChange={(checked) => onPatch({ useJev: checked })}
       />
+      <SettingsSwitchRow
+        label={t('freefall.dictation.review', 'Review what I dictate')}
+        description={t(
+          'freefall.dictation.reviewHint',
+          'Fixes misheard names before acting. Takes a little longer.'
+        )}
+        checked={snapshot.preferences.reviewDictation}
+        onChange={(checked) => onPatch({ reviewDictation: checked })}
+      />
+      <SettingsRow
+        label={t('freefall.dictation.model', 'Review model')}
+        control={<CorrectionModelPicker snapshot={snapshot} onPatch={onPatch} />}
+      />
       {saved ? (
         <SettingsRow
           label={t('freefall.jev.key', 'TypeSafe key')}
@@ -78,5 +91,50 @@ export function FreefallJevGroup({
         />
       )}
     </SettingsGroup>
+  )
+}
+
+function CorrectionModelPicker({
+  snapshot,
+  onPatch
+}: {
+  snapshot: FreefallSnapshot
+  onPatch: (patch: FreefallSettingsPatch) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const selected = snapshot.preferences.correctionModel
+  const options = [
+    { id: 'haiku' as const, label: t('freefall.dictation.haiku', 'Claude Haiku (fast)') },
+    {
+      id: 'sonnet' as const,
+      label: t('freefall.dictation.sonnet', 'Claude Sonnet (finer, slower)')
+    }
+  ]
+  return (
+    <div
+      className="flex gap-1"
+      role="radiogroup"
+      aria-label={t('freefall.dictation.model', 'Review model')}
+    >
+      {options.map((option) => {
+        const on = option.id === selected
+        return (
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            className={`h-7 rounded-full border px-2.5 text-xs ${
+              on
+                ? 'border-accent bg-accent text-accent-foreground'
+                : 'border-border bg-background text-foreground'
+            }`}
+            onClick={() => onPatch({ correctionModel: option.id })}
+          >
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
   )
 }

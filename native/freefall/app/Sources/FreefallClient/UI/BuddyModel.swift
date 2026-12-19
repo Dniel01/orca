@@ -210,10 +210,39 @@ public final class BuddyModel: ObservableObject {
 
     public func say(_ text: String) { bubble = Bubble(text: text, style: .say, start: Self.now) }
     public func transcript(_ text: String) {
-        if pointed != nil { return }
+        if pointed != nil || appChoice != nil { return }
         bubble = Bubble(text: text, style: .transcript, start: Self.now)
     }
     public func clearTranscript() { if bubble?.style == .transcript { bubble = nil } }
+
+    /// Two apps were too close to guess. The buttons are the only way forward.
+    public struct AppChoice: Equatable {
+        public var prompt: String
+        public var options: [String]
+        public var heard: String
+        public var order: String
+        public init(prompt: String, options: [String], heard: String, order: String) {
+            self.prompt = prompt
+            self.options = options
+            self.heard = heard
+            self.order = order
+        }
+    }
+
+    @Published public var appChoice: AppChoice?
+    /// The chosen name. The caller reads `appChoice` and then this returns.
+    public var onPickApp: ((String) -> Void)?
+
+    public func showAppChoice(_ choice: AppChoice) {
+        appChoice = choice
+        if bubble?.style == .transcript { bubble = nil }
+    }
+
+    public func pickApp(_ name: String) {
+        guard let choice = appChoice, choice.options.contains(name) else { return }
+        onPickApp?(name)
+        if appChoice == choice { appChoice = nil }
+    }
 
     /// Who answered the confirmation pill; logged with every approval.
     public enum ConfirmSource: String, Sendable {

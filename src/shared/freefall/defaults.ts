@@ -60,7 +60,9 @@ export function defaultFreefallPreferences(): FreefallPreferences {
     captureMode: 'screen',
     captureApp: '',
     acceptedRecipients: [],
-    useJev: true
+    useJev: true,
+    reviewDictation: true,
+    correctionModel: 'haiku'
   }
 }
 
@@ -204,6 +206,8 @@ export function resolveFreefallPreferences(
     captureMode,
     captureApp: typeof raw.captureApp === 'string' ? raw.captureApp : '',
     useJev: raw.useJev !== false,
+    reviewDictation: raw.reviewDictation !== false,
+    correctionModel: raw.correctionModel === 'sonnet' ? 'sonnet' : 'haiku',
     acceptedRecipients:
       acceptedRecipients !== undefined
         ? normalizeRecipients(acceptedRecipients)
@@ -233,6 +237,8 @@ export function freefallSettingsPayload(
       acceptedRecipients: prefs.acceptedRecipients,
       uiLanguage,
       useJev: prefs.useJev,
+      reviewDictation: prefs.reviewDictation,
+      correctionModel: prefs.correctionModel,
       jevKey
     }
   }

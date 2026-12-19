@@ -44,11 +44,16 @@ public struct HostedSettings: Equatable, Sendable {
     public var uiLanguage: String
     public var useJev: Bool
     public var jevKey: String
+    /// When omitted, the helper reviews dictated names before acting.
+    public var reviewDictation: Bool
+    /// `haiku` or `sonnet`. When omitted, Haiku.
+    public var correctionModel: String
 
     public init(provider: String, model: String, talkShortcut: HostedShortcut, language: String, speakReplies: Bool,
                 mode: String, driveConsent: Bool, captureMode: String, captureApp: String, acceptedRecipients: [String],
                 uiLanguage: String, useJev: Bool = true, jevKey: String = "",
-                pinShortcut: HostedShortcut? = nil, pointShortcut: HostedShortcut? = nil) {
+                pinShortcut: HostedShortcut? = nil, pointShortcut: HostedShortcut? = nil,
+                reviewDictation: Bool = true, correctionModel: String = "haiku") {
         self.provider = provider
         self.model = model
         self.talkShortcut = talkShortcut
@@ -64,6 +69,8 @@ public struct HostedSettings: Equatable, Sendable {
         self.uiLanguage = uiLanguage
         self.useJev = useJev
         self.jevKey = jevKey
+        self.reviewDictation = reviewDictation
+        self.correctionModel = correctionModel == "sonnet" ? "sonnet" : "haiku"
     }
 }
 
@@ -124,10 +131,12 @@ public struct HostedStatus: Equatable, Sendable {
     public var apps: [String]
     public var engineVersion: String
     public var lastDecisionMs: Double?
+    /// How long the last dictation review took. Null when that review did not run.
+    public var lastCorrectionMs: Double?
 
     public init(phase: String, activity: String, problem: HostedProblem?, requiredRecipients: [String],
                 permissions: [String: String], shortcutTaken: Bool, lastResponseMs: Double?, lastModelMs: Double?,
-                apps: [String], engineVersion: String, lastDecisionMs: Double? = nil) {
+                apps: [String], engineVersion: String, lastDecisionMs: Double? = nil, lastCorrectionMs: Double? = nil) {
         self.phase = phase
         self.activity = activity
         self.problem = problem
@@ -139,6 +148,7 @@ public struct HostedStatus: Equatable, Sendable {
         self.apps = apps
         self.engineVersion = engineVersion
         self.lastDecisionMs = lastDecisionMs
+        self.lastCorrectionMs = lastCorrectionMs
     }
 
     /// One stdout line. Missing clocks and problem are JSON null.
@@ -158,6 +168,7 @@ public struct HostedStatus: Equatable, Sendable {
             "lastResponseMs": lastResponseMs.map { $0 as Any } ?? NSNull(),
             "lastModelMs": lastModelMs.map { $0 as Any } ?? NSNull(),
             "lastDecisionMs": lastDecisionMs.map { $0 as Any } ?? NSNull(),
+            "lastCorrectionMs": lastCorrectionMs.map { $0 as Any } ?? NSNull(),
             "apps": apps,
             "engineVersion": engineVersion,
         ]
@@ -258,13 +269,16 @@ extension HostedSettings {
               ["es", "en"].contains(uiLanguage),
               ["claude-cli", "cursor-cli", "chatgpt"].contains(provider),
               let useJev = Self.flag(json, "useJev", fallback: true),
-              let jevKey = Self.text(json, "jevKey")
+              let jevKey = Self.text(json, "jevKey"),
+              let reviewDictation = Self.flag(json, "reviewDictation", fallback: true),
+              let correctionModel = Self.correctionModel(json)
         else { return nil }
         self.init(provider: provider, model: model,
                   talkShortcut: talk,
                   language: language, speakReplies: speakReplies, mode: mode, driveConsent: driveConsent,
                   captureMode: captureMode, captureApp: captureApp, acceptedRecipients: accepted, uiLanguage: uiLanguage,
-              useJev: useJev, jevKey: jevKey, pinShortcut: pinShortcut, pointShortcut: pointShortcut)
+              useJev: useJev, jevKey: jevKey, pinShortcut: pinShortcut, pointShortcut: pointShortcut,
+              reviewDictation: reviewDictation, correctionModel: correctionModel)
     }
 
     static func shortcut(from raw: [String: Any]) -> HostedShortcut? {
@@ -293,6 +307,13 @@ extension HostedSettings {
     static func text(_ json: [String: Any], _ key: String) -> String? {
         if json[key] == nil { return "" }
         return json[key] as? String
+    }
+
+    /// Missing means Haiku. Any other string rejects the line.
+    static func correctionModel(_ json: [String: Any]) -> String? {
+        if json["correctionModel"] == nil { return "haiku" }
+        guard let raw = json["correctionModel"] as? String, raw == "haiku" || raw == "sonnet" else { return nil }
+        return raw
     }
 }
 

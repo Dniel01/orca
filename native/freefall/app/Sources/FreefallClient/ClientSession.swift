@@ -61,6 +61,10 @@ public struct SessionConfig {
     public var onDeviceSpeech: OnDeviceRecognizer?
     /// The language Apple's on-device speech listens for.
     public var speechLocale: Locale = .current
+    /// Review a dictated order before the brain acts. Missing means on.
+    public var reviewDictation = true
+    /// `haiku` or `sonnet`. The reviewer sees only the doubtful names.
+    public var correctionModel = "haiku"
     /// Install the listen-only takeover tap. Drive always installs it; only
     /// the app's `--self-test` (a dry run) turns it off, so the test never
     /// asks for Input Monitoring.
@@ -116,7 +120,7 @@ public struct SessionEvents {
 /// The client half of PROTOCOL.md: streams frames up, runs commands down,
 /// acknowledges every line, NACKs on user input, releases held input on stop.
 public final class ClientSession {
-    public let config: SessionConfig
+    public var config: SessionConfig
     /// Pill timeout, copied from `config` so Settings can change it on the
     /// session that is already open.
     public var confirmCountdown: Double
@@ -237,6 +241,9 @@ public final class ClientSession {
         }
         simulation.targetBrowser = browser
         if let s = config.speech { setSpeech(s, key: config.speechKey) }
+        if overlay?.model.onPickApp == nil {
+            overlay?.model.onPickApp = { [weak self] name in self?.pickHeardApp(name) }
+        }
     }
 
     /// Swap the voice (Settings > Voice changed): stops the old one first.
@@ -562,9 +569,28 @@ public final class ClientSession {
 
     /// `replay: true` (History's replay) asks the brain to start it as a
     /// model task: the title may be model text, so it is never remembered.
-    public func sendText(_ text: String, replay: Bool = false) {
+    public func sendText(_ text: String, replay: Bool = false, spoken: Bool = false, reviewed: Bool = false) {
         resumeInput()
-        send(EventType.inputTextAppend, InputTextAppend(text: text, replay: replay ? true : nil))
+        send(EventType.inputTextAppend, InputTextAppend(
+            text: text, replay: replay ? true : nil, spoken: spoken ? true : nil, reviewed: reviewed ? true : nil))
+    }
+
+    /// The person picked one of the two close apps. The pair is remembered.
+    func pickHeardApp(_ name: String) {
+        guard let choice = overlay?.model.appChoice, choice.options.contains(name) else { return }
+        let order = DictationFix.replacing(choice.order, heard: choice.heard, with: name)
+        HearingVocab.save(heard: choice.heard, correct: name)
+        overlay?.model.appChoice = nil
+        overlay?.model.transcript(order)
+        sendText(order, spoken: true, reviewed: true)
+    }
+
+    /// Push the review switch to the brain without waiting for the pointer to move.
+    public func noteHearing(review: Bool, model: String) {
+        config.reviewDictation = review
+        config.correctionModel = model == "sonnet" ? "sonnet" : "haiku"
+        lastState = nil
+        publishState(force: true)
     }
 
     public func sendAudio(_ chunk: Data, seq: UInt32) {
@@ -612,28 +638,44 @@ public final class ClientSession {
             text = try? await recognizer.transcribe(pcm, locale: locale)
         }
         let heard = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        await MainActor.run { self.finishOnDevice(heard, after: e) }
+        let outcome = DictationFix.decide(
+            heard: heard, names: InstalledApps.names(), vocab: HearingVocab.load(),
+            language: locale.identifier, enabled: config.reviewDictation && !heard.isEmpty
+        ) { order, candidates in
+            ClaudeHearing.review(order: order, candidates: candidates, model: self.config.correctionModel)
+        }
+        await MainActor.run { self.finishOnDevice(heard, outcome: outcome, after: e) }
     }
 
-    func finishOnDevice(_ text: String, after e: ErrorEvent) {
+    func finishOnDevice(_ text: String, outcome: DictationFix.Outcome, after e: ErrorEvent) {
         guard !text.isEmpty else {
             overlay?.model.showError(CompanionNotice.error(code: e.code, message: e.message).short)
             events.error(e)
             return
         }
         events.log("push to talk: transcribed with Apple's on-device speech (\(e.message))")
+        if let question = outcome.question {
+            overlay?.model.showAppChoice(BuddyModel.AppChoice(
+                prompt: question.prompt, options: question.options, heard: question.heard, order: outcome.text))
+            return
+        }
+        let shown = outcome.text
         if saidOnDeviceNotice {
-            overlay?.model.transcript(text)
+            overlay?.model.transcript(shown)
         } else {
             saidOnDeviceNotice = true
             overlay?.model.say(SpeechFallback.notice)
+            overlay?.model.transcript(shown)
         }
         resumeInput()
-        send(EventType.inputTextAppend, InputTextAppend(text: text, spoken: true))
+        send(EventType.inputTextAppend, InputTextAppend(text: shown, spoken: true, reviewed: true))
     }
 
     /// Push to talk pressed (not Live, which streams continuously).
     public func beginTalk() {
+        if let apple = config.onDeviceSpeech as? AppleOnDeviceSpeech {
+            apple.speechHints = InstalledApps.hints()
+        }
         talk.begin(keeping: config.onDeviceSpeech != nil)
     }
 
@@ -936,6 +978,8 @@ public final class ClientSession {
         var data = (try? JSONValue.from(s)) ?? [:]
         if case .object(var o) = data {
             o["drive_consent"] = .bool(config.driveConsent)
+            o["review_dictation"] = .bool(config.reviewDictation)
+            o["correction_model"] = .string(config.correctionModel == "sonnet" ? "sonnet" : "haiku")
             data = .object(o)
         }
         connection.send(Envelope(type: EventType.clientState, session: sessionID, ts: clock.now(), data: data))
@@ -1032,6 +1076,11 @@ public final class ClientSession {
             }
         case EventType.clockReport:
             if let c = try? env.payload(ClockReport.self) { events.clock(c) }
+        case EventType.hearingChoice:
+            if let choice = try? env.payload(HearingChoice.self), choice.options.count == 2 {
+                overlay?.model.showAppChoice(BuddyModel.AppChoice(
+                    prompt: choice.prompt, options: choice.options, heard: choice.heard, order: choice.order))
+            }
         case EventType.error:
             if let e = try? env.payload(ErrorEvent.self) {
                 if e.code == "audio", e.speech_fallback == true, config.onDeviceSpeech != nil {

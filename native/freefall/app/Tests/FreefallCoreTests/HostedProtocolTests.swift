@@ -203,7 +203,25 @@ import Testing
         }
         #expect(settings.useJev)
         #expect(settings.jevKey == "")
+        #expect(settings.reviewDictation)
+        #expect(settings.correctionModel == "haiku")
         #expect(HostedGate.engineKeys(settings).isEmpty)
+    }
+
+    @Test func aBadReviewModelRejectsTheLine() {
+        let line = settingsLine.replacingOccurrences(of: "\"uiLanguage\":\"es\"", with: "\"uiLanguage\":\"es\",\"correctionModel\":\"opus\"")
+        guard case .ignore = HostedLine.interpret(line) else {
+            Issue.record("a bad model was accepted")
+            return
+        }
+    }
+
+    @Test func theReviewSwitchDoesNotRestartTheEngine() {
+        let base = sample
+        var off = base
+        off.reviewDictation = false
+        off.correctionModel = "sonnet"
+        #expect(HostedGate.engineEffect(from: base, to: off) == .keep)
     }
 
     private var sample: HostedSettings {

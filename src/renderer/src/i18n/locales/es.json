@@ -36400,6 +36400,13 @@
       "saved": "Guardada",
       "remove": "Quitar"
     },
+    "dictation": {
+      "review": "Revisar lo que dicto",
+      "reviewHint": "Corrige nombres mal oídos antes de actuar. Tarda un poco más.",
+      "model": "Modelo de revisión",
+      "haiku": "Claude Haiku (rápido)",
+      "sonnet": "Claude Sonnet (más fino, más lento)"
+    },
     "problem": {
       "claude-missing": "No está Claude. Instálalo y ábrelo una vez.",
       "claude-signed-out": "Abre una terminal y entra en Claude una vez.",

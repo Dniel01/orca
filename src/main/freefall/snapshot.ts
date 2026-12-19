@@ -51,6 +51,7 @@ export function freefallSnapshot(input: FreefallSnapshotInput): FreefallSnapshot
     lastResponseMs: lastStatus?.lastResponseMs ?? null,
     lastModelMs: lastStatus?.lastModelMs ?? null,
     lastDecisionMs: lastStatus?.lastDecisionMs ?? null,
+    lastCorrectionMs: lastStatus?.lastCorrectionMs ?? null,
     jevKeySaved: input.jevKeySaved === true,
     apps: lastStatus?.apps ?? [],
     engineVersion: lastStatus?.engineVersion ?? '',

@@ -49,6 +49,10 @@ export type FreefallSettings = {
   uiLanguage: FreefallUiLanguage
   /** When omitted on the wire, the helper treats it as on. */
   useJev: boolean
+  /** Review dictated names before acting. When omitted, the helper treats it as on. */
+  reviewDictation: boolean
+  /** Which Claude model reviews a doubtful name. */
+  correctionModel: 'haiku' | 'sonnet'
   /**
    * TypeSafe key. Present only on the helper message. Empty when none is saved.
    * Never copied into preferences, the snapshot, or a log.
@@ -83,6 +87,8 @@ export type FreefallStatus = {
   lastModelMs: number | null
   /** How long the last Jev call took. Null when Jev did not run. */
   lastDecisionMs: number | null
+  /** How long the last dictation review took. Null when that review did not run. */
+  lastCorrectionMs: number | null
   apps: string[]
   engineVersion: string
 }
@@ -100,6 +106,7 @@ export type FreefallSnapshot = {
   lastResponseMs: number | null
   lastModelMs: number | null
   lastDecisionMs: number | null
+  lastCorrectionMs: number | null
   /** True when a TypeSafe key is stored. The key itself never leaves the main process. */
   jevKeySaved: boolean
   apps: string[]

@@ -179,6 +179,12 @@ struct OverlayRootView: View {
                                 .preference(key: ReplySizeKey.self, value: g.size)
                         })
                         .position(x: box.midX, y: box.minY + fitted.height / 2)
+                } else if let choice = model.appChoice {
+                    let flip = center.x + 24 + 280 > size.width
+                    let x = flip ? center.x - 16 - 140 : center.x + 16 + 140
+                    AppChoiceBubble(choice: choice) { model.pickApp($0) }
+                        .fixedSize()
+                        .position(x: x, y: center.y)
                 } else if let b = model.bubble {
                     let flip = center.x + 24 + 240 > size.width
                     let w: CGFloat = 264, h: CGFloat = 140

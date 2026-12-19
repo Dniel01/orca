@@ -377,6 +377,12 @@ class Session:
         # the app with memory.set. Held in this session only, never written
         # here; it reaches only the planner prompt.
         self.memory = ""
+        # Misheard names. Empty until a test lists them or the server attaches
+        # a loader. Spoken orders are corrected before anything is decided.
+        self.hearing_names: list[str] = []
+        self._hearing_ready = False
+        self._hearing_loader = None
+        self._hearing_reviewer = None
         self.user_tasks = set()  # task ids the user started in the app (origin "user")
         self.routines = {}  # supplied by this client only, never read from another session
         self.displays = {}  # display id -> session.create display info (origin, size in points)
@@ -691,13 +697,13 @@ class Session:
             except Exception:
                 raise exc from None
 
-    async def heard(self, text: str) -> None:
+    async def heard(self, text: str, reviewed: bool = False) -> None:
         """A transcript the app made on device after this brain could not
         transcribe the recording: the same path as this brain's own (noise
         tags dropped, a stop word stops, anything else is the user's task)."""
-        await self.listen(b"", transcript=text)
+        await self.listen(b"", transcript=text, reviewed=reviewed)
 
-    async def listen(self, pcm, early=None, transcript: str | None = None):
+    async def listen(self, pcm, early=None, transcript: str | None = None, reviewed: bool = False):
         try:
             failure = None
             text = transcript
@@ -724,7 +730,7 @@ class Session:
                 await self.stop()
                 return
             if not self.guard_tripped():
-                await self.start(text, user=True)  # spoken by the user
+                await self.start(text, user=True, spoken=True, reviewed=reviewed)  # spoken by the user
         except MissingSTTKey as exc:
             await self.audio_error(
                 _fit(
@@ -847,6 +853,9 @@ class Session:
                 spoken = d.get("spoken", False)
                 if not isinstance(spoken, bool) or (spoken and replay):
                     raise ValueError("invalid spoken flag")
+                reviewed = d.get("reviewed", False)
+                if not isinstance(reviewed, bool):
+                    raise ValueError("invalid reviewed flag")
                 required = d.get("routine_only", False)
                 if not isinstance(required, bool) or (
                     required and (replay or spoken or not routines.match(self.routines, d["text"], exact=True))
@@ -856,12 +865,12 @@ class Session:
                     # The app's on-device transcript of the push to talk this
                     # brain could not transcribe (`speech_fallback`): handled
                     # as speech, with the pointer from its input.audio.end.
-                    await self.heard(d["text"])
+                    await self.heard(d["text"], reviewed=reviewed)
                 else:
                     self.request_pointer = _point(d.get("pointer"))
                     # Typed by the user, unless it is a History replay: a replayed
                     # title may be model text, so it never becomes a user task.
-                    await self.start(d["text"], user=not replay)
+                    await self.start(d["text"], user=not replay, reviewed=reviewed)
             case "client.state":
                 held = d.get("held", [])
                 if not isinstance(held, list) or not all(isinstance(k, str) for k in held):
@@ -1143,13 +1152,78 @@ class Session:
             envs = self.cfg.key_envs.get(vendor) or [vendor.upper() + "_API_KEY"]
             raise MissingKey(vendor, envs[0], self.platform)
 
-    async def start(self, text, mode=None, provider=None, decider=None, key=None, user=False):
+    def _hearing_catalog(self) -> list[str]:
+        """App names for this process. The disk scan runs once, outside the
+        timed comparison, and never leaves this Mac."""
+        if self._hearing_ready:
+            return self.hearing_names
+        self._hearing_ready = True
+        loader = self._hearing_loader
+        if loader is None:
+            return self.hearing_names
+        try:
+            found = loader()
+        except Exception:
+            return self.hearing_names
+        if isinstance(found, list):
+            self.hearing_names = [name.strip() for name in found if isinstance(name, str) and name.strip()]
+        return self.hearing_names
+
+    async def _prepare_hearing(self, text, *, key, user, reviewed, spoken, provider):
+        """Fix a dictated order before the engine decides. A clear name is
+        replaced. Two names that are equally close become a question and
+        nothing is started. Typed text, a replay and a task from the list
+        are left as the user wrote them."""
+        if not (user and spoken and not reviewed and key is None and provider is None):
+            return text
+        if self.state.get("review_dictation") is False:
+            return text
+        names = self._hearing_catalog()
+        if not names:
+            return text
+        from ..hearing import correct, load_vocab
+
+        language = self.cfg.stt_language or "es"
+        reviewer = None
+        if self._hearing_reviewer is not None:
+            fn = self._hearing_reviewer
+            model = "sonnet" if self.state.get("correction_model") == "sonnet" else "haiku"
+
+            def reviewer(order, candidates, _fn=fn, _model=model):
+                return _fn(order, candidates, _model)
+
+        def run():
+            return correct(text, names, load_vocab(), reviewer=reviewer, language=language)
+
+        outcome = await asyncio.to_thread(run)
+        question = outcome.question
+        if question is not None:
+            await self.emit(
+                "hearing.choice",
+                prompt=question.prompt,
+                options=list(question.options),
+                heard=question.heard,
+                order=text,
+            )
+            return None
+        return outcome.text
+
+    async def start(self, text, mode=None, provider=None, decider=None, key=None, user=False, reviewed=False, spoken=False):
         """user=True only for tasks the user started in the app (typed, spoken,
         re-activated user task): their origin is "user" and the app may
-        remember them. Live delegation, MCP clients and model-added tasks are not."""
+        remember them. Live delegation, MCP clients and model-added tasks are not.
+
+        spoken=True is a dictated order. reviewed=True means the app already
+        corrected it, so this brain leaves the words as they are."""
         self.idle()
         if not text.strip():
             raise ValueError("empty task")
+        heard = await self._prepare_hearing(
+            text, key=key, user=user, reviewed=reviewed, spoken=spoken, provider=provider
+        )
+        if heard is None:
+            return None
+        text = heard
         self.validate_mode(mode or self.mode)
         routine = None
         if user and key is None and provider is None:

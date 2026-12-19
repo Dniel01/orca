@@ -29,7 +29,9 @@ describe('freefall stays off the generic settings write', () => {
         captureMode: 'screen',
         captureApp: '',
         acceptedRecipients: ['Anthropic'],
-        useJev: true
+        useJev: true,
+        reviewDictation: true,
+        correctionModel: 'haiku'
       },
       theme: 'dark'
     })

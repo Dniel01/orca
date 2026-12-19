@@ -45,6 +45,7 @@ export function seedFreefallSnapshot(
     lastResponseMs: null,
     lastModelMs: null,
     lastDecisionMs: null,
+    lastCorrectionMs: null,
     jevKeySaved: false,
     apps: [],
     engineVersion: '',

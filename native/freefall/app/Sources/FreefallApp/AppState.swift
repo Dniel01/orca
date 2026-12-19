@@ -41,9 +41,13 @@ struct TaskRecord: Identifiable, Codable, Equatable {
 struct PendingText: Equatable, ExpressibleByStringLiteral {
     var text: String
     var replay = false
-    init(text: String, replay: Bool = false) {
+    var spoken = false
+    var reviewed = false
+    init(text: String, replay: Bool = false, spoken: Bool = false, reviewed: Bool = false) {
         self.text = text
         self.replay = replay
+        self.spoken = spoken
+        self.reviewed = reviewed
     }
     init(stringLiteral value: String) { self.init(text: value) }
 }
@@ -173,6 +177,10 @@ final class AppState: ObservableObject {
     }
     var pickingFirstModel = false
     @Published var driveConsent: Bool { didSet { defaults.set(driveConsent, forKey: "driveConsent"); if !driveConsent && mode == .drive { mode = .background } } }
+    /// Review dictated names before acting. On unless Settings says otherwise.
+    var reviewDictation = true
+    /// `haiku` or `sonnet`.
+    var correctionModel = "haiku"
     /// Ask before sending, deleting, paying or entering credentials (default
     /// on). Off: Freefall asks only before quitting an app or closing a window
     /// or tab. Sent to the brain in session.create.
@@ -926,6 +934,8 @@ final class AppState: ObservableObject {
         }
         cfg.mode = effectiveMode
         cfg.driveConsent = driveConsent
+        cfg.reviewDictation = reviewDictation
+        cfg.correctionModel = correctionModel == "sonnet" ? "sonnet" : "haiku"
         cfg.captureMode = captureMode
         cfg.targetApp = captureMode == .app ? sharedApp : nil  // Private mode: input and capture stay in that app
         cfg.confirmations = confirmRisky
@@ -989,7 +999,7 @@ final class AppState: ObservableObject {
             if !self.firstLook { self.sendMemory() }  // before any queued request, so its plan gets it
             let queued = self.pendingText
             self.pendingText.removeAll()
-            queued.forEach { self.session?.sendText($0.text, replay: $0.replay) }
+            queued.forEach { self.session?.sendText($0.text, replay: $0.replay, spoken: $0.spoken, reviewed: $0.reviewed) }
             if self.reconnectAttempt > 0 {  // back after a drop: say so
                 self.reconnectAttempt = 0
                 self.notify(.reconnected, state: .done)
@@ -1045,7 +1055,7 @@ final class AppState: ObservableObject {
     /// `replay`: History's "Replay in Dry-run". The title may have been written
     /// by the model or the Live model, so the brain starts it as a model task
     /// (origin "model") and it never becomes a remembered task or preference.
-    func ask(_ text: String, replay: Bool = false) {
+    func ask(_ text: String, replay: Bool = false, reviewed: Bool = false, spoken: Bool = false) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         // Name a missing permission now, instead of sending a request no frame can follow.
@@ -1055,10 +1065,10 @@ final class AppState: ObservableObject {
         }
         hostedBeat?("asked", nil)
         if let session, status == .connected, disclosureAccepted {
-            session.sendText(t, replay: replay)  // also resumes input after a stop
+            session.sendText(t, replay: replay, spoken: spoken, reviewed: reviewed)  // also resumes input after a stop
         } else {
             // Sent once the session is up (the brain may take a few seconds to start).
-            pendingText.append(PendingText(text: t, replay: replay))
+            pendingText.append(PendingText(text: t, replay: replay, spoken: spoken, reviewed: reviewed))
             if status != .connecting { connect() }
         }
         draft = ""

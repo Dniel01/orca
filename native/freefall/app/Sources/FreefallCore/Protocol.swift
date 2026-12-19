@@ -41,6 +41,8 @@ public enum EventType {
     public static let taskUpdated = "task.updated"
     public static let clockReport = "clock.report"
     public static let error = "error"
+    /// Two app names sounded the same. The bubble asks; nothing runs until the person picks.
+    public static let hearingChoice = "hearing.choice"
 }
 
 /// `{"type", "id", "session", "ts", "data"}`.
@@ -378,11 +380,22 @@ public struct InputTextAppend: Codable, Equatable, Sendable {
     /// The app's on-device transcript of a push to talk the brain could not
     /// transcribe: handled as speech (docs/PROTOCOL.md).
     public var spoken: Bool? = nil
-    public init(text: String, replay: Bool? = nil, spoken: Bool? = nil) {
+    /// The helper already reviewed this line. The brain must not correct it again.
+    public var reviewed: Bool? = nil
+    public init(text: String, replay: Bool? = nil, spoken: Bool? = nil, reviewed: Bool? = nil) {
         self.text = text
         self.replay = replay
         self.spoken = spoken
+        self.reviewed = reviewed
     }
+}
+
+/// The bubble's question when two names are too close to guess.
+public struct HearingChoice: Codable, Equatable, Sendable {
+    public var prompt: String
+    public var options: [String]
+    public var heard: String
+    public var order: String
 }
 
 /// The user (or the client) changed the model's drawings: cleared, dismissed,

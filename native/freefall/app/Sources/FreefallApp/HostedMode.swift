@@ -35,6 +35,12 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var speechProblem: String?
     private let decisionPath = FileManager.default.temporaryDirectory
         .appendingPathComponent("freefall-decision-\(UUID().uuidString).json").path
+    /// How long the last review of a dictated order took. Nil when it did not run.
+    private var lastCorrectionMs: Double?
+    /// The words the recognizer returned, before a correction.
+    private var lastHeard = ""
+    /// The person is fixing what was heard: a question, or the type-in field after a miss.
+    private var fixingHearing = false
 
     override init() {
         HistoryStore.enabled = false
@@ -72,6 +78,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.overlay.model.hostedCloseTitle = HostedStrings.ui("Close", language: "es")
         state.overlay.model.onCompose = { [weak self] open in self?.state.overlay.setTyping(open) }
         state.overlay.model.onOrder = { [weak self] text in self?.sendOrder(text) }
+        state.overlay.model.onPickApp = { [weak self] name in self?.pickApp(name) }
+        DispatchQueue.global(qos: .utility).async { _ = InstalledApps.names() }
         state.overlay.model.onPlace = { MascotStore.save($0, MascotStore.defaults) }
         state.overlay.model.apply(MascotStore.load(MascotStore.defaults))
         state.overlay.model.hidesWhenIdle = true
@@ -147,6 +155,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         if state.privateApp != next.captureApp { state.privateApp = next.captureApp }
         state.voiceLanguage = next.language
         if state.voiceOn != next.speakReplies { state.voiceOn = next.speakReplies }
+        state.reviewDictation = next.reviewDictation
+        state.correctionModel = next.correctionModel
+        if !next.reviewDictation { lastCorrectionMs = nil }
+        state.session?.noteHearing(review: next.reviewDictation, model: next.correctionModel)
         var companion = state.companion
         companion.talk = HostedShortcuts.shortcut(next.talkShortcut)
         companion.memoryEnabled = false
@@ -188,11 +200,29 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The written line joins the same path as a finished voice turn.
-    private func sendOrder(_ raw: String) {
+    /// A dictated line arrives already reviewed. Typing in the field does not.
+    private func sendOrder(_ raw: String, reviewed: Bool = false, spoken: Bool = false) {
         guard let text = TypedOrder.command(raw) else { return }
+        if fixingHearing && !spoken {
+            let heard = lastHeard.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !heard.isEmpty { HearingVocab.save(heard: heard, correct: text) }
+            fixingHearing = false
+            state.overlay.model.appChoice = nil
+        }
         state.overlay.model.hostedReply = nil
         guard allowsCapture() else { publish(); return }
-        state.ask(state.overlay.model.orderText(text))
+        state.ask(state.overlay.model.orderText(text), reviewed: reviewed, spoken: spoken)
+    }
+
+    /// One of the two buttons. The heard word is remembered as that app.
+    private func pickApp(_ name: String) {
+        guard let choice = state.overlay.model.appChoice, choice.options.contains(name) else { return }
+        let order = DictationFix.replacing(choice.order, heard: choice.heard, with: name)
+        HearingVocab.save(heard: choice.heard, correct: name)
+        fixingHearing = false
+        state.overlay.model.appChoice = nil
+        state.overlay.model.transcript(order)
+        sendOrder(order, reviewed: true, spoken: true)
     }
 
     private func registerTalk() {
@@ -250,6 +280,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         guard allowsCapture() else { return }
         listenTurn += 1
         dropListen = false
+        fixingHearing = false
+        state.overlay.model.appChoice = nil
         state.overlay.model.hostedReply = nil
         watchEscape()
         let lang = settings?.uiLanguage ?? "es"
@@ -275,9 +307,15 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         speechProblem = nil
         speech.warm()
         let pointWhileTalking = settings.map { HostedShortcuts.plan($0).pointWhileTalking } ?? true
+        let hints = InstalledApps.hints()
+        let review = settings?.reviewDictation ?? true
         do {
-            try speech.start(locale: locale) { [weak self] text in
-                self?.state.overlay.model.transcript(text)
+            try speech.start(locale: locale, hints: hints) { [weak self] text in
+                guard let self else { return }
+                let shown = review
+                    ? DictationFix.preview(text, names: InstalledApps.names(), vocab: HearingVocab.load(), language: lang)
+                    : text
+                self.state.overlay.model.transcript(shown)
             }
             state.overlay.model.set(state: .listening)
             if pointWhileTalking {
@@ -309,17 +347,35 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let turn = listenTurn
+        let review = settings?.reviewDictation ?? true
+        let model = settings?.correctionModel ?? "haiku"
+        let lang = settings?.uiLanguage ?? "es"
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let text = self?.speech.finish() ?? ""
+            let outcome = DictationFix.decide(
+                heard: text, names: InstalledApps.names(), vocab: HearingVocab.load(),
+                language: lang, enabled: review && !text.isEmpty
+            ) { order, candidates in
+                ClaudeHearing.review(order: order, candidates: candidates, model: model)
+            }
             DispatchQueue.main.async {
                 guard let self, turn == self.listenTurn, !self.dropListen else { return }
+                self.lastHeard = text
+                self.lastCorrectionMs = outcome.milliseconds
                 if text.isEmpty {
+                    self.fixingHearing = true
                     self.speechProblem = "nothing-heard"
-                    let lang = self.settings?.uiLanguage ?? "es"
                     self.state.overlay.model.misheard(HostedStrings.problem("nothing-heard", language: lang))
-                } else {
+                } else if let question = outcome.question {
+                    self.fixingHearing = true
                     self.speechProblem = nil
-                    self.sendOrder(text)
+                    self.state.overlay.model.showAppChoice(BuddyModel.AppChoice(
+                        prompt: question.prompt, options: question.options, heard: question.heard, order: text))
+                } else {
+                    self.fixingHearing = false
+                    self.speechProblem = nil
+                    self.state.overlay.model.transcript(outcome.text)
+                    self.sendOrder(outcome.text, reviewed: true, spoken: true)
                 }
                 self.publish()
             }
@@ -510,7 +566,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             phase: phase, activity: activity(), problem: problem(language: lang, phase: phase, decision: decision.problem),
             requiredRecipients: required(), permissions: permissionMap(), shortcutTaken: shortcutTaken,
             lastResponseMs: clocks.lastResponseMs, lastModelMs: clocks.lastModelMs, apps: AppState.shareableApps(),
-            engineVersion: state.reportedBrainVersion ?? Freefall.version, lastDecisionMs: decision.ms)
+            engineVersion: state.reportedBrainVersion ?? Freefall.version, lastDecisionMs: decision.ms,
+            lastCorrectionMs: lastCorrectionMs)
     }
 
     private func required() -> [String] {

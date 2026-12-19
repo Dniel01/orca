@@ -64,6 +64,9 @@ public enum OnDeviceSpeechError: Error, Equatable {
 /// The real recognizer. Tests use a fake: nothing here touches the microphone,
 /// and recognition only runs on audio push to talk already recorded.
 public final class AppleOnDeviceSpeech: OnDeviceRecognizer {
+    /// App names the recognizer should prefer. Capped by the caller.
+    public var speechHints: [String] = []
+
     public init() {}
 
     public func supportsOnDevice(_ locale: Locale) -> Bool {
@@ -82,10 +85,11 @@ public final class AppleOnDeviceSpeech: OnDeviceRecognizer {
     }
 
     /// Never a server request: on device, final result only.
-    public static func request() -> SFSpeechAudioBufferRecognitionRequest {
+    public static func request(hints: [String] = []) -> SFSpeechAudioBufferRecognitionRequest {
         let r = SFSpeechAudioBufferRecognitionRequest()
         r.requiresOnDeviceRecognition = true
         r.shouldReportPartialResults = false
+        if !hints.isEmpty { r.contextualStrings = hints }
         return r
     }
 
@@ -108,7 +112,7 @@ public final class AppleOnDeviceSpeech: OnDeviceRecognizer {
             throw OnDeviceSpeechError.notOnDevice
         }
         guard let buffer = Self.buffer(pcm) else { throw OnDeviceSpeechError.noAudio }
-        let request = Self.request()
+        let request = Self.request(hints: speechHints)
         request.append(buffer)
         request.endAudio()
         let once = Once()

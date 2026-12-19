@@ -683,17 +683,24 @@ public final class Executor {
     /// Name -> app or folder on this Mac (OpenTarget), else a running app by
     /// name or bundle id. Replaceable in tests.
     public var resolveOpen: (String) -> OpenTarget? = { name in
-        let fm = FileManager.default
-        let isFolder: (String) -> Bool = { p in
-            var dir: ObjCBool = false
-            return fm.fileExists(atPath: p, isDirectory: &dir) && dir.boolValue && !NSWorkspace.shared.isFilePackage(atPath: p)
+        func exact(_ name: String) -> OpenTarget? {
+            let fm = FileManager.default
+            let isFolder: (String) -> Bool = { p in
+                var dir: ObjCBool = false
+                return fm.fileExists(atPath: p, isDirectory: &dir) && dir.boolValue && !NSWorkspace.shared.isFilePackage(atPath: p)
+            }
+            if let t = OpenTarget.resolve(name, home: fm.homeDirectoryForCurrentUser.path, isFolder: isFolder,
+                                          list: { (try? fm.contentsOfDirectory(atPath: $0)) ?? [] }) {
+                return t
+            }
+            if !name.hasPrefix("/"), !name.hasPrefix("~"), let url = Apps.find(name)?.bundleURL { return .app(path: url.path) }
+            return ApplicationNames.installed(name)
         }
-        if let t = OpenTarget.resolve(name, home: fm.homeDirectoryForCurrentUser.path, isFolder: isFolder,
-                                      list: { (try? fm.contentsOfDirectory(atPath: $0)) ?? [] }) {
-            return t
-        }
-        if !name.hasPrefix("/"), !name.hasPrefix("~"), let url = Apps.find(name)?.bundleURL { return .app(path: url.path) }
-        return ApplicationNames.installed(name)
+        if let found = exact(name) { return found }
+        // A misheard name: one clear app, never a guess between two.
+        if name.contains("/") || name.hasPrefix("~") { return nil }
+        guard let fixed = Hearing.oneClear(name, names: InstalledApps.names()) else { return nil }
+        return exact(fixed)
     }
 
     /// Opens the app (NSWorkspace) or the folder (in Finder). `activate`:
