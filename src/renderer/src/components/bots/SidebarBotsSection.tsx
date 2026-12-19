@@ -16,7 +16,7 @@ import {
   getActiveSidebarWorkspaceId
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { botSidebarListBy, splitPinnedSidebarEntries } from '../../../../shared/bots/bot-folder'
-import { splitListedLeads } from '../../../../shared/bots/bot-leads'
+import { directorFirst, splitListedLeads } from '../../../../shared/bots/bot-leads'
 import type { BotFolder } from '../../../../shared/bots/bot-folder'
 import {
   botSidebarEntryKey,
@@ -206,9 +206,13 @@ export function SidebarBotsSection({
     if (windowScoped) {
       return { leads: [], pinned: [], rest: entries }
     }
-    const split = splitListedLeads(entries, isOwnListedLead)
+    const bots = entries.flatMap((entry) => (entry.kind === 'bot' ? [entry.bot] : []))
+    const split = splitListedLeads(entries, (entry) => isOwnListedLead(entry, bots))
     return {
-      leads: split.leads.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
+      leads: directorFirst(
+        split.leads.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
+        bots
+      ),
       ...splitPinnedSidebarEntries(split.others, pinnedIds, listBy)
     }
   }, [entries, pinnedIds, listBy, windowScoped])

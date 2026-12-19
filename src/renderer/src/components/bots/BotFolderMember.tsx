@@ -7,8 +7,10 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
+import { useHostBots } from '@/lib/bot-catalog'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import type { Bot } from '../../../../shared/bot-types'
+import { isDirectorBot } from '../../../../shared/bots/bot-leads'
 import type { BotPreviewSignal } from '../../../../shared/bots/bot-collapsed-preview'
 import { BotAvatar } from './BotAvatar'
 import { BotFolderSignal } from './BotFolderSignal'
@@ -43,6 +45,7 @@ export function BotFolderMember({
 }): React.JSX.Element {
   const t = useTranslate()
   const offline = useBotHostOffline(bot.hostId)
+  const ceo = isDirectorBot(bot, useHostBots(bot.hostId))
   const open = (): void => void openBotFromSidebar(bot, onOpen)
   return (
     <ContextMenu>
@@ -62,6 +65,11 @@ export function BotFolderMember({
         >
           <BotAvatar bot={bot} className="size-8 rounded-md text-sm" />
           <span className="min-w-0 truncate">{bot.name}</span>
+          {ceo ? (
+            <span className="shrink-0 text-2xs font-medium leading-none text-amber-500">
+              {t('bots.row.ceoMark', 'CEO')}
+            </span>
+          ) : null}
           {bot.teamLead ? (
             <Crown
               className="size-3 shrink-0 text-amber-500"

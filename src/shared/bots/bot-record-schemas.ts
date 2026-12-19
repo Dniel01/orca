@@ -241,6 +241,8 @@ export const BotSchema = lazyZodSchema(() =>
     sidebarOrder: z.number().int().nonnegative().optional(),
     /** NeXus: this bot leads a team of bots; absent is not. Older hosts drop it. */
     teamLead: z.boolean().optional().catch(undefined),
+    /** NeXus: this bot is the CEO and directs every bot; only one is. Absent is not. Older hosts drop it. */
+    ceo: z.boolean().optional().catch(undefined),
     /** NeXus: the id of the team lead this bot works under; absent or null, none. */
     teamLeadId: z.string().min(1).nullable().optional().catch(undefined),
     /** NeXus: the area a team lead coordinates, in its owner's words ("Coding"). */

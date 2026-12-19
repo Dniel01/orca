@@ -2,7 +2,7 @@ import { BOTS_TEAM_AREAS_RUNTIME_CAPABILITY } from '../../src/shared/bot-runtime
 import type { Bot } from '../../src/shared/bot-types.ts'
 import { isDirectorBot } from '../../src/shared/bots/bot-leads.ts'
 import type { BotUpdateParams } from '../../src/shared/rpc-contract/bots-params.ts'
-import { ownerRpcResult, resolveBot } from './orca-owner-connection.mts'
+import { ownerListBots, ownerRpcResult, resolveBot } from './orca-owner-connection.mts'
 
 export type BotTeamEdit = {
   lead?: boolean
@@ -26,8 +26,12 @@ export async function botTeamUpdates(
   if (worksUnder && leads) {
     throw new Error(`${bot.name} is a lead, so it can’t work under another. Nothing was changed.`)
   }
-  if (worksUnder && isDirectorBot(bot)) {
-    throw new Error(`${bot.name} directs every bot, so it has no lead. Nothing was changed.`)
+  if (worksUnder) {
+    const bots = await ownerListBots()
+    const listed = bots.find((entry) => entry.id === bot.id) ?? bot
+    if (isDirectorBot(listed, bots)) {
+      throw new Error(`${bot.name} directs every bot, so it has no lead. Nothing was changed.`)
+    }
   }
   const boss = worksUnder ? await resolveBot(worksUnder) : null
   if (boss && (!boss.teamLead || boss.id === bot.id)) {

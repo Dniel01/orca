@@ -165,6 +165,8 @@ export const BotUpdate = lazyZodSchema(() =>
         sidebarOrder: z.number().int().nonnegative().optional(),
         /** NeXus team: leads a team; the lead it works under (null: none); hidden from the list. */
         teamLead: z.boolean().optional(),
+        /** NeXus: names this bot the CEO (only one at a time). False takes the mark off. */
+        ceo: z.boolean().optional(),
         teamLeadId: z.string().min(1).nullable().optional(),
         hiddenInList: z.boolean().optional(),
         /** The area a lead coordinates (null: none), and whether the Leads group leaves it out. */

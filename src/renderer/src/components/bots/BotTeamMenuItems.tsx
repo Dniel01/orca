@@ -15,6 +15,27 @@ import { isDirectorBot } from '../../../../shared/bots/bot-leads'
 import { openBotLeadDialog } from './bot-lead-dialog-open'
 import { botErrorMessage } from './bot-presentation'
 
+function CeoMenuItem({
+  bot,
+  offline,
+  hostBots,
+  save
+}: {
+  bot: Bot
+  offline: boolean
+  hostBots: readonly Bot[]
+  save: (updates: Parameters<typeof updateBot>[1]) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const ceo = isDirectorBot(bot, hostBots)
+  return (
+    <ContextMenuItem disabled={offline} onSelect={() => save({ ceo: !ceo })}>
+      <Crown className="size-3.5" />
+      {ceo ? t('bots.row.unmakeCeo', 'Remove as CEO') : t('bots.row.makeCeo', 'Make CEO')}
+    </ContextMenuItem>
+  )
+}
+
 /** NeXus teams: name the bot a lead, edit its area and team, or put it in a lead's team. */
 export function BotTeamMenuItems({
   bot,
@@ -24,13 +45,16 @@ export function BotTeamMenuItems({
   offline: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const leads = useHostBots(bot.hostId).filter((entry) => entry.teamLead && entry.id !== bot.id)
+  const hostBots = useHostBots(bot.hostId)
+  const leads = hostBots.filter((entry) => entry.teamLead && entry.id !== bot.id)
   const save = (updates: Parameters<typeof updateBot>[1]): void => {
     updateBot(bot, updates).catch((error: unknown) => toast.error(botErrorMessage(error)))
   }
+  const ceoItem = <CeoMenuItem bot={bot} offline={offline} hostBots={hostBots} save={save} />
   if (bot.teamLead) {
     return (
       <>
+        {ceoItem}
         <ContextMenuItem disabled={offline} onSelect={() => openBotLeadDialog(bot)}>
           <Crown className="size-3.5" />
           {t('bots.leads.edit', 'Area and team…')}
@@ -53,11 +77,12 @@ export function BotTeamMenuItems({
   }
   return (
     <>
+      {ceoItem}
       <ContextMenuItem disabled={offline} onSelect={() => openBotLeadDialog(bot)}>
         <Crown className="size-3.5" />
         {t('bots.leads.name', 'Name as lead…')}
       </ContextMenuItem>
-      {leads.length > 0 && !isDirectorBot(bot) ? (
+      {leads.length > 0 && !isDirectorBot(bot, hostBots) ? (
         <ContextMenuSub>
           <ContextMenuSubTrigger disabled={offline}>
             <Users className="size-3.5" />

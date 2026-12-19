@@ -84,7 +84,10 @@ function record(state: EvalHostState, target: StandInBot, purpose: BotRequestPur
 export function roster(state: EvalHostState): { bots: BotRosterEntry[] } {
   return {
     bots: state.bots.map((bot) => ({
-      ...botRosterFields({ ...bot, paused: bot.paused ?? false }),
+      ...botRosterFields(
+        { ...bot, paused: bot.paused ?? false },
+        state.bots.map((entry) => ({ ...entry, paused: entry.paused ?? false }))
+      ),
       specialty: soulSpecialty(state.souls?.[bot.id] ?? null),
       ...(bot.id === EVAL_BOT.id ? { self: true as const } : {})
     }))

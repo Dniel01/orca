@@ -2,7 +2,7 @@ import React, { useEffect, useId } from 'react'
 import { ChevronDown, Server, Crown } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { openBotWorkspace, updateBot } from '@/lib/bot-catalog'
+import { openBotWorkspace, updateBot, useHostBots } from '@/lib/bot-catalog'
 import {
   focusWindowByKey,
   routeWorkspaceSelectionToOwner
@@ -26,6 +26,7 @@ import { useBotUpNextUnseen } from '@/lib/bot-up-next-unseen'
 import { cn } from '@/lib/class-names'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
 import type { Bot } from '../../../../shared/bot-types'
+import { isDirectorBot } from '../../../../shared/bots/bot-leads'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { botErrorMessage } from './bot-presentation'
 import {
@@ -94,6 +95,7 @@ export function BotRow({
 }: BotRowProps): React.JSX.Element {
   const isMarker = Boolean(windowMarkerKey)
   const t = useTranslate()
+  const ceo = isDirectorBot(bot, useHostBots(bot.hostId))
   const pinned = useAppStore((s) => (s.pinnedBotIds ?? []).includes(botSidebarEntryKey(bot)))
   const intlLocale = useIntlLocale()
   const details = useBotRowDetails(bot, home, { skipHostReads: isMarker })
@@ -142,8 +144,13 @@ export function BotRow({
         name={bot.name}
         hideSleeping={asLead !== null}
         nameMark={
-          shareLine || (bot.teamLead && !asLead) ? (
+          shareLine || (bot.teamLead && !asLead) || ceo ? (
             <>
+              {ceo ? (
+                <span className="shrink-0 text-2xs font-medium leading-none text-amber-500">
+                  {t('bots.row.ceoMark', 'CEO')}
+                </span>
+              ) : null}
               {bot.teamLead && !asLead ? (
                 <Crown
                   aria-label={t('bots.row.teamLeadMark', 'Team lead')}

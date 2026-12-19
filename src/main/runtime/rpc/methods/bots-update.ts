@@ -18,6 +18,7 @@ import { advanceBotToolsEpoch } from '../../../bots/bot-tools-revision'
 import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
 import { syncBotLaunchOptions } from '../../../bots/bot-launch-sync'
 import { normalizeBotProjectUpdate } from '../../../../shared/bots/bot-project-context'
+import { ceoAssignments } from '../../../../shared/bots/bot-leads'
 import { sameBotAgentSetup } from '../../../../shared/bots/bot-agent-setup'
 import type { Bot } from '../../../../shared/bot-types'
 import { BOT_TELEGRAM_OFF } from '../../../../shared/connector-bot-telegram-contract'
@@ -76,13 +77,22 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   }
   let projectChanged = false
   const prior: { setup: Pick<Bot, 'agent' | 'launch'> | null } = { setup: null }
+  const namingCeo = params.updates.ceo === true
   const bot = await context.runtime.bots.update(params.botId, (current) => {
     prior.setup = { agent: current.agent, ...(current.launch ? { launch: current.launch } : {}) }
     const normalized = normalizeBotProjectUpdate(current.projectId, params.updates)
     projectChanged =
       params.updates.projectId !== undefined && current.projectId !== normalized.projectId
-    return normalized
+    // A CEO directs every bot, so it works under no lead.
+    return namingCeo ? { ...normalized, teamLeadId: null } : normalized
   })
+  if (namingCeo) {
+    for (const other of ceoAssignments(context.runtime.bots.list(), bot.id, true)) {
+      if (other.id !== bot.id) {
+        await context.runtime.bots.update(other.id, { ceo: false })
+      }
+    }
+  }
   const launchChanged =
     params.updates.launch !== undefined &&
     prior.setup !== null &&

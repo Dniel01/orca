@@ -3,6 +3,7 @@ import type { AgentSessionModelCatalogResult } from '../../shared/agent-session/
 import { AGENT_MODEL_CATALOG_REQUEST_TIMEOUT_MS } from '../../shared/agent-session/options/model-catalog/agent-model-catalog-request-timeout'
 import { BOTS_LAUNCH_NEW_CHATS_ONLY_RUNTIME_CAPABILITY } from '../../shared/bot-runtime-capabilities'
 import type { Bot } from '../../shared/bot-types'
+import type { BotUpdateParams } from '../../shared/rpc-contract/bots-params'
 import { botEffort, botEffortRefusal, botLaunchWithEffort } from '../../shared/bots/bot-effort'
 import { getRequiredStringFlag } from '../arguments/flags'
 import { applyBotAgentSetupEdit, getBotAgentSetupEdit } from '../automations/automation-bot-create'
@@ -41,12 +42,34 @@ function updateNewChatsOnly(client: HandlerContext['client'], params: Record<str
 export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
   'bot set': async ({ flags, client, json }) => {
     const selector = getRequiredStringFlag(flags, 'bot')
+    const naming = flags.has('ceo')
+    const clearing = flags.has('no-ceo')
+    if (naming && clearing) {
+      throw new RuntimeClientError('invalid_argument', 'Pass --ceo or --no-ceo, not both.')
+    }
     const edit = getBotAgentSetupEdit(flags)
-    if (edit?.kind !== 'set') {
-      throw new RuntimeClientError('invalid_argument', 'Pass --model, --effort or both.')
+    if (edit?.kind !== 'set' && !naming && !clearing) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Pass --model, --effort, --ceo or --no-ceo.'
+      )
     }
 
     const bot = await findBot(client, selector)
+    const updates: BotUpdateParams['updates'] = {}
+    if (naming || clearing) {
+      updates.ceo = naming
+    }
+    if (edit?.kind !== 'set') {
+      const result = await callBots<{ bot: Bot }>(client, 'bots.update', {
+        botId: bot.id,
+        updates
+      })
+      printResult(result, json, ({ bot: updated }) =>
+        naming ? `Named ${updated.name} CEO.` : `Removed ${updated.name} as CEO.`
+      )
+      return
+    }
     const toDefault = edit.effort === DEFAULT_EFFORT
     const edited = applyBotAgentSetupEdit(
       bot,
@@ -74,7 +97,7 @@ export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
       }
     }
 
-    const params = { botId: bot.id, updates: { launch: launch ?? null } }
+    const params = { botId: bot.id, updates: { ...updates, launch: launch ?? null } }
     const newChatsOnly = flags.has('effort')
     const result = newChatsOnly
       ? await updateNewChatsOnly(client, params)
@@ -82,11 +105,17 @@ export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, ({ bot: updated }) => {
       const model = updated.launch?.model ?? 'the default model'
       const saved = botEffort(updated)
-      return `Updated ${updated.name} to use ${model} (effort ${saved ?? 'default'}). ${
+      const launchLine = `Updated ${updated.name} to use ${model} (effort ${saved ?? 'default'}). ${
         newChatsOnly
           ? 'New chats start on it; open chats stay as they are.'
           : 'On hosts that sync bot settings to open chats, chats using its defaults switch on their next turn.'
       }`
+      const ceoLine = naming
+        ? `Named ${updated.name} CEO.`
+        : clearing
+          ? `Removed ${updated.name} as CEO.`
+          : ''
+      return ceoLine ? `${launchLine} ${ceoLine}` : launchLine
     })
   }
 }

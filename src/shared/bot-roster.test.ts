@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
-import { botAddressArgument, botSendTarget, formatBotRosterEntry } from './bot-roster'
+import { botAddressArgument, botRosterFields, botSendTarget, formatBotRosterEntry } from './bot-roster'
 import { quotePosixDoubleQuotedUnlessPlain } from './shell/launch/shell-argument-quoting'
 
 // Bot names keep spaces, quotes, backslashes and `$`; `New bot` is the default.
@@ -36,6 +36,33 @@ describe.skipIf(process.platform === 'win32')('bot names in pasted commands', ()
     })
     const list = roster.slice(roster.indexOf('list them with: ') + 'list them with: '.length, -1)
     expect(shArgv(list)).toEqual(['bot', 'chats', '--bot', name])
+  })
+})
+
+describe('CEO on the roster', () => {
+  it('marks the CEO the way it marks a team lead', () => {
+    const line = formatBotRosterEntry({
+      id: 'bot-1',
+      name: 'Arch',
+      agent: 'claude',
+      paused: false,
+      specialty: null,
+      linked: [],
+      ceo: true,
+      teamLead: true
+    })
+    expect(line).toContain('(claude, CEO, team lead)')
+  })
+
+  it('marks an unmarked Arch when nobody else is CEO', () => {
+    const arch = {
+      id: 'a',
+      name: 'Arch',
+      agent: 'claude' as const,
+      paused: false
+    }
+    const fields = botRosterFields(arch, [arch, { id: 'b', name: 'Builder', paused: false }])
+    expect(fields.ceo).toBe(true)
   })
 })
 

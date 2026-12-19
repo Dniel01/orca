@@ -1,5 +1,5 @@
 // NeXus: side chats a team's work runs through are never closed on their own. A chat that handed
-// work to another bot (the way Dev.sr directs the bots), or took such a handoff, stays open, and so
+// work to another bot (the way the CEO directs the bots), or took such a handoff, stays open, and so
 // does one still watching an open pull request. Everything else follows Orca's auto-close.
 import {
   formatOrcaSessionAddress,

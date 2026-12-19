@@ -55,11 +55,13 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'set'],
-    summary: 'Set the model or reasoning effort an existing bot uses',
-    usage: 'orca bot set --bot <name> [--model <id>] [--effort <level>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'model', 'effort'],
+    summary: 'Set the model, reasoning effort, or CEO mark of an existing bot',
+    usage: 'orca bot set --bot <name> [--model <id>] [--effort <level>] [--ceo] [--no-ceo] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'model', 'effort', 'ceo', 'no-ceo'],
+    booleanFlags: ['ceo', 'no-ceo'],
     notes: [
-      'Pass --model, --effort or both. A choice you leave out keeps its current value.',
+      'Pass --model, --effort, --ceo, --no-ceo, or model and effort together. A model or effort you leave out keeps its current value.',
+      '--ceo names this bot the CEO and takes the mark off every other bot. --no-ceo takes it off this one.',
       '--effort takes the levels the bot’s model lists (`orca agent models --agent <agent> --json`); any other is refused. `--effort default` goes back to the agent’s own.',
       'A change with --effort applies to new chats only; open chats stay as they are. With --model alone, chats using the bot’s defaults pick it up on their next turn.'
     ]

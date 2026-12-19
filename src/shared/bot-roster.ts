@@ -10,6 +10,7 @@ import {
 } from './bot-types'
 import { soulDescription } from './bot-soul'
 import { botEffort } from './bots/bot-effort'
+import { isDirectorBot } from './bots/bot-leads'
 import {
   quotePosixDoubleQuotedUnlessPlain,
   quotePosixShellUnlessPlainNoAt
@@ -38,6 +39,8 @@ export type BotRosterEntry = {
   chats?: { count: number; home: boolean; current?: { home: boolean; title: string | null } }
   /** The paired server it runs on, for a bot on another computer: its name, and what `--on` takes. */
   server?: BotRosterServer
+  /** NeXus: it is the CEO and directs every bot. */
+  ceo?: true
   /** NeXus team: it leads a team; the name of the lead it works under. */
   teamLead?: true
   /** The area a lead coordinates, in its owner's words. */
@@ -112,20 +115,23 @@ export function botRosterFields(
     | 'teamLead'
     | 'teamLeadId'
     | 'teamArea'
+    | 'ceo'
   >,
-  /** Every bot, to name the lead a bot works under. */
-  bots: readonly Pick<Bot, 'id' | 'name' | 'teamLead'>[] = []
+  /** Every bot, to name the lead a bot works under and to tell who the CEO is. */
+  bots: readonly Pick<Bot, 'id' | 'name' | 'teamLead' | 'ceo' | 'paused'>[] = []
 ): Omit<BotRosterEntry, 'specialty'> {
   const lead =
     bot.teamLeadId && !bot.teamLead
       ? bots.find((entry) => entry.id === bot.teamLeadId && entry.teamLead)
       : undefined
+  const ceo = isDirectorBot(bot, bots.length > 0 ? bots : [bot])
   return {
     id: bot.id,
     name: bot.name,
     agent: bot.agent,
     paused: bot.paused,
     linked: botLinkedPlaces(bot),
+    ...(ceo ? { ceo: true as const } : {}),
     ...(bot.teamLead ? { teamLead: true as const } : {}),
     ...(bot.teamLead && bot.teamArea ? { teamArea: bot.teamArea } : {}),
     ...(lead && lead.id !== bot.id ? { leadName: lead.name } : {})
@@ -135,7 +141,7 @@ export function botRosterFields(
 /** What the owner's own list adds; a teammate's list leaves it out. */
 export function botOwnerRosterFields(
   bot: Parameters<typeof botRosterFields>[0] & Pick<Bot, 'launch'>,
-  bots: readonly Pick<Bot, 'id' | 'name' | 'teamLead'>[]
+  bots: readonly Pick<Bot, 'id' | 'name' | 'teamLead' | 'ceo' | 'paused'>[]
 ): Omit<BotRosterEntry, 'specialty'> {
   return { ...botRosterFields(bot, bots), effort: botEffort(bot) }
 }
@@ -184,6 +190,7 @@ export function formatBotRosterEntry(entry: BotRosterEntry): string {
   const state = [
     entry.agent,
     ...(entry.effort ? [`effort ${entry.effort}`] : []),
+    ...(entry.ceo ? ['CEO'] : []),
     ...(entry.teamLead ? ['team lead'] : []),
     ...(entry.paused ? ['paused'] : []),
     ...(entry.self ? ['you'] : [])

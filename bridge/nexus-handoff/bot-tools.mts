@@ -10,7 +10,7 @@ import {
   editedBotLaunch,
   requireNewChatsOnlyHost
 } from './bot-effort-edit.mts'
-import { BOT_TEAM_AREA_MAX_LENGTH } from '../../src/shared/bots/bot-leads.ts'
+import { BOT_TEAM_AREA_MAX_LENGTH, directorBot } from '../../src/shared/bots/bot-leads.ts'
 import { botTeamUpdates } from './bot-team-edit.mts'
 import { orcaCliResult } from './orca-cli-call.mts'
 import {
@@ -31,7 +31,7 @@ export function registerBotTools(server: McpServer): void {
     'list_bots',
     {
       description:
-        'List the bots that live in Corner, with the agent, model and reasoning effort each one’s new chats start on (null is the agent’s default). teamLead marks a lead, teamArea what it coordinates, and leadName whom a bot works under.',
+        'List the bots that live in Corner, with the agent, model and reasoning effort each one’s new chats start on (null is the agent’s default). ceo marks the CEO, teamLead marks a lead, teamArea what it coordinates, and leadName whom a bot works under.',
       inputSchema: {}
     },
     async () =>
@@ -74,9 +74,13 @@ export function registerBotTools(server: McpServer): void {
     'message_bot',
     {
       description:
-        'Send mail to a bot (`orchestration send --to bot:<name>`). kind defaults to handoff; chat optional. The bot replies to you when it finishes, stops or needs something: follow with wait_for_replies.',
+        'Send mail to a bot (`orchestration send --to bot:<name>`). Leave bot out to send to the CEO. kind defaults to handoff; chat optional. The bot replies to you when it finishes, stops or needs something: follow with wait_for_replies.',
       inputSchema: {
-        bot: z.string().min(1),
+        bot: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Bot name from list_bots. Omit to send the job to the CEO.'),
         text: z.string().min(1),
         subject: z.string().optional(),
         kind: z
@@ -88,11 +92,12 @@ export function registerBotTools(server: McpServer): void {
     },
     async ({ bot, text, subject, kind, chat }) =>
       runTool(async () => {
+        const name = bot ?? (await ceoForUnnamedJob())
         const args = [
           'orchestration',
           'send',
           '--to',
-          `bot:${bot}`,
+          `bot:${name}`,
           '--type',
           kind ?? 'handoff',
           '--subject',
@@ -111,7 +116,7 @@ export function registerBotTools(server: McpServer): void {
         await saveJob({
           id,
           kind: 'bot',
-          to: bot,
+          to: name,
           subject: defaultSubject(text, subject),
           sentAt: Date.now()
         })
@@ -223,10 +228,14 @@ export function registerBotTools(server: McpServer): void {
         showInLeads: z
           .boolean()
           .optional()
-          .describe('False hides a lead from the Leads group; it is still a lead.')
+          .describe('False hides a lead from the Leads group; it is still a lead.'),
+        ceo: z
+          .boolean()
+          .optional()
+          .describe('True names this bot the CEO (only one). False takes the mark off.')
       }
     },
-    async ({ bot, name, agent, model, effort, paused, ...team }) =>
+    async ({ bot, name, agent, model, effort, paused, ceo, ...team }) =>
       runTool(async () => {
         const saved = await resolveBot(bot)
         const updates: Record<string, unknown> = {}
@@ -247,6 +256,9 @@ export function registerBotTools(server: McpServer): void {
         }
         if (paused !== undefined) {
           updates.paused = paused
+        }
+        if (ceo !== undefined) {
+          updates.ceo = ceo
         }
         Object.assign(updates, await botTeamUpdates(saved, team))
         return ownerUpdateBot({
@@ -279,6 +291,18 @@ export function registerBotTools(server: McpServer): void {
         })
       })
   )
+}
+
+/** A job that names no bot goes to the CEO. */
+async function ceoForUnnamedJob(): Promise<string> {
+  const ceo = directorBot(await ownerListBots())
+  if (!ceo) {
+    throw new Error('No CEO is named. Pass bot, or name one with update_bot.')
+  }
+  if (ceo.paused) {
+    throw new Error(`${ceo.name} is the CEO and is paused. Nothing was sent.`)
+  }
+  return ceo.name
 }
 
 async function resolveBotChatSessionId(bot: string, chatId?: string): Promise<string> {

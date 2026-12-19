@@ -45,7 +45,7 @@ import {
   withoutPoppedOutBots,
   withoutSharedBots
 } from '../../../../shared/bots/bot-sidebar-view'
-import { isListedLead, splitListedLeads } from '../../../../shared/bots/bot-leads'
+import { directorFirst, isDirectorBot, isListedLead, splitListedLeads } from '../../../../shared/bots/bot-leads'
 import { liftPinnedBots } from '../../../../shared/bots/bot-pin'
 import { filterBotSidebarEntriesByHost } from '../../../../shared/bots/bot-sidebar-host-filter'
 import {
@@ -131,9 +131,16 @@ export function useBotHomeWorkers(
 
 const NO_PINS: string[] = []
 
-/** A row of the Leads group: a lead on one of this account's own computers. */
-export function isOwnListedLead(entry: BotSidebarEntry<Bot, BotGroup, FolderWorkspace>): boolean {
-  return entry.kind === 'bot' && isListedLead(entry.bot) && !isSharedBotHost(entry.bot.hostId)
+/** A row of the Leads group: the CEO or a lead, on one of this account's own computers. */
+export function isOwnListedLead(
+  entry: BotSidebarEntry<Bot, BotGroup, FolderWorkspace>,
+  bots: readonly Bot[]
+): boolean {
+  if (entry.kind !== 'bot' || isSharedBotHost(entry.bot.hostId)) {
+    return false
+  }
+  const pool = bots.filter((bot) => bot.hostId === entry.bot.hostId)
+  return isListedLead(entry.bot) || isDirectorBot(entry.bot, pool.length > 0 ? pool : [entry.bot])
 }
 
 type Entry = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
@@ -260,12 +267,13 @@ export function useBotSidebarArrangement(
   const pinnedIds = useAppStore((s) => s.pinnedBotIds ?? NO_PINS)
   const listed = useMemo(() => {
     const byId = new Map(entries.map((entry) => [entry.id, entry]))
+    const bots = entries.flatMap((entry) => (entry.kind === 'bot' ? [entry.bot] : []))
     // Leads come first, as the list draws them; a shared agent leads only its owner's bots.
     const { leads, others } = splitListedLeads(
       shownIds.flatMap((id) => byId.get(id) ?? []),
-      isOwnListedLead
+      (entry) => isOwnListedLead(entry, bots)
     )
-    return [...leads, ...liftPinnedBots(others, pinnedIds)]
+    return [...directorFirst(leads, bots), ...liftPinnedBots(others, pinnedIds)]
   }, [entries, shownIds, pinnedIds])
   return { entries: listed, rankedIds: shownIds }
 }
