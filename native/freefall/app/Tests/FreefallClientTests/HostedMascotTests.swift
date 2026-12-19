@@ -1,5 +1,7 @@
+import AppKit
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 @testable import FreefallClient
 
@@ -107,7 +109,7 @@ import Testing
     }
 
     @Test func eachStateMovesWhenMotionIsAllowed() {
-        let idle = MascotMotion.frame(state: .idle, time: 0.07, mic: 0, burst: nil, sinceError: nil, reduce: false)
+        let idle = MascotMotion.frame(state: .idle, time: 4.2 * 0.94, mic: 0, burst: nil, sinceError: nil, reduce: false)
         #expect(idle.symbol == .eye)
         #expect(idle.lid > 0.9)
         #expect(idle.animating)
@@ -263,14 +265,18 @@ import Testing
     }
 
     @Test func theEyeReadsDownAndThinksUp() {
-        let down = CornerMascot.side * 5 / 100
-        for i in 0..<48 {
-            let read = ReadingGaze.shift(at: Double(i) * 0.1, reduce: false)
-            #expect(read.height >= down - 0.01)
-        }
+        let side = CornerMascot.side
+        func unit(_ s: CGSize) -> (CGFloat, CGFloat) { (s.width / side * 100, s.height / side * 100) }
+        let start = unit(ReadingGaze.shift(at: 0, reduce: false))
+        #expect(abs(start.0 - (-5)) < 0.05)
+        #expect(abs(start.1 - 3.5) < 0.05)
+        let line2 = unit(ReadingGaze.shift(at: 4.8 * 0.48, reduce: false))
+        #expect(abs(line2.1 - 5.5) < 0.05)
+        let line3 = unit(ReadingGaze.shift(at: 4.8 * 0.80, reduce: false))
+        #expect(abs(line3.1 - 7.5) < 0.05)
         let still = ReadingGaze.shift(at: 1.2, reduce: true)
         #expect(still.width == 0)
-        #expect(abs(still.height - down) < 0.01)
+        #expect(abs(still.height - side * 5 / 100) < 0.01)
 
         for i in 0..<30 {
             let up = ThinkGaze.shift(at: Double(i) * 0.1, reduce: false)
@@ -288,9 +294,9 @@ import Testing
         #expect(LaptopEntrance.shown(since: 0, reduce: false) == 0)
         #expect(LaptopEntrance.shown(since: 0.45, reduce: false) == 1)
         #expect(LaptopEntrance.shown(since: 0, reduce: true) == 1)
-        #expect(ThoughtEntrance.scale(since: 0, reduce: false) == 0.72)
-        #expect(abs(ThoughtEntrance.scale(since: 0.16, reduce: false) - 1.08) < 0.001)
-        #expect(ThoughtEntrance.scale(since: 0.32, reduce: false) == 1)
+        #expect(ThoughtEntrance.scale(since: 0, reduce: false) == 0)
+        #expect(abs(ThoughtEntrance.scale(since: 0.245, reduce: false) - 1.2) < 0.001)
+        #expect(ThoughtEntrance.scale(since: 0.35, reduce: false) == 1)
         #expect(ThoughtEntrance.scale(since: 0, reduce: true) == 1)
     }
 
@@ -299,12 +305,12 @@ import Testing
         #expect(design.mix == 1)
         let glow = ActivityMotion.codeGlow(at: 0.2, reduce: true)
         #expect(glow.0 == 1 && glow.1 == 1)
-        let blinking = ActivityMotion.codeGlow(at: 0.2, reduce: false)
-        #expect(blinking.0 > blinking.1)
-        let later = ActivityMotion.codeGlow(at: 0.9, reduce: false)
-        #expect(later.1 > later.0)
+        let blinking = ActivityMotion.codeGlow(at: 0.4, reduce: false)
+        #expect(blinking.0 < blinking.1)
+        let later = ActivityMotion.codeGlow(at: 1.2, reduce: false)
+        #expect(later.1 < later.0)
         #expect(ActivityMotion.bugSwing(at: 0.2, reduce: true) == 0)
-        #expect(ActivityMotion.bugSwing(at: 0.175, reduce: false) != 0)
+        #expect(ActivityMotion.bugSwing(at: 0, reduce: false) != 0)
         #expect(ActivityMotion.planTrim(at: 0, reduce: false) == 0)
         #expect(ActivityMotion.planTrim(at: 2.4, reduce: false) == 1)
         #expect(ActivityMotion.planTrim(at: 0.2, reduce: true) == 1)
@@ -333,4 +339,117 @@ import Testing
         m.bring()
         #expect(!m.bringOffer)
     }
+
+    @Test func theMockupPathsKeepTheirBoxes() {
+        let hex = SVGPath.make("M92 50 71 86H29L8 50 29 14h42Z").boundingRect
+        #expect(abs(hex.minX - 8) < 0.1)
+        #expect(abs(hex.minY - 14) < 0.1)
+        #expect(abs(hex.maxX - 92) < 0.1)
+        #expect(abs(hex.maxY - 86) < 0.1)
+        let logo = SVGPath.make("M59 83 54.5 90.8h-9L41 83l4.5-7.8h9Z").boundingRect
+        #expect(abs(logo.minX - 41) < 0.1)
+        #expect(abs(logo.maxX - 59) < 0.1)
+        let bite = SVGPath.make("M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z").boundingRect
+        #expect(bite.width > 15)
+        #expect(bite.height > 15)
+        let shine = SVGPath.make("M10.5 13.5a6 6 0 0 1 5-5").boundingRect
+        #expect(shine.width > 3)
+        #expect(shine.height > 3)
+        let tip = SVGPath.make("M.8-1.6C-.9-1.6-2.4 0-2.4 2c0 1 .5 1.6 1.2 1.6 1.9 0 3.4-1.7 3.4-3.6 0-.9-.6-1.6-1.4-1.6z").boundingRect
+        #expect(tip.width > 2)
+        #expect(tip.height > 2)
+    }
+
+    @Test @MainActor func mascotSheetsLandInTheCache() throws {
+        _ = NSApplication.shared
+        let dir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(".cache/freefall-mascota")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        let cards: [(String, BuddyState, ActivityKind, Double, CGSize, Double?, Double?, Bool)] = [
+            ("estado-quieto", .idle, .think, 1, .zero, nil, nil, false),
+            ("estado-mirando", .idle, .think, 1, CGSize(width: 5, height: 4), nil, nil, false),
+            ("estado-escuchando", .listening, .think, 0.5, .zero, nil, nil, false),
+            ("estado-esperando", .waiting, .think, 1, .zero, nil, nil, false),
+            ("estado-pausa", .paused, .think, 1, .zero, nil, nil, false),
+            ("estado-hecho", .done, .think, 1, .zero, 0.16, nil, false),
+            ("estado-error", .error, .think, 1, .zero, nil, 0.11, false),
+            ("estado-pensando", .thinking, .think, 0, .zero, nil, nil, true),
+            ("estado-trabajando-diseno", .working, .design, 0.48, .zero, nil, nil, true),
+            ("estado-trabajando-codigo", .working, .code, 0.4, .zero, nil, nil, true),
+            ("estado-trabajando-bicho", .working, .debug, 0, .zero, nil, nil, true),
+            ("estado-trabajando-puntos", .working, .think, 0.5, .zero, nil, nil, true),
+            ("estado-trabajando-plano", .working, .plan, 1.05, .zero, nil, nil, true),
+            ("estado-trabajando-hoja", .working, .write, 1.5, .zero, nil, nil, true),
+            ("estado-trabajando-lupa", .working, .search, 0.6, .zero, nil, nil, true),
+            ("estado-portatil-entrando", .working, .code, 0.2, .zero, nil, nil, false),
+        ]
+        for card in cards {
+            let since = card.0 == "estado-portatil-entrando" ? 0.12 : 10.0
+            let view = MascotProof(state: card.1, kind: card.2, time: card.3, look: card.4,
+                                   burst: card.5, sinceError: card.6, since: since, bubble: card.7)
+            try saveProof(view, card.0, CGSize(width: 200, height: 260), dir)
+        }
+        let icons: [(String, ActivityKind, Double)] = [
+            ("icono-paleta", .design, 0.48),
+            ("icono-codigo", .code, 0.4),
+            ("icono-bicho", .debug, 0),
+            ("icono-puntos", .think, 0.5),
+            ("icono-plano", .plan, 1.05),
+            ("icono-hoja", .write, 1.5),
+            ("icono-lupa", .search, 0.6),
+        ]
+        for icon in icons {
+            try saveProof(IconProof(kind: icon.1, time: icon.2), icon.0, CGSize(width: 220, height: 220), dir)
+        }
+    }
+}
+
+private struct MascotProof: View {
+    var state: BuddyState
+    var kind: ActivityKind
+    var time: Double
+    var look: CGSize
+    var burst: Double?
+    var sinceError: Double?
+    var since: Double
+    var bubble: Bool
+
+    var body: some View {
+        let center = CGPoint(x: 78, y: 168)
+        ZStack {
+            Color(nsColor: NSColor(hex: 0x1B1E25))
+            CornerMascotGlyph(state: state, kind: kind, micLevel: 0, time: time, since: since,
+                              burst: burst, sinceError: sinceError, look: look, reduceMotion: false)
+                .position(center)
+            if bubble {
+                ThoughtBubble(kind: state == .thinking ? .think : kind, time: time, since: since, reduceMotion: false)
+                    .position(CornerMascot.thoughtCenter(from: center))
+            }
+        }
+        .frame(width: 200, height: 260)
+    }
+}
+
+private struct IconProof: View {
+    var kind: ActivityKind
+    var time: Double
+
+    var body: some View {
+        ZStack {
+            Color(nsColor: NSColor(hex: 0x1B1E25))
+            ActivityIcon(kind: kind, time: time, reduceMotion: false)
+                .frame(width: 80, height: 80)
+        }
+        .frame(width: 220, height: 220)
+    }
+}
+
+@MainActor
+private func saveProof<V: View>(_ view: V, _ name: String, _ size: CGSize, _ dir: URL) throws {
+    let image = try #require(DrawShots.render(view, size: size, scale: 2))
+    #expect(image.width > 100)
+    try DrawShots.writePNG(image, to: dir.appendingPathComponent("\(name).png"))
 }

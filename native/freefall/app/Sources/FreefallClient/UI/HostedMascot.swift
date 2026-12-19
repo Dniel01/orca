@@ -151,69 +151,67 @@ public enum ActivityKind: String, Equatable, Sendable {
     case design, code, debug, think, plan, write, search
 }
 
-/// The whole eye, in points. y is down, same as the pupil.
+/// The reading eye, in the same units as `@keyframes read` (the 100-box, before the face scale).
 enum ReadingGaze {
     static let cycle = 4.8
-    /// Down 5/100, then three lines. Each line pauses as it crosses, snaps back, and drops a little.
+    /// Three lines, 4.8 s, linear. Then it jumps back to the first line.
+    static let keys: [(Double, CGFloat, CGFloat)] = [
+        (0, -5, 3.5), (0.08, -2.5, 3.5), (0.12, -2, 3.5), (0.20, 1, 3.5),
+        (0.24, 1.5, 3.5), (0.30, 5, 3.5), (0.33, -5, 5.5), (0.41, -2, 5.5),
+        (0.45, -1.5, 5.5), (0.55, 2, 5.5), (0.59, 2.5, 5.5), (0.63, 5, 5.5),
+        (0.66, -5, 7.5), (0.76, -1, 7.5), (0.80, -0.5, 7.5), (0.92, 5, 7.5),
+        (0.97, 5, 7.5), (1, -5, 3.5),
+    ]
+
     static func shift(at time: Double, reduce: Bool) -> CGSize {
         let side = CornerMascot.side
         func pt(_ unit: CGFloat) -> CGFloat { side * unit / 100 }
         if reduce { return CGSize(width: 0, height: pt(5)) }
         var t = time.truncatingRemainder(dividingBy: cycle)
         if t < 0 { t += cycle }
-        let lineT = cycle / 3
-        let line = min(2, Int(t / lineT))
-        let local = t - Double(line) * lineT
-        let sweep = lineT * 0.82
-        let xs: [CGFloat] = [-7, -2.3, 2.3, 7]
-        let y = 5 + CGFloat(line) * 1.6
-        if local >= sweep {
-            let k = CGFloat((local - sweep) / (lineT - sweep))
-            let nextY: CGFloat = line == 2 ? 5 : y + 1.6
-            return CGSize(width: pt(7 + (-7 - 7) * k), height: pt(y + (nextY - y) * k))
-        }
-        let seg = sweep / Double(xs.count)
-        let i = min(xs.count - 1, Int(local / seg))
-        let into = local - Double(i) * seg
-        let hold = seg * 0.62
-        let x: CGFloat
-        if into < hold || i == xs.count - 1 {
-            x = xs[i]
-        } else {
-            let k = CGFloat((into - hold) / (seg - hold))
-            x = xs[i] + (xs[i + 1] - xs[i]) * k
-        }
-        return CGSize(width: pt(x), height: pt(y))
+        let p = CSSSample.point(keys, at: t / cycle) { $0 }
+        return CGSize(width: pt(p.x), height: pt(p.y))
     }
 }
 
-/// Up and to the right. The sway stays up; it never drops.
+/// Up and to the right, between (3, −5) and (5.5, −5) over 3 s. It never drops.
 enum ThinkGaze {
     static func shift(at time: Double, reduce: Bool) -> CGSize {
         let side = CornerMascot.side
-        let unit: CGFloat = reduce ? 4.25 : 3 + 2.5 * CGFloat(0.5 - 0.5 * cos(2 * .pi * time / 3))
+        let unit: CGFloat
+        if reduce {
+            unit = 4.25
+        } else {
+            var t = time.truncatingRemainder(dividingBy: 3)
+            if t < 0 { t += 3 }
+            let p = t / 3
+            let u = p <= 0.5 ? CSSEase.inOut(p / 0.5) : 1 - CSSEase.inOut((p - 0.5) / 0.5)
+            unit = 3 + 2.5 * CGFloat(u)
+        }
         return CGSize(width: side * unit / 100, height: -side * 0.05)
     }
 }
 
 enum LaptopEntrance {
     static let duration = 0.45
-    /// 0 is still below. 1 has arrived. Reduce Motion is already there.
+    /// 0 is still 22 units below, and invisible. 1 has arrived. Reduce Motion is already there.
     static func shown(since: Double, reduce: Bool) -> CGFloat {
         if reduce { return 1 }
         let t = min(1, max(0, since / duration))
-        return 1 - (1 - t) * (1 - t) * (1 - t)
+        return CGFloat(CSSEase.out(t))
     }
 }
 
 enum ThoughtEntrance {
-    /// A small scale hop, then rest. Reduce Motion is full size at once.
+    /// The mockup `pop`: 0 → 1.2 at 70% of 0.35 s, then back to 1. Reduce Motion is full size at once.
     static func scale(since: Double, reduce: Bool) -> CGFloat {
         if reduce { return 1 }
-        if since <= 0 { return 0.72 }
-        if since >= 0.32 { return 1 }
-        if since < 0.16 { return 0.72 + (since / 0.16) * 0.36 }
-        return 1.08 - ((since - 0.16) / 0.16) * 0.08
+        if since <= 0 { return 0 }
+        if since >= 0.35 { return 1 }
+        let p = since / 0.35
+        if p <= 0.70 { return CGFloat(CSSEase.out(p / 0.70)) * 1.2 }
+        let u = CGFloat(CSSEase.out((p - 0.70) / 0.30))
+        return 1.2 + (1 - 1.2) * u
     }
 }
 
@@ -270,9 +268,17 @@ public enum MascotMotion {
         return CGSize(width: look.width / d * cap, height: look.height / d * cap)
     }
 
+    /// The whole icon hops 10 units up at 40% of 0.6 s, then lands. Once.
     static func hopAmount(state: BuddyState, burst: Double?, reduce: Bool) -> CGFloat {
-        guard !reduce, state == .done, let age = burst, age >= 0, age < 0.42 else { return 0 }
-        return CGFloat(sin(age / 0.42 * .pi) * 6)
+        guard !reduce, state == .done, let age = burst, age >= 0, age < 0.6 else { return 0 }
+        let p = age / 0.6
+        let units: CGFloat
+        if p <= 0.40 {
+            units = -10 * CGFloat(CSSEase.out(p / 0.40))
+        } else {
+            units = -10 + 10 * CGFloat(CSSEase.out((p - 0.40) / 0.60))
+        }
+        return -units * CornerMascot.side / 100
     }
 
     /// 0° to 8° and back, once a second.
@@ -280,7 +286,8 @@ public enum MascotMotion {
         guard !reduce, state == .listening, !looking else { return 0 }
         var phase = time.truncatingRemainder(dividingBy: 1)
         if phase < 0 { phase += 1 }
-        return 4 * (1 - cos(2 * .pi * phase))
+        let u = phase <= 0.5 ? CSSEase.inOut(phase / 0.5) : 1 - CSSEase.inOut((phase - 0.5) / 0.5)
+        return 8 * u
     }
 
     /// One dot bright, then the next, across one second.
@@ -306,18 +313,34 @@ public enum MascotMotion {
         return 1.2 - (age - 0.28) / 0.12 * 0.2
     }
 
+    /// Open, then a blink near the end of each 4.2 s. 1 is fully shut (scaleY 0.08).
     static func blink(state: BuddyState, time: Double, reduce: Bool, looking: Bool) -> Double {
         guard !reduce, state == .idle, !looking else { return 0 }
-        var phase = time.truncatingRemainder(dividingBy: 4)
-        if phase < 0 { phase += 4 }
-        guard phase < 0.14 else { return 0 }
-        return sin(phase / 0.14 * .pi)
+        let cycle = 4.2
+        var phase = time.truncatingRemainder(dividingBy: cycle)
+        if phase < 0 { phase += cycle }
+        let p = phase / cycle
+        let scaleY: Double
+        if p <= 0.90 {
+            scaleY = 1
+        } else if p <= 0.94 {
+            let u = CSSEase.ease((p - 0.90) / 0.04)
+            scaleY = 1 + (0.08 - 1) * u
+        } else {
+            let u = CSSEase.ease((p - 0.94) / 0.06)
+            scaleY = 0.08 + (1 - 0.08) * u
+        }
+        return 1 - scaleY
     }
 
-    /// Three nods across 0.72 s.
+    /// Three shakes of 0.45 s: left 5, then right 5.
     static func shake(state: BuddyState, sinceError: Double?, reduce: Bool) -> Double {
-        guard !reduce, state == .error, let e = sinceError, e >= 0, e < 0.72 else { return 0 }
-        return sin(e / 0.72 * 6 * .pi) * 5 * (1 - e / 0.72)
+        guard !reduce, state == .error, let e = sinceError, e >= 0, e < 1.35 else { return 0 }
+        let local = e.truncatingRemainder(dividingBy: 0.45)
+        let p = local / 0.45
+        let keys: [(Double, CGFloat)] = [(0, 0), (0.25, -5), (0.75, 5), (1, 0)]
+        let units = CSSSample.value(keys, at: p, ease: CSSEase.inOut)
+        return Double(units * CornerMascot.side / 100)
     }
 }
 
@@ -334,10 +357,14 @@ enum CornerMascot {
     static let screen = pupil
     static let thought = Color(nsColor: NSColor(hex: 0x2B2F38))
     static let bringSize = CGSize(width: 72, height: 28)
-    /// Mockup symbols sit in a 100-unit box, scaled 1.55 around the centre, once.
-    static var symbolScale: CGFloat { side / 100 * 1.55 }
-    /// Pupil travel: 5 over 100 of the mascot.
+    /// The face symbols sit in the 100-box, then scale 1.55 around the centre.
+    static let faceScale: CGFloat = 1.55
+    /// Pupil travel: 5 over 100 of the mascot, in the face's own units.
     static var gazeMax: CGFloat { side * 0.05 }
+    /// The task card draws the mascot at 86px. The bubble uses that same layout, scaled to `side`.
+    static var card: CGFloat { side / 86 }
+    static var thoughtSize: CGSize { CGSize(width: 68 * card, height: 58 * card) }
+    static var iconBox: CGFloat { 40 * card }
 
     static func pinCenter(from c: CGPoint) -> CGPoint {
         CGPoint(x: c.x + side / 2 + 4, y: c.y - side / 2 + 8)
@@ -359,9 +386,11 @@ enum CornerMascot {
         return CGPoint(x: c.x + (onRight ? dx : -dx), y: c.y + 4)
     }
 
-    /// Above the mascot, to her right, clear of the pin. The two little bubbles sit toward her.
+    /// The bubble centre. In the task card it sits up and to the right of an 86px mascot.
     static func thoughtCenter(from c: CGPoint) -> CGPoint {
-        CGPoint(x: c.x + side / 2 + 52, y: c.y - side / 2 - 36)
+        let dx = -side / 2 + 106 * card
+        let dy = -side / 2 - 63 * card
+        return CGPoint(x: c.x + dx, y: c.y + dy)
     }
 
     static func hotRects(around c: CGPoint, typing: Bool, confirm: Bool, bring: Bool = false, bringOnRight: Bool = true) -> [CGRect] {
@@ -384,150 +413,100 @@ enum CornerMascot {
     }
 }
 
-/// Flat-top hexagon with rounded corners. The Corner icon, drawn, not an image.
-struct RoundedHexagon: Shape {
-    func path(in rect: CGRect) -> Path {
-        let box = rect.insetBy(dx: 2.4, dy: 2.4)
-        let c = CGPoint(x: box.midX, y: box.midY)
-        let radius = min(box.width, box.height) / 2
-        let cut = radius * 0.32
-        var vertices: [CGPoint] = []
-        for i in 0..<6 {
-            let a = CGFloat(i) * .pi / 3
-            vertices.append(CGPoint(x: c.x + cos(a) * radius, y: c.y - sin(a) * radius))
-        }
-        var path = Path()
-        for i in 0..<6 {
-            let prev = vertices[(i + 5) % 6]
-            let curr = vertices[i]
-            let next = vertices[(i + 1) % 6]
-            let p1 = step(from: curr, toward: prev, distance: cut)
-            let p2 = step(from: curr, toward: next, distance: cut)
-            if i == 0 { path.move(to: p1) } else { path.addLine(to: p1) }
-            path.addQuadCurve(to: p2, control: curr)
-        }
-        path.closeSubpath()
-        return path
-    }
+/// The Corner icon, copied from the mockup's 100-box: hexagon, face, and the laptop lid.
+enum MascotArt {
+    static let hex = "M92 50 71 86H29L8 50 29 14h42Z"
+    static let ear = "M44 42c6-4 13 0 13 7 0 5-4 6-5 9-1 3-3 5-6 5"
+    static let earIn = "M47.5 49c1-3 5-3 5 1"
+    static let check = "M40 50l7 7 13-13"
+    static let question = "M45 45c0-4 2.5-6 5-6s5 2 5 5c0 4-5 4.5-5 8.5"
+    static let logo = "M59 83 54.5 90.8h-9L41 83l4.5-7.8h9Z"
 
-    private func step(from: CGPoint, toward: CGPoint, distance: CGFloat) -> CGPoint {
-        let dx = toward.x - from.x
-        let dy = toward.y - from.y
-        let length = max(0.001, hypot(dx, dy))
-        return CGPoint(x: from.x + dx / length * distance, y: from.y + dy / length * distance)
-    }
-}
-
-/// The lid, seen from behind. Orange, a small white hexagon, no base under it.
-struct LaptopLid: View {
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
-                .fill(CornerMascot.iris)
-            RoundedHexagon()
-                .fill(Color.white)
-                .frame(width: 22, height: 22)
-                .scaleEffect(0.45)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// A point of the mockup's 100-unit box, with the symbol scale applied once.
-enum ScreenSpace {
-    static var s: CGFloat { CornerMascot.symbolScale }
-    static func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-        CGPoint(x: CornerMascot.side / 2 + (x - 50) * s, y: CornerMascot.side / 2 + (y - 50) * s)
-    }
-    static func q(_ x: CGFloat, _ y: CGFloat, in rect: CGRect) -> CGPoint {
-        let s = min(rect.width, rect.height) / 100 * 1.55
-        return CGPoint(x: rect.midX + (x - 50) * s, y: rect.midY + (y - 50) * s)
-    }
-}
-
-struct ScreenEye: View {
-    var lid: Double
-    var look: CGSize
-
-    var body: some View {
-        let s = ScreenSpace.s
-        ZStack {
-            Circle().fill(CornerMascot.iris).frame(width: 20 * s, height: 20 * s)
-            Circle().fill(CornerMascot.screen).frame(width: 9 * s, height: 9 * s).offset(look)
-            Circle().fill(Color.white).frame(width: 3.6 * s, height: 3.6 * s)
-                .offset(x: look.width + 2.5 * s, y: look.height - 2.5 * s)
-        }
-        .scaleEffect(x: 1, y: max(0.08, 1 - lid), anchor: .center)
-    }
-}
-
-struct ScreenEar: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: ScreenSpace.q(44, 42, in: rect))
-        path.addCurve(to: ScreenSpace.q(57, 49, in: rect), control1: ScreenSpace.q(50, 38, in: rect), control2: ScreenSpace.q(57, 42, in: rect))
-        path.addCurve(to: ScreenSpace.q(52, 58, in: rect), control1: ScreenSpace.q(57, 54, in: rect), control2: ScreenSpace.q(53, 55, in: rect))
-        path.addCurve(to: ScreenSpace.q(46, 63, in: rect), control1: ScreenSpace.q(51, 61, in: rect), control2: ScreenSpace.q(49, 63, in: rect))
-        return path
-    }
-}
-
-struct ScreenEarInner: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: ScreenSpace.q(47.5, 49, in: rect))
-        path.addCurve(to: ScreenSpace.q(52.5, 50, in: rect), control1: ScreenSpace.q(48.5, 46, in: rect), control2: ScreenSpace.q(52.5, 46, in: rect))
-        return path
-    }
-}
-
-struct ScreenDots: View {
-    var levels: [Double]
-
-    var body: some View {
-        let xs: [CGFloat] = [45, 50, 55]
-        ZStack {
-            ForEach(0..<3, id: \.self) { i in
-                Circle().fill(CornerMascot.iris)
-                    .frame(width: 3.2 * ScreenSpace.s, height: 3.2 * ScreenSpace.s)
-                    .position(ScreenSpace.p(xs[i], 50))
-                    .opacity(i < levels.count ? levels[i] : 0)
+    static func paint(_ c: inout GraphicsContext, symbol: MascotSymbol, lid: Double, sway: Double, pop: Double,
+                      shift: CGSize, reading: Bool, since: Double, reduce: Bool) {
+        let hexPath = SVGPath.make(hex)
+        c.fill(hexPath, with: .color(CornerMascot.screen))
+        c.stroke(hexPath, with: .color(.white), style: StrokeStyle(lineWidth: 9, lineJoin: .round))
+        c.drawLayer { face in
+            face.translateBy(x: 50, y: 50)
+            face.scaleBy(x: CornerMascot.faceScale, y: CornerMascot.faceScale)
+            face.translateBy(x: -50, y: -50)
+            switch symbol {
+            case .eye, .dots:
+                eye(&face, shift: shift, lid: lid)
+            case .ear:
+                ear(&face, sway: sway)
+            case .check:
+                mark(&face, pop: pop)
+            case .question:
+                ask(&face, pop: pop)
             }
         }
-        .frame(width: CornerMascot.side, height: CornerMascot.side)
+        if reading { laptop(&c, since: since, reduce: reduce) }
     }
-}
 
-struct ScreenCheck: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: ScreenSpace.q(40, 50, in: rect))
-        path.addLine(to: ScreenSpace.q(47, 57, in: rect))
-        path.addLine(to: ScreenSpace.q(60, 44, in: rect))
-        return path
-    }
-}
-
-struct ScreenQuestionMark: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: ScreenSpace.q(45, 45, in: rect))
-        path.addCurve(to: ScreenSpace.q(50, 39, in: rect), control1: ScreenSpace.q(45, 41, in: rect), control2: ScreenSpace.q(47.5, 39, in: rect))
-        path.addCurve(to: ScreenSpace.q(55, 44, in: rect), control1: ScreenSpace.q(52.5, 39, in: rect), control2: ScreenSpace.q(55, 41, in: rect))
-        path.addCurve(to: ScreenSpace.q(50, 52.5, in: rect), control1: ScreenSpace.q(55, 48, in: rect), control2: ScreenSpace.q(50, 48.5, in: rect))
-        return path
-    }
-}
-
-struct ScreenQuestion: View {
-    var body: some View {
-        ZStack {
-            ScreenQuestionMark().stroke(CornerMascot.iris, style: StrokeStyle(lineWidth: 4 * ScreenSpace.s, lineCap: .round, lineJoin: .round))
-            Circle().fill(CornerMascot.iris)
-                .frame(width: 4.8 * ScreenSpace.s, height: 4.8 * ScreenSpace.s)
-                .position(ScreenSpace.p(50, 59))
+    /// Gaze is in the face's own units, inside the 1.55 scale, same as the mockup.
+    private static func eye(_ c: inout GraphicsContext, shift: CGSize, lid: Double) {
+        let scaleY = 1 - lid
+        c.drawLayer { g in
+            g.translateBy(x: 50, y: 50)
+            g.scaleBy(x: 1, y: scaleY)
+            g.translateBy(x: shift.width, y: shift.height)
+            g.translateBy(x: -50, y: -50)
+            disk(&g, 50, 50, 10, CornerMascot.iris)
+            disk(&g, 50, 50, 4.5, CornerMascot.screen)
+            disk(&g, 52.5, 47.5, 1.8, .white)
         }
-        .frame(width: CornerMascot.side, height: CornerMascot.side)
+    }
+
+    private static func ear(_ c: inout GraphicsContext, sway: Double) {
+        c.drawLayer { g in
+            g.translateBy(x: 50, y: 50)
+            g.rotate(by: .degrees(sway))
+            g.translateBy(x: -50, y: -50)
+            g.stroke(SVGPath.make(ear), with: .color(CornerMascot.iris),
+                     style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            g.stroke(SVGPath.make(earIn), with: .color(.white), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+    }
+
+    private static func mark(_ c: inout GraphicsContext, pop: Double) {
+        c.drawLayer { g in
+            aroundCenter(&g, scale: pop)
+            g.stroke(SVGPath.make(check), with: .color(CornerMascot.iris),
+                     style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+        }
+    }
+
+    private static func ask(_ c: inout GraphicsContext, pop: Double) {
+        c.drawLayer { g in
+            aroundCenter(&g, scale: pop)
+            g.stroke(SVGPath.make(question), with: .color(CornerMascot.iris),
+                     style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            disk(&g, 50, 59, 2.4, CornerMascot.iris)
+        }
+    }
+
+    /// Orange lid, 72×40 at (14, 63), white hexagon stroke, no base. It rises 22 units in 0.45 s.
+    private static func laptop(_ c: inout GraphicsContext, since: Double, reduce: Bool) {
+        let rise = LaptopEntrance.shown(since: since, reduce: reduce)
+        c.drawLayer { g in
+            g.opacity = Double(rise)
+            g.translateBy(x: 0, y: (1 - rise) * 22)
+            let rect = Path(roundedRect: CGRect(x: 14, y: 63, width: 72, height: 40), cornerRadius: 4)
+            g.fill(rect, with: .color(CornerMascot.iris))
+            g.stroke(SVGPath.make(logo), with: .color(.white), style: StrokeStyle(lineWidth: 2.8, lineJoin: .round))
+        }
+    }
+
+    private static func aroundCenter(_ c: inout GraphicsContext, scale: Double) {
+        c.translateBy(x: 50, y: 50)
+        c.scaleBy(x: scale, y: scale)
+        c.translateBy(x: -50, y: -50)
+    }
+
+    private static func disk(_ c: inout GraphicsContext, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: Color) {
+        c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color))
     }
 }
 
@@ -541,73 +520,50 @@ struct CornerMascotGlyph: View {
     var sinceError: Double?
     var look: CGSize = .zero
     var looking: Bool = false
+    /// Proofs pass false so a still Mac still shows a moving pose. Nil follows the system.
+    var reduceMotion: Bool? = nil
 
     private var motion: MascotFrame {
-        MascotMotion.frame(state: state, time: time, mic: micLevel, burst: burst, sinceError: sinceError,
-                           reduce: Theme.Motion.reduce, look: look, looking: looking)
+        let live = MascotMotion.frame(state: state, time: time, mic: micLevel, burst: burst, sinceError: sinceError,
+                                     reduce: Theme.Motion.reduce, look: look, looking: looking)
+        guard let reduceMotion else { return live }
+        return MascotMotion.frame(state: state, time: time, mic: micLevel, burst: burst, sinceError: sinceError,
+                                  reduce: reduceMotion, look: look, looking: looking)
     }
 
     private var thinking: Bool { state == .thinking || (state == .working && kind == .think) }
     private var reading: Bool { state == .working && kind != .think }
 
-    private var eyeShift: CGSize {
-        let reduce = Theme.Motion.reduce
-        if thinking { return ThinkGaze.shift(at: time, reduce: reduce) }
-        if reading { return ReadingGaze.shift(at: time, reduce: reduce) }
-        return .zero
+    /// Face units of the 100-box. Reading and thinking replace the pointer look.
+    private var faceShift: CGSize {
+        let reduce = reduceMotion ?? Theme.Motion.reduce
+        let points: CGSize
+        if thinking { points = ThinkGaze.shift(at: time, reduce: reduce) }
+        else if reading { points = ReadingGaze.shift(at: time, reduce: reduce) }
+        else { points = motion.look }
+        return CGSize(width: points.width / CornerMascot.side * 100, height: points.height / CornerMascot.side * 100)
     }
 
     var body: some View {
         let m = motion
-        ZStack {
-            ZStack {
-                RoundedHexagon().fill(CornerMascot.screen)
-                symbol(m)
-            }
-            .overlay(RoundedHexagon().stroke(Color.white, lineWidth: 3.2))
-            if reading { laptop }
-        }
-        .offset(x: m.nod, y: -m.hop)
-        .frame(width: CornerMascot.side, height: CornerMascot.side)
-        .accessibilityHidden(true)
-    }
-
-    /// The lid, seen from behind. 72/100 of the mascot, no base under it.
-    private var laptop: some View {
-        let w = CornerMascot.side * 0.72
-        let h = w * 0.62
-        let rise = LaptopEntrance.shown(since: since, reduce: Theme.Motion.reduce)
-        let hidden = (1 - rise) * (h + 12)
-        return LaptopLid()
-            .frame(width: w, height: h)
-            .offset(y: CornerMascot.side * 0.40 + hidden)
-            .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private func symbol(_ m: MascotFrame) -> some View {
-        let grown = (m.symbol == .check || m.symbol == .question) ? m.pop : 1
-        Group {
-            switch m.symbol {
-            case .eye:
-                ScreenEye(lid: m.lid, look: (reading || thinking) ? .zero : m.look)
-                    .offset(eyeShift)
-            case .ear:
-                ZStack {
-                    ScreenEar().stroke(CornerMascot.iris, style: StrokeStyle(lineWidth: 4 * ScreenSpace.s, lineCap: .round, lineJoin: .round))
-                    ScreenEarInner().stroke(Color.white, style: StrokeStyle(lineWidth: 3 * ScreenSpace.s, lineCap: .round))
+        let side = CornerMascot.side
+        Color.clear
+            .frame(width: side, height: side)
+            .overlay(alignment: .top) {
+                Canvas { context, _ in
+                    let unit = side / 100
+                    var ctx = context
+                    ctx.scaleBy(x: unit, y: unit)
+                    MascotArt.paint(&ctx, symbol: m.symbol, lid: m.lid, sway: m.sway, pop: m.pop,
+                                    shift: faceShift, reading: reading, since: since,
+                                    reduce: reduceMotion ?? Theme.Motion.reduce)
                 }
-                .frame(width: CornerMascot.side, height: CornerMascot.side)
-                .rotationEffect(.degrees(m.sway))
-            case .dots:
-                ScreenDots(levels: m.dots)
-            case .check:
-                ScreenCheck().stroke(CornerMascot.iris, style: StrokeStyle(lineWidth: 5 * ScreenSpace.s, lineCap: .round, lineJoin: .round))
-                    .frame(width: CornerMascot.side, height: CornerMascot.side)
-            case .question:
-                ScreenQuestion()
+                .frame(width: side, height: side * 1.32)
+                .allowsHitTesting(false)
             }
-        }
-        .scaleEffect(grown)
+            .contentShape(Rectangle())
+            .offset(x: m.nod, y: -m.hop)
+            .accessibilityHidden(true)
     }
 }
 
