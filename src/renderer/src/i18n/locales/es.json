@@ -36352,16 +36352,16 @@
     }
   },
   "freefall": {
-    "title": "Freefall",
+    "title": "Ghost",
     "tagline": "Habla y lo hace en tu pantalla.",
     "nav": {
-      "title": "Freefall",
+      "title": "Ghost",
       "description": "Habla y lo hace en tu pantalla."
     },
     "search": {
-      "title": "Freefall",
+      "title": "Ghost",
       "description": "Habla y lo hace en tu pantalla.",
-      "keyword": "freefall",
+      "keyword": "ghost",
       "screen": "pantalla",
       "voice": "voz"
     },
@@ -36415,9 +36415,9 @@
       "codex-missing": "No está ChatGPT. Instálalo y ábrelo una vez.",
       "codex-signed-out": "Abre una terminal y entra en ChatGPT una vez.",
       "plan-limit": "El plan de este modelo se quedó sin cupo. Prueba otro modelo.",
-      "engine-failed": "Freefall no arranca. Pulsa Reintentar.",
+      "engine-failed": "Ghost no arranca. Pulsa Reintentar.",
       "jev-key-invalid": "La llave de TypeSafe no vale. Sigo con la decisión de ahora.",
-      "unknown": "Freefall no arranca. Pulsa Reintentar."
+      "unknown": "Ghost no arranca. Pulsa Reintentar."
     },
     "talk": "Hablar",
     "shortcuts": "Atajos",
@@ -36427,7 +36427,7 @@
     "shortcutHold": "Mantener pulsada",
     "shortcutEmpty": "Sin atajo",
     "shortcutClear": "Quitar el atajo",
-    "shortcutDuplicate": "Ese atajo ya lo usa Freefall.",
+    "shortcutDuplicate": "Ese atajo ya lo usa Ghost.",
     "shortcutTaken": "Esa tecla ya la usa otra cosa.",
     "language": "Idioma",
     "languageAuto": "Automático",
@@ -36476,7 +36476,7 @@
     },
     "open": "Abrir",
     "retry": "Reintentar",
-    "consent": "Freefall manda una imagen de tu pantalla a {{value0}} cada vez que le pides algo. No lo uses con datos privados a la vista.",
+    "consent": "Ghost manda una imagen de tu pantalla a {{value0}} cada vez que le pides algo. No lo uses con datos privados a la vista.",
     "accept": "Aceptar y encender",
     "notNow": "Ahora no",
     "version": "Versión {{value0}}"

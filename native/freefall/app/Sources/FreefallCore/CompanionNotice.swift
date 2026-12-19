@@ -1,5 +1,11 @@
 import Foundation
 
+/// The name on screen. The standalone app says Freefall. Corner's helper sets Ghost
+/// before any notice is built. Internal ids, paths and the license stay Freefall.
+public enum VisibleProduct {
+    nonisolated(unsafe) public static var name = "Freefall"
+}
+
 /// What the companion says when something goes wrong, in two sizes: a plain
 /// line that fits the 40-character overlay label, and the full reason for the
 /// answer card. Pure, so every message is testable without a window.
@@ -108,21 +114,23 @@ public struct CompanionNotice: Equatable, Sendable {
         let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return CompanionNotice(
             short: "Lost the brain. Reconnecting",
-            full: "Freefall lost its connection to the brain" + (why.isEmpty ? "" : " (\(why))")
+            full: "\(VisibleProduct.name) lost its connection to the brain" + (why.isEmpty ? "" : " (\(why))")
                 + ". It is reconnecting by itself (try \(attempt) of \(total)). Nothing runs until it is back.")
     }
 
     /// Back after a lost connection.
-    public static let reconnected = CompanionNotice(
-        short: "Back online",
-        full: "Freefall is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it.")
+    public static var reconnected: CompanionNotice {
+        CompanionNotice(
+            short: "Back online",
+            full: "\(VisibleProduct.name) is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it.")
+    }
 
     /// Every try failed: the user decides what next.
     public static func gaveUp(reason: String, tries: Int) -> CompanionNotice {
         let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return CompanionNotice(
             short: "Can't reach the brain",
-            full: "Freefall could not reach the brain after \(tries) tries" + (why.isEmpty ? "" : " (\(why))")
+            full: "\(VisibleProduct.name) could not reach the brain after \(tries) tries" + (why.isEmpty ? "" : " (\(why))")
                 + ". Check Settings > Brain, or ask again to try once more.")
     }
 

@@ -25,7 +25,7 @@ export function FreefallConsentGroup({
       <FreefallPromptBlock
         text={t(
           'freefall.consent',
-          "Freefall sends a picture of your screen to {{value0}} every time you ask it for something. Don't use it with private data on screen.",
+          "Ghost sends a picture of your screen to {{value0}} every time you ask it for something. Don't use it with private data on screen.",
           { value0: joinRecipients(snapshot.requiredRecipients, locale) }
         )}
         confirmLabel={t('freefall.accept', 'Accept and turn on')}

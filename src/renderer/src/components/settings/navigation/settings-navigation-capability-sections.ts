@@ -137,7 +137,7 @@ export function buildCapabilitySettingsSections(
             ? [
                 {
                   id: 'freefall',
-                  title: t('freefall.nav.title', 'Freefall'),
+                  title: t('freefall.nav.title', 'Ghost'),
                   description: t(
                     'freefall.nav.description',
                     'Talk, and it happens on your screen.'

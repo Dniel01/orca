@@ -10,10 +10,10 @@ import {
 
 function assertDesktopSender(event: IpcMainInvokeEvent): void {
   if (event.sender.isDestroyed()) {
-    throw new Error('Freefall is only available in the Corner desktop window.')
+    throw new Error('Ghost is only available in the Corner desktop window.')
   }
   if (event.senderFrame !== event.sender.mainFrame || !isFullTrustWindowSender(event.sender)) {
-    throw new Error('Freefall is only available in the Corner desktop window.')
+    throw new Error('Ghost is only available in the Corner desktop window.')
   }
 }
 

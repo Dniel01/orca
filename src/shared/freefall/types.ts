@@ -122,9 +122,9 @@ export const FREEFALL_PROBLEM_TEXT: Record<FreefallProblemCode, string> = {
   'codex-missing': 'ChatGPT is not installed. Install it and open it once.',
   'codex-signed-out': 'Open a terminal and sign in to ChatGPT once.',
   'plan-limit': "This model's plan is out of quota. Try another model.",
-  'engine-failed': "Freefall won't start. Press Retry.",
+  'engine-failed': "Ghost won't start. Press Retry.",
   'jev-key-invalid': 'The TypeSafe key does not work. Decisions stay with the one already in use.',
-  unknown: "Freefall won't start. Press Retry."
+  unknown: "Ghost won't start. Press Retry."
 }
 
 const PROBLEM_CODES = new Set<string>(Object.keys(FREEFALL_PROBLEM_TEXT))

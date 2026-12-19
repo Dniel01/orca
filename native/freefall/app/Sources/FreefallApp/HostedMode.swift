@@ -43,6 +43,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var fixingHearing = false
 
     override init() {
+        VisibleProduct.name = "Ghost"
+        Theme.hostedSolid = true
         HistoryStore.enabled = false
         let store = HostedStore.make()
         state = AppState(store: store, memory: MemoryStore(persists: false))

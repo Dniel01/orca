@@ -185,7 +185,7 @@ public struct LabelPill: View {
         .floatingSurface(Capsule(), material: .ultraThinMaterial)
         .fixedSize()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Freefall, \(text)")
+        .accessibilityLabel("\(VisibleProduct.name), \(text)")
     }
 
     @ViewBuilder var labelText: some View {
@@ -239,7 +239,7 @@ public struct ConfirmPill: View {
             ? HostedConfirm.voice(summary: summary, seconds: secs, language: lang)
             : (Theme.uiLanguage == "es"
                 ? "Quiere \(summary.lowercased()) en \(secs) segundos"
-                : "Freefall wants to \(summary.lowercased()) in \(secs) seconds")
+                : "\(VisibleProduct.name) wants to \(summary.lowercased()) in \(secs) seconds")
         HStack(spacing: 8) {
             ZStack {
                 Circle().stroke(hovering ? Theme.Palette.hold.opacity(0.2) : Theme.Palette.ink.opacity(0.12), lineWidth: 2.2)

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>es</string>
 	<key>CFBundleDisplayName</key>
-	<string>Corner Freefall</string>
+	<string>Corner Ghost</string>
 	<key>CFBundleExecutable</key>
 	<string>Corner Freefall</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Corner Freefall</string>
+	<string>Corner Ghost</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -29,14 +29,14 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Corner Freefall mira tu pantalla para ver lo que le pides y comprobar lo que hace.</string>
+	<string>Corner Ghost mira tu pantalla para ver lo que le pides y comprobar lo que hace.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Corner Freefall escucha mientras mantienes la tecla, para que le pidas las cosas hablando.</string>
+	<string>Corner Ghost escucha mientras mantienes la tecla, para que le pidas las cosas hablando.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Corner Freefall reconoce lo que dices en este Mac. El audio no sale de aquí.</string>
+	<string>Corner Ghost reconoce lo que dices en este Mac. El audio no sale de aquí.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Corner Freefall controla las apps del Mac cuando se lo pides.</string>
+	<string>Corner Ghost controla las apps del Mac cuando se lo pides.</string>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>Corner Freefall usa Accesibilidad para pulsar y escribir en las apps, y para parar en cuanto tocas el ratón o el teclado.</string>
+	<string>Corner Ghost usa Accesibilidad para pulsar y escribir en las apps, y para parar en cuanto tocas el ratón o el teclado.</string>
 </dict>
 </plist>

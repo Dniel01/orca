@@ -1433,9 +1433,10 @@ final class AppState: ObservableObject {
     /// The companion says it in a few words (40 characters at most), the
     /// bubble next to it and the card say it in full.
     func notify(_ n: CompanionNotice, state: BuddyState) {
+        let full = hostedDirectSpeech ? HostedStrings.seen(n.full, language: Theme.uiLanguage) : n.full
         overlay.model.set(state: state, text: n.short)
-        overlay.model.say(n.full)
-        showProblem(n.full)
+        overlay.model.say(full)
+        showProblem(full)
     }
 
     /// The connection dropped: say so, and try again by itself on the

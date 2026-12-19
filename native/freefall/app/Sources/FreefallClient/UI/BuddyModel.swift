@@ -191,7 +191,9 @@ public final class BuddyModel: ObservableObject {
         labelText = localize?(raw) ?? raw
         if changed {
             lastStateChange = Self.now
-            Announcer.shared.announce("Freefall is \(labelText.isEmpty ? "idle" : labelText)")
+            let who = VisibleProduct.name
+            let word = labelText.isEmpty ? (Theme.hostedSolid ? HostedStrings.ui("Idle", language: Theme.uiLanguage) : "idle") : labelText
+            Announcer.shared.announce(Theme.hostedSolid ? "\(who), \(word)" : "\(who) is \(word)")
         }
         errorStart = s == .error ? Self.now : nil
         if s == .done { burstStart = Self.now }
@@ -282,7 +284,7 @@ public final class BuddyModel: ObservableObject {
         let seconds = Int(countdown)
         let voice = Theme.hostedSolid
             ? HostedConfirm.voice(summary: shown, seconds: seconds, language: Theme.uiLanguage == "en" ? "en" : "es")
-            : "Freefall wants to \(summary.lowercased()) in \(seconds) seconds"
+            : "\(VisibleProduct.name) wants to \(summary.lowercased()) in \(seconds) seconds"
         Announcer.shared.announce(voice, high: true)
     }
 

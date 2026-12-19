@@ -75,7 +75,7 @@ export function FreefallSettingsView({
     <SettingsSection
       id="freefall"
       className="@container/shortcut-row"
-      title={t('freefall.title', 'Freefall')}
+      title={t('freefall.title', 'Ghost')}
       description={
         <>
           {t('freefall.tagline', 'Talk, and it happens on your screen.')}
@@ -86,7 +86,7 @@ export function FreefallSettingsView({
         <Switch
           checked={snapshot.preferences.enabled}
           onCheckedChange={onSetEnabled}
-          aria-label={t('freefall.title', 'Freefall')}
+          aria-label={t('freefall.title', 'Ghost')}
         />
       }
       searchEntries={searchEntries}

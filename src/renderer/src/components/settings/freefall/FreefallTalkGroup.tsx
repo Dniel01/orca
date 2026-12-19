@@ -119,7 +119,7 @@ export function FreefallTalkGroup({
     if (duplicates[field]) {
       return (
         <p className="text-xs text-muted-foreground">
-          {t('freefall.shortcutDuplicate', 'Freefall already uses that shortcut.')}
+          {t('freefall.shortcutDuplicate', 'Ghost already uses that shortcut.')}
         </p>
       )
     }
