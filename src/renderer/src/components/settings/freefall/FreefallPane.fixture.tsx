@@ -1,5 +1,6 @@
 import type React from 'react'
 import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
+import { setRendererUiLanguage } from '@/i18n/i18n'
 import { defineFixture, type ComponentFixture } from '../../../component-fixtures/component-fixture'
 import { seedFreefallSnapshot } from '../../../../../shared/freefall/panel-state'
 import type { FreefallPermissionId, FreefallSnapshot } from '../../../../../shared/freefall/types'
@@ -142,6 +143,53 @@ const jevEmptySnapshot = preview({
 
 export const jevSaved = pane(jevSavedSnapshot, 560)
 export const jevEmpty = pane(jevEmptySnapshot, 560)
+
+function showShortcuts(frame: HTMLElement): void {
+  const card = frame.querySelector('#freefall-shortcuts')
+  const section = card?.closest('[data-settings-group]')
+  if (!(section instanceof HTMLElement)) {
+    throw new Error('Atajos group missing')
+  }
+  const limit = window.innerHeight - 24
+  const hidden = section.getBoundingClientRect().bottom - limit
+  if (hidden > 0) {
+    frame.style.transform = `translateY(${-hidden}px)`
+  }
+  const painted = section.innerText
+  if (!painted.includes('Atajos') || !painted.includes('Sin atajo')) {
+    throw new Error('Atajos group is not in Spanish')
+  }
+  const blurred = [...section.querySelectorAll<HTMLElement>('*')].filter((element) => {
+    const style = getComputedStyle(element)
+    const shadow = style.textShadow
+    const filter = style.filter
+    const backdrop = style.backdropFilter
+    return (
+      (shadow !== '' && shadow !== 'none') ||
+      (filter !== '' && filter !== 'none') ||
+      (backdrop !== '' && backdrop !== 'none')
+    )
+  })
+  if (blurred.length > 0) {
+    const sample = blurred[0]
+    const style = getComputedStyle(sample)
+    throw new Error(
+      `text effect on ${sample.tagName}.${sample.className}: textShadow=${style.textShadow} filter=${style.filter} backdrop=${style.backdropFilter}`
+    )
+  }
+}
+
+export const shortcuts = defineFixture({
+  width: 560,
+  interact: async (frame) => {
+    await setRendererUiLanguage('es')
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))
+    })
+    showShortcuts(frame)
+  },
+  render: () => <Shown snapshot={readySnapshot} />
+})
 
 export const signedOut = pane(signedOutSnapshot, 560)
 export const signedOutLight = pane(signedOutSnapshot, 560, true)

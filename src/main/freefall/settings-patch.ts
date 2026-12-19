@@ -1,11 +1,14 @@
-import { resolveFreefallPreferences } from '../../shared/freefall/defaults'
+import {
+  resolveFreefallPreferences,
+  shortcutPatchWithoutDuplicates
+} from '../../shared/freefall/defaults'
 import type { FreefallPreferences, FreefallSettingsPatch } from '../../shared/freefall/types'
 
 export function applyFreefallSettingsPatch(
   current: FreefallPreferences,
   patch: FreefallSettingsPatch
 ): FreefallPreferences {
-  const record = patch as Record<string, unknown>
+  const record = shortcutPatchWithoutDuplicates(current, patch) as Record<string, unknown>
   const { acceptedRecipients: _ignored, enabled: _enabled, jevKey: _jevKey, ...rest } = record
   const merged = resolveFreefallPreferences(
     { ...current, ...rest, enabled: current.enabled },

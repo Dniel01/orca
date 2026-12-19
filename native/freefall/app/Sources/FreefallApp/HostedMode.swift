@@ -13,6 +13,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var settings: HostedSettings?
     private var hotkey: Hotkey?
     private var pinHotkey: Hotkey?
+    private var pointHotkey: Hotkey?
+    private var samplingFromTalk = false
     private var shortcutTaken = false
     private var askedScreen = false
     private var askedAccessibility = false
@@ -25,6 +27,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var listenTurn = 0
     private var dropListen = false
     private var escMonitor: Any?
+    private var clickMonitor: Any?
+    private var clickLocal: Any?
+    private var pointEscape: Any?
+    private var pointEscapeLocal: Any?
     private var escapes = KillSwitch()
     private var speechProblem: String?
     private let decisionPath = FileManager.default.temporaryDirectory
@@ -68,9 +74,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.overlay.model.onOrder = { [weak self] text in self?.sendOrder(text) }
         state.overlay.model.onPlace = { MascotStore.save($0, MascotStore.defaults) }
         state.overlay.model.apply(MascotStore.load(MascotStore.defaults))
+        state.overlay.model.hidesWhenIdle = true
         state.overlay.model.visible = true
         state.overlay.show()
-        registerPin()
+        watchPointing()
         speech.warm()
         state.shortcutsChanged = { [weak self] in self?.registerTalk() }
         SecureFieldMask.restoreAfterCrash()
@@ -109,7 +116,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         case .message(.ask(let text)):
             state.overlay.model.hostedReply = nil
             guard allowsCapture() else { publish(); return }
-            state.ask(text)
+            state.ask(state.overlay.model.orderText(text))
         case .message(.openPermission(let name)): openPermission(name)
         case .message(.refresh): publish(force: true)
         case .message(.quit): shutdown()
@@ -141,7 +148,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.voiceLanguage = next.language
         if state.voiceOn != next.speakReplies { state.voiceOn = next.speakReplies }
         var companion = state.companion
-        companion.talk = shortcut(next.talkShortcut)
+        companion.talk = HostedShortcuts.shortcut(next.talkShortcut)
         companion.memoryEnabled = false
         companion.open = nil
         if companion != state.companion { state.companion = companion } else { registerTalk() }
@@ -180,50 +187,66 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         return state.recipients(includeLive: false).filter { !base.contains($0) }
     }
 
-    private func shortcut(_ talk: HostedShortcut) -> Shortcut {
-        var mods = Set<Shortcut.Modifier>()
-        if talk.control { mods.insert(.control) }
-        if talk.option { mods.insert(.option) }
-        if talk.shift { mods.insert(.shift) }
-        if talk.command { mods.insert(.cmd) }
-        return Shortcut(keyCode: UInt16(clamping: talk.keyCode), modifiers: mods)
-    }
-
     /// The written line joins the same path as a finished voice turn.
     private func sendOrder(_ raw: String) {
         guard let text = TypedOrder.command(raw) else { return }
         state.overlay.model.hostedReply = nil
         guard allowsCapture() else { publish(); return }
-        state.ask(text)
+        state.ask(state.overlay.model.orderText(text))
     }
 
     private func registerTalk() {
         hotkey = nil
-        registerPin()
-        guard let settings else { return }
-        let talk = shortcut(settings.talkShortcut)
-        let h = Hotkey(id: 1, keyCode: UInt32(talk.keyCode), modifiers: talk.carbonModifiers,
-                       down: { [weak self] in self?.talkDown() },
-                       up: { [weak self] in self?.talkUp() })
-        let held = SystemShortcuts.holds(talk, symbolicHotKeys: AppState.symbolicHotKeys,
-                                         keyboardSources: AppState.keyboardSources)
-        shortcutTaken = !h.registered || held
-        if h.registered { hotkey = h }
+        pinHotkey = nil
+        pointHotkey = nil
+        guard let settings else {
+            shortcutTaken = false
+            if !samplingFromTalk { state.overlay.model.onSample = nil }
+            return
+        }
+        let plan = HostedShortcuts.plan(settings)
+        if plan.point == nil, !samplingFromTalk { state.overlay.model.onSample = nil }
+        var taken = false
+        func keep(_ made: Hotkey, shortcut: Shortcut) -> Hotkey? {
+            let held = SystemShortcuts.holds(shortcut, symbolicHotKeys: AppState.symbolicHotKeys,
+                                             keyboardSources: AppState.keyboardSources)
+            if !made.registered || held { taken = true }
+            return made.registered ? made : nil
+        }
+        let talk = plan.talk
+        hotkey = keep(Hotkey(id: 1, keyCode: UInt32(talk.keyCode), modifiers: talk.carbonModifiers,
+                             down: { [weak self] in self?.talkDown() },
+                             up: { [weak self] in self?.talkUp() }), shortcut: talk)
+        if let pin = plan.pin {
+            pinHotkey = keep(Hotkey(id: 4, keyCode: UInt32(pin.keyCode), modifiers: pin.carbonModifiers,
+                                    down: { [weak self] in
+                                        self?.state.overlay.model.reveal()
+                                        self?.state.overlay.model.togglePin()
+                                    }, up: {}), shortcut: pin)
+        }
+        if let point = plan.point {
+            pointHotkey = keep(Hotkey(id: 5, keyCode: UInt32(point.keyCode), modifiers: point.carbonModifiers,
+                                      down: { [weak self] in self?.pointDown() },
+                                      up: { [weak self] in self?.pointUp() }), shortcut: point)
+        }
+        shortcutTaken = taken
     }
 
-    /// ⌥⌘F pins or releases the mascot. Yields when the talk shortcut is the same keys.
-    private func registerPin() {
-        pinHotkey = nil
-        if let settings, shortcut(settings.talkShortcut) == Shortcut.defaultPin { return }
-        let pin = Shortcut.defaultPin
-        let h = Hotkey(id: 4, keyCode: UInt32(pin.keyCode), modifiers: pin.carbonModifiers,
-                       down: { [weak self] in self?.state.overlay.model.togglePin() }, up: {})
-        if h.registered { pinHotkey = h }
+    /// Hold the point shortcut: mark whatever is under the pointer. Releasing it keeps the mark.
+    private func pointDown() {
+        state.overlay.model.reveal()
+        state.overlay.model.onSample = { [weak self] point in self?.sample(at: point) }
+        sample(at: Displays.pointer)
+    }
+
+    private func pointUp() {
+        if !samplingFromTalk { state.overlay.model.onSample = nil }
     }
 
     // MARK: speech
 
     private func talkDown() {
+        state.overlay.model.reveal()
         guard allowsCapture() else { return }
         listenTurn += 1
         dropListen = false
@@ -251,11 +274,17 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         }
         speechProblem = nil
         speech.warm()
+        let pointWhileTalking = settings.map { HostedShortcuts.plan($0).pointWhileTalking } ?? true
         do {
             try speech.start(locale: locale) { [weak self] text in
                 self?.state.overlay.model.transcript(text)
             }
             state.overlay.model.set(state: .listening)
+            if pointWhileTalking {
+                samplingFromTalk = true
+                state.overlay.model.onSample = { [weak self] point in self?.sample(at: point) }
+                sample(at: Displays.pointer)
+            }
         } catch HostedSpeechError.notOnDevice {
             speechProblem = "speech-language"
             state.overlay.model.showError(HostedStrings.problem("speech-language", language: lang))
@@ -267,6 +296,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func talkUp() {
+        if samplingFromTalk {
+            samplingFromTalk = false
+            state.overlay.model.onSample = nil
+        }
         silenceEscape()
         if dropListen {
             dropListen = false
@@ -314,11 +347,63 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func cancelListen() {
         dropListen = true
         listenTurn += 1
+        samplingFromTalk = false
         silenceEscape()
         speech.cancel()
+        state.overlay.model.onSample = nil
+        state.overlay.model.clearPoint()
         state.overlay.model.clearTranscript()
         state.overlay.model.set(state: .idle, text: "")
         publish()
+    }
+
+    /// Option-click marks the element under the pointer and opens the type-in field.
+    /// Escape clears the mark. Neither monitor swallows the click.
+    private func watchPointing() {
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            self?.optionClick(event)
+        }
+        clickLocal = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            self?.optionClick(event)
+            return event
+        }
+        pointEscape = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == Keys.escapeKeyCode else { return }
+            DispatchQueue.main.async { self?.state.overlay.model.clearPoint() }
+        }
+        pointEscapeLocal = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == Keys.escapeKeyCode else { return event }
+            self?.state.overlay.model.clearPoint()
+            return event
+        }
+    }
+
+    private func silencePointing() {
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        if let clickLocal { NSEvent.removeMonitor(clickLocal) }
+        if let pointEscape { NSEvent.removeMonitor(pointEscape) }
+        if let pointEscapeLocal { NSEvent.removeMonitor(pointEscapeLocal) }
+        clickMonitor = nil
+        clickLocal = nil
+        pointEscape = nil
+        pointEscapeLocal = nil
+    }
+
+    private func optionClick(_ event: NSEvent) {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard flags.contains(.option), !flags.contains(.command), event.buttonNumber == 0 else { return }
+        let point = event.cgEvent?.location ?? Displays.pointer
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.state.overlay.model.reveal()
+            self.sample(at: point)
+            self.state.overlay.model.openCompose()
+        }
+    }
+
+    private func sample(at point: CGPoint) {
+        guard let hit = MascotPoint.hit(at: point) else { return }
+        state.overlay.model.showPoint(name: hit.name, line: hit.line, frame: hit.frame)
     }
 
     // MARK: clocks
@@ -335,6 +420,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     // MARK: permissions
 
     private func permissionsTick() {
+        // Corner is gone: the helper must not stay on screen by itself.
+        if getppid() == 1 { shutdown(); return }
         // The grant can arrive after launch (the prompt, or System Settings).
         // Prepare then. Without the grant, warm() leaves the engine alone.
         if microphone() == "granted" { speech.warm() }
@@ -500,7 +587,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func cleanup() {
         poll?.invalidate()
         silenceEscape()
+        silencePointing()
         speech.cancel()
+        state.overlay.model.onSample = nil
+        state.overlay.hide()
         state.session?.close()
         state.brain.stop()
         clearDecisionFile()

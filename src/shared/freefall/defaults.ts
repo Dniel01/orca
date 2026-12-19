@@ -6,6 +6,7 @@ import type {
   FreefallPreferences,
   FreefallProvider,
   FreefallSettings,
+  FreefallSettingsPatch,
   FreefallTalkShortcut,
   FreefallUiLanguage
 } from './types'
@@ -17,12 +18,41 @@ export function defaultFreefallShortcut(): FreefallTalkShortcut {
   return { keyCode: 49, control: true, option: false, shift: false, command: false }
 }
 
+export function sameFreefallShortcut(a: FreefallTalkShortcut, b: FreefallTalkShortcut): boolean {
+  return (
+    a.keyCode === b.keyCode &&
+    a.control === b.control &&
+    a.option === b.option &&
+    a.shift === b.shift &&
+    a.command === b.command
+  )
+}
+
+export type FreefallShortcutField = 'talkShortcut' | 'pinShortcut' | 'pointShortcut'
+
+/** True when `next` is already the talk, pin, or point shortcut on another row. */
+export function freefallShortcutConflicts(
+  current: Pick<FreefallPreferences, FreefallShortcutField>,
+  field: FreefallShortcutField,
+  next: FreefallTalkShortcut
+): boolean {
+  const others: (FreefallTalkShortcut | null)[] =
+    field === 'talkShortcut'
+      ? [current.pinShortcut, current.pointShortcut]
+      : field === 'pinShortcut'
+        ? [current.talkShortcut, current.pointShortcut]
+        : [current.talkShortcut, current.pinShortcut]
+  return others.some((other) => other !== null && sameFreefallShortcut(other, next))
+}
+
 export function defaultFreefallPreferences(): FreefallPreferences {
   return {
     enabled: false,
     provider: 'claude-cli',
     model: 'haiku',
     talkShortcut: defaultFreefallShortcut(),
+    pinShortcut: null,
+    pointShortcut: null,
     language: 'es',
     speakReplies: false,
     mode: 'background',
@@ -63,13 +93,13 @@ function languageChoice(value: unknown): string {
   return 'es'
 }
 
-function shortcutChoice(value: unknown): FreefallTalkShortcut {
+function readShortcut(value: unknown): FreefallTalkShortcut | null {
   if (!isRecord(value) || typeof value.keyCode !== 'number') {
-    return defaultFreefallShortcut()
+    return null
   }
   const keyCode = value.keyCode
   if (!Number.isInteger(keyCode) || keyCode <= 0 || keyCode > 255 || keyCode === 53) {
-    return defaultFreefallShortcut()
+    return null
   }
   return {
     keyCode,
@@ -78,6 +108,59 @@ function shortcutChoice(value: unknown): FreefallTalkShortcut {
     shift: value.shift === true,
     command: value.command === true
   }
+}
+
+function shortcutChoice(value: unknown): FreefallTalkShortcut {
+  return readShortcut(value) ?? defaultFreefallShortcut()
+}
+
+/** Missing or unusable means no shortcut. It does not invent one. */
+function optionalShortcut(value: unknown): FreefallTalkShortcut | null {
+  if (value == null) {
+    return null
+  }
+  return readShortcut(value)
+}
+
+/**
+ * A row that repeats another Freefall shortcut is left as it was.
+ * The new value is not stored.
+ */
+export function shortcutPatchWithoutDuplicates(
+  current: FreefallPreferences,
+  patch: FreefallSettingsPatch
+): FreefallSettingsPatch {
+  const next: FreefallSettingsPatch = { ...patch }
+  if (next.talkShortcut && freefallShortcutConflicts(current, 'talkShortcut', next.talkShortcut)) {
+    delete next.talkShortcut
+  }
+  const talkShortcut = next.talkShortcut ?? current.talkShortcut
+  if (
+    next.pinShortcut &&
+    freefallShortcutConflicts(
+      {
+        talkShortcut,
+        pinShortcut: current.pinShortcut,
+        pointShortcut: current.pointShortcut
+      },
+      'pinShortcut',
+      next.pinShortcut
+    )
+  ) {
+    delete next.pinShortcut
+  }
+  const pinShortcut = next.pinShortcut === undefined ? current.pinShortcut : next.pinShortcut
+  if (
+    next.pointShortcut &&
+    freefallShortcutConflicts(
+      { talkShortcut, pinShortcut, pointShortcut: current.pointShortcut },
+      'pointShortcut',
+      next.pointShortcut
+    )
+  ) {
+    delete next.pointShortcut
+  }
+  return next
 }
 
 /**
@@ -94,11 +177,26 @@ export function resolveFreefallPreferences(
   const captureMode = CAPTURE_MODES.has(raw.captureMode as FreefallCaptureMode)
     ? (raw.captureMode as FreefallCaptureMode)
     : 'screen'
+  const talkShortcut = shortcutChoice(raw.talkShortcut)
+  let pinShortcut = optionalShortcut(raw.pinShortcut)
+  let pointShortcut = optionalShortcut(raw.pointShortcut)
+  if (pinShortcut && sameFreefallShortcut(pinShortcut, talkShortcut)) {
+    pinShortcut = null
+  }
+  if (
+    pointShortcut &&
+    (sameFreefallShortcut(pointShortcut, talkShortcut) ||
+      (pinShortcut !== null && sameFreefallShortcut(pointShortcut, pinShortcut)))
+  ) {
+    pointShortcut = null
+  }
   return {
     enabled: raw.enabled === true,
     provider: model.provider,
     model: model.model,
-    talkShortcut: shortcutChoice(raw.talkShortcut),
+    talkShortcut,
+    pinShortcut,
+    pointShortcut,
     language: languageChoice(raw.language),
     speakReplies: raw.speakReplies === true,
     mode,
@@ -124,6 +222,8 @@ export function freefallSettingsPayload(
       provider: prefs.provider,
       model: prefs.model,
       talkShortcut: prefs.talkShortcut,
+      pinShortcut: prefs.pinShortcut,
+      pointShortcut: prefs.pointShortcut,
       language: prefs.language,
       speakReplies: prefs.speakReplies,
       mode: prefs.mode,

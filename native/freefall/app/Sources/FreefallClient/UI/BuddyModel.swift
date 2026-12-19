@@ -16,6 +16,8 @@ public final class BuddyModel: ObservableObject {
         public var trail: [TrailDot] = []
         public var shake: CGFloat = 0
         public var time: Double = 0
+        /// Pupil offset in points, y down, already eased. Zero unless the hosted eye is tracking.
+        public var look: CGSize = .zero
     }
 
     public struct TrailDot: Equatable, Identifiable {
@@ -184,7 +186,10 @@ public final class BuddyModel: ObservableObject {
     public func showError(_ text: String) { set(state: .error, text: CompanionNotice.fit(text)) }
 
     public func say(_ text: String) { bubble = Bubble(text: text, style: .say, start: Self.now) }
-    public func transcript(_ text: String) { bubble = Bubble(text: text, style: .transcript, start: Self.now) }
+    public func transcript(_ text: String) {
+        if pointed != nil { return }
+        bubble = Bubble(text: text, style: .transcript, start: Self.now)
+    }
     public func clearTranscript() { if bubble?.style == .transcript { bubble = nil } }
 
     /// Who answered the confirmation pill; logged with every approval.
@@ -284,7 +289,7 @@ public final class BuddyModel: ObservableObject {
         pose = next
     }
 
-    /// The ⌥⌘F shortcut and the pin button. While the field is open, releasing
+    /// The pin shortcut, when the user has chosen one, and the pin button. While the field is open, releasing
     /// the pin keeps the mascot still until the field closes.
     public func togglePin() {
         if pinned {
@@ -304,6 +309,8 @@ public final class BuddyModel: ObservableObject {
             followPointer = false
         }
         velocity = .zero
+        visible = true
+        hideAt = nil
         onPlace?(currentPlace)
     }
 
@@ -368,13 +375,133 @@ public final class BuddyModel: ObservableObject {
         if was, pinned { onPlace?(currentPlace) }
     }
 
+    /// Hosted mascot only. When set, an unused loose mascot stays where it is
+    /// and hides itself. The normal Drop leaves this off and keeps following.
+    public var hidesWhenIdle = false
+    /// The element the person pointed at. The border stays until the order
+    /// ends or Escape. `pointLine` is that element's engine line, once.
+    @Published public private(set) var pointed: PointedElement?
+    var pointLine: String?
+    var hideAt: Double?
+    /// While the talk key is held, the hosted app samples the element under the pointer.
+    public var onSample: ((CGPoint) -> Void)?
+    var sampleAt = -1.0
+    var samplePoint = CGPoint.zero
+
+    /// Show a hidden mascot. A loose one appears next to the pointer.
+    public func reveal() {
+        let hidden = !visible
+        visible = true
+        hideAt = nil
+        guard hidden, !pinned else { return }
+        let p = Displays.pointer
+        var next = pose
+        next.tip = CGPoint(x: p.x + Theme.Buddy.restOffset.width, y: p.y + Theme.Buddy.restOffset.height)
+        next.look = .zero
+        pose = next
+        velocity = .zero
+        if !heldForTyping { followPointer = true }
+    }
+
+    /// Mark an element. The next order (spoken or typed) carries `line` once.
+    public func showPoint(name: String, line: String, frame: CGRect) {
+        let changed = pointed?.line != line
+        pointed = PointedElement(name: name, line: line, frame: frame)
+        if changed { pointLine = line }
+        visible = true
+        hideAt = nil
+        let text = MascotPoint.bubble(name)
+        if bubble?.text != text {
+            bubble = Bubble(text: text, style: .transcript, start: Self.now)
+        }
+    }
+
+    /// Escape, or the order finished. The border and the "esto" bubble go.
+    public func clearPoint() {
+        guard pointed != nil || pointLine != nil else { return }
+        pointed = nil
+        pointLine = nil
+        if bubble?.text.hasPrefix("esto: «") == true { bubble = nil }
+    }
+
+    /// The order, with the pointed element on the next line. One order only.
+    public func orderText(_ command: String) -> String {
+        guard let line = pointLine else { return command }
+        pointLine = nil
+        return command + "\n" + line
+    }
+
     /// Where the mascot rests this frame. Nil keeps the last tip (a drag, a
-    /// typed line, or a flight). Pinned wins over the pointer.
+    /// typed line, or a flight). Pinned wins over the pointer. A loose hosted
+    /// mascot follows only while it is in use, never while it sits idle.
     func homeTarget(pointer: CGPoint) -> CGPoint? {
         if dragging { return nil }
         if pinned, let point = pinnedPoint { return point }
         if heldForTyping || !followPointer { return nil }
+        if hidesWhenIdle {
+            if !visible { return nil }
+            switch state {
+            case .listening, .thinking, .working, .waiting: break
+            default: return nil
+            }
+        }
         return CGPoint(x: pointer.x + Theme.Buddy.restOffset.width, y: pointer.y + Theme.Buddy.restOffset.height)
+    }
+
+    func stepLook(pointer: CGPoint, dt: Double, into p: inout Pose) {
+        guard hidesWhenIdle else {
+            p.look = .zero
+            return
+        }
+        let center = CGPoint(x: p.tip.x + Theme.Buddy.tipToCenter.width, y: p.tip.y + Theme.Buddy.tipToCenter.height)
+        let reduce = Theme.Motion.reduce
+        let locked = pointed != nil && (state == .idle || state == .listening)
+        let target: CGSize
+        if reduce {
+            target = .zero
+        } else if locked, let element = pointed {
+            target = Self.lookOffset(from: center, to: element.center, max: CornerMascot.gazeMax)
+        } else if state == .idle {
+            target = Self.lookOffset(from: center, to: pointer, max: CornerMascot.gazeMax)
+        } else {
+            target = .zero
+        }
+        if reduce {
+            p.look = .zero
+            return
+        }
+        let k = 1 - exp(-dt / 0.12)
+        p.look = CGSize(width: p.look.width + (target.width - p.look.width) * k,
+                        height: p.look.height + (target.height - p.look.height) * k)
+    }
+
+    static func lookOffset(from: CGPoint, to: CGPoint, max: CGFloat) -> CGSize {
+        let dx = to.x - from.x
+        let dy = to.y - from.y
+        let d = hypot(dx, dy)
+        guard d > 1 else { return .zero }
+        return CGSize(width: dx / d * max, height: dy / d * max)
+    }
+
+    func stepHide(at t: Double) {
+        guard hidesWhenIdle else { return }
+        if pinned {
+            hideAt = nil
+            if !visible { visible = true }
+            return
+        }
+        let busy = composeOpen || pointed != nil
+            || state == .listening || state == .thinking || state == .working || state == .waiting
+        if busy {
+            hideAt = nil
+            if !visible { visible = true }
+            return
+        }
+        if hideAt == nil { hideAt = t + 4 }
+        if let h = hideAt, t >= h, visible {
+            visible = false
+            hideAt = nil
+        }
     }
 
     public func draw(_ i: Ink) {
@@ -546,7 +673,17 @@ public final class BuddyModel: ObservableObject {
         if let h = holdUntil, t >= h { holdUntil = nil; velocity = .zero }
         if let r = ripple, t - r.time > 0.6 { ripple = nil }
         if let b = burstStart, t - b > 0.7 { burstStart = nil }
+        stepLook(pointer: pointer, dt: dt, into: &p)
         pose = p
+        stepHide(at: t)
+        if let onSample {
+            let moved = hypot(pointer.x - samplePoint.x, pointer.y - samplePoint.y) > 3
+            if sampleAt < 0 || t - sampleAt >= 0.1 || moved {
+                sampleAt = t
+                samplePoint = pointer
+                onSample(pointer)
+            }
+        }
     }
 }
 

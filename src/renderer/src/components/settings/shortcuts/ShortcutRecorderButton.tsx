@@ -31,6 +31,8 @@ type ShortcutRecorderButtonProps = {
   onClearError: (actionId: KeybindingActionId) => void
   /** Renames a displayed key in this button only, e.g. Space in one panel. */
   displayKey?: (key: string) => string
+  /** Idle text when this row has no shortcut yet. */
+  emptyLabel?: string
 }
 
 // Digit-index actions store a representative chord but fire for 1–9; display the full range.
@@ -57,7 +59,8 @@ export function ShortcutRecorderButton({
   onCancelRecording,
   onCapture,
   onClearError,
-  displayKey
+  displayKey,
+  emptyLabel
 }: ShortcutRecorderButtonProps): React.JSX.Element {
   const t = useTranslate()
   const recordButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -235,9 +238,18 @@ export function ShortcutRecorderButton({
         >
           {recording || binding === null ? (
             <span className={compact ? 'whitespace-nowrap' : 'px-1 text-muted-foreground'}>
-              {recording || !compact
+              {recording
                 ? t('auto.components.settings.ShortcutRecorderButton.f5ed5dcbf6', 'Press keys…')
-                : t('auto.components.settings.ShortcutRecorderButton.152e0bcd64', 'Add shortcut')}
+                : (emptyLabel ??
+                  (compact
+                    ? t(
+                        'auto.components.settings.ShortcutRecorderButton.152e0bcd64',
+                        'Add shortcut'
+                      )
+                    : t(
+                        'auto.components.settings.ShortcutRecorderButton.f5ed5dcbf6',
+                        'Press keys…'
+                      )))}
             </span>
           ) : compact ? (
             // Menu-row size: same key combo, drawn as inline glyphs instead of key caps.

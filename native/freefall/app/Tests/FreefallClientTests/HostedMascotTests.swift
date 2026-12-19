@@ -93,44 +93,151 @@ import Testing
     @Test func reduceMotionHoldsTheMascotStill() {
         let burst = 0.12
         let since = 0.06
+        let pushed = CGSize(width: 4, height: -3)
         for state in BuddyState.allCases {
-            let still = MascotMotion.frame(state: state, time: 4.07, mic: 1, burst: burst, sinceError: since, reduce: true)
+            let still = MascotMotion.frame(state: state, time: 4.07, mic: 1, burst: burst, sinceError: since, reduce: true, look: pushed)
             #expect(!still.animating)
             #expect(still.lid == 0)
-            #expect(still.iris == 1)
             #expect(still.look == .zero)
-            #expect(still.spin == 0)
+            #expect(still.sway == 0)
             #expect(still.hop == 0)
             #expect(still.nod == 0)
-            #expect(still.smile == (state == .done ? 1 : 0))
+            #expect(still.pop == 1)
         }
     }
 
     @Test func eachStateMovesWhenMotionIsAllowed() {
         let idle = MascotMotion.frame(state: .idle, time: 0.07, mic: 0, burst: nil, sinceError: nil, reduce: false)
+        #expect(idle.symbol == .eye)
         #expect(idle.lid > 0.9)
         #expect(idle.animating)
         let between = MascotMotion.frame(state: .idle, time: 2, mic: 0, burst: nil, sinceError: nil, reduce: false)
         #expect(between.lid == 0)
         #expect(!between.animating)
 
-        let listen = MascotMotion.frame(state: .listening, time: 0.2, mic: 0.8, burst: nil, sinceError: nil, reduce: false)
-        #expect(listen.iris > 1.1)
+        let listen = MascotMotion.frame(state: .listening, time: 0.5, mic: 0.8, burst: nil, sinceError: nil, reduce: false)
+        #expect(listen.symbol == .ear)
+        #expect(listen.sway > 7)
         #expect(listen.animating)
+        let aimed = MascotMotion.frame(state: .listening, time: 0.5, mic: 0, burst: nil, sinceError: nil, reduce: false, looking: true)
+        #expect(aimed.symbol == .eye)
+        #expect(aimed.sway == 0)
 
-        let work = MascotMotion.frame(state: .working, time: 1, mic: 0, burst: nil, sinceError: nil, reduce: false)
-        #expect(work.spin == 40)
-        #expect(work.look != .zero)
+        let work = MascotMotion.frame(state: .working, time: 0, mic: 0, burst: nil, sinceError: nil, reduce: false)
+        #expect(work.symbol == .dots)
+        #expect(work.dots[0] > 0.9)
+        #expect(work.dots[1] < 0.5)
         #expect(work.animating)
+        let next = MascotMotion.frame(state: .working, time: 0.5, mic: 0, burst: nil, sinceError: nil, reduce: false)
+        #expect(next.dots[1] > 0.9)
+        #expect(next.dots[0] < 0.5)
 
         let done = MascotMotion.frame(state: .done, time: 3, mic: 0, burst: 0.1, sinceError: nil, reduce: false)
-        #expect(done.smile > 0)
+        #expect(done.symbol == .check)
+        #expect(done.pop > 0)
+        #expect(done.pop < 1.2)
         #expect(done.hop > 0)
         #expect(done.animating)
 
         let missed = MascotMotion.frame(state: .error, time: 1, mic: 0, burst: nil, sinceError: 0.06, reduce: false)
+        #expect(missed.symbol == .question)
         #expect(abs(missed.nod) > 1)
+        #expect(missed.pop > 0)
         #expect(missed.animating)
+    }
+
+    @Test func thePupilStaysInsideFivePercent() {
+        let far = MascotMotion.frame(state: .idle, time: 2, mic: 0, burst: nil, sinceError: nil, reduce: false,
+                                    look: CGSize(width: 20, height: -10))
+        let reach = hypot(far.look.width, far.look.height)
+        #expect(reach <= CornerMascot.gazeMax + 0.001)
+        #expect(reach > CornerMascot.gazeMax - 0.001)
+    }
+
+    @Test func aLooseMascotHidesWhenNothingIsHappening() {
+        let m = BuddyModel()
+        m.hidesWhenIdle = true
+        let home = m.pose.tip
+        let far = CGPoint(x: home.x + 400, y: home.y + 200)
+        for i in 0..<20 {
+            m.advance(pointer: far, now: 1 + Double(i) * 0.05)
+        }
+        #expect(abs(m.pose.tip.x - home.x) < 1)
+        #expect(m.visible)
+        m.advance(pointer: far, now: 5.1)
+        #expect(!m.visible)
+
+        m.togglePin()
+        #expect(m.pinned)
+        #expect(m.visible)
+        m.advance(pointer: far, now: 30)
+        #expect(m.visible)
+    }
+
+    @Test func closingTheFieldHidesFourSecondsLater() {
+        let m = BuddyModel()
+        m.hidesWhenIdle = true
+        m.openCompose()
+        m.advance(pointer: .zero, now: 1)
+        #expect(m.visible)
+        #expect(m.composeOpen)
+        m.closeCompose()
+        m.advance(pointer: .zero, now: 2)
+        #expect(m.visible)
+        m.advance(pointer: .zero, now: 6.1)
+        #expect(!m.visible)
+    }
+
+    @Test func theQuietEyeEasesTowardThePointer() {
+        let m = BuddyModel()
+        m.hidesWhenIdle = true
+        let home = m.pose.tip
+        let pointer = CGPoint(x: home.x + 300, y: home.y)
+        for i in 0..<40 {
+            m.advance(pointer: pointer, now: Double(i) * 0.05)
+        }
+        if Theme.Motion.reduce {
+            #expect(m.pose.look == .zero)
+        } else {
+            #expect(m.pose.look.width > 1)
+            #expect(m.pose.look.width <= CornerMascot.gazeMax + 0.01)
+        }
+    }
+
+    @Test func aPointedElementRidesOnlyTheNextOrder() {
+        let m = BuddyModel()
+        let line = "button \"Descargar PDF\" @10,20"
+        m.showPoint(name: "Descargar PDF", line: line, frame: CGRect(x: 0, y: 0, width: 40, height: 20))
+        #expect(m.bubble?.text == "esto: «Descargar PDF»")
+        #expect(m.pointed != nil)
+        m.misheard("No te entendí.")
+        #expect(m.pointed != nil)
+        #expect(m.composeOpen)
+        #expect(m.orderText("abre esto") == "abre esto\n" + line)
+        #expect(m.orderText("otra") == "otra")
+        #expect(m.pointed != nil)
+        m.clearPoint()
+        #expect(m.pointed == nil)
+        #expect(m.bubble == nil)
+    }
+
+    @Test func theElementLineMatchesTheEngine() {
+        let named = MascotPoint.line(role: "AXButton", subrole: "", title: "Search", label: "", placeholder: "",
+                                    help: "", identifier: "", value: nil, enabled: true, secure: false,
+                                    layer: nil, center: (734, 144))
+        #expect(named.name == "Search")
+        #expect(named.line == "button \"Search\" @734,144")
+
+        let quoted = MascotPoint.line(role: "AXButton", subrole: "", title: "Say \"hi\"", label: "", placeholder: "",
+                                     help: "", identifier: "", value: nil, enabled: false, secure: false,
+                                     layer: "menu", center: (1, 2))
+        #expect(quoted.line == "button \"Say \\\"hi\\\"\" (disabled) (in open menu) @1,2")
+
+        let blank = MascotPoint.line(role: "AXButton", subrole: "", title: "", label: "", placeholder: "",
+                                    help: "", identifier: "", value: "secret", enabled: true, secure: true,
+                                    layer: nil, center: (3, 4))
+        #expect(blank.name == "elemento")
+        #expect(blank.line == "button @3,4")
     }
 
     @Test func theMascotReadsReduceMotion() throws {

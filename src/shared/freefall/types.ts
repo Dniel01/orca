@@ -35,6 +35,10 @@ export type FreefallSettings = {
   provider: FreefallProvider
   model: string
   talkShortcut: FreefallTalkShortcut
+  /** Null until the user picks one. The pin button still works. */
+  pinShortcut: FreefallTalkShortcut | null
+  /** Null until the user picks one. Holding the talk shortcut points instead. */
+  pointShortcut: FreefallTalkShortcut | null
   language: string
   speakReplies: boolean
   mode: FreefallMode

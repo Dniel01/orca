@@ -106,6 +106,15 @@ struct OverlayRootView: View {
         let onThisScreen = CGRect(origin: .zero, size: size).insetBy(dx: -60, dy: -60).contains(tip)
         ZStack(alignment: .topLeading) {
             Color.clear
+            if Theme.hostedSolid, let mark = model.pointed {
+                let r = CGRect(x: mark.frame.minX - origin.x, y: mark.frame.minY - origin.y,
+                               width: mark.frame.width, height: mark.frame.height)
+                Color.clear
+                    .frame(width: max(1, r.width), height: max(1, r.height))
+                    .overlay(Rectangle().stroke(CornerMascot.iris, lineWidth: 3))
+                    .position(x: r.midX, y: r.midY)
+                    .allowsHitTesting(false)
+            }
             if !model.ink.isEmpty { InkLayer(inks: model.ink, origin: origin, time: pose.time) }
             if !pose.trail.isEmpty && !Theme.Motion.reduce {
                 Canvas { ctx, _ in
@@ -421,6 +430,7 @@ public final class OverlayController {
         silenceTypingKeys()
         typingKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.model.composeOpen, event.keyCode == Keys.escapeKeyCode else { return event }
+            self.model.clearPoint()
             self.model.closeCompose()
             return nil
         }

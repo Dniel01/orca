@@ -30,6 +30,10 @@ public struct HostedSettings: Equatable, Sendable {
     public var provider: String
     public var model: String
     public var talkShortcut: HostedShortcut
+    /// Nil until the user picks one. The pin button still works.
+    public var pinShortcut: HostedShortcut?
+    /// Nil until the user picks one. Holding talk then points at the element under the pointer.
+    public var pointShortcut: HostedShortcut?
     public var language: String
     public var speakReplies: Bool
     public var mode: String
@@ -43,10 +47,13 @@ public struct HostedSettings: Equatable, Sendable {
 
     public init(provider: String, model: String, talkShortcut: HostedShortcut, language: String, speakReplies: Bool,
                 mode: String, driveConsent: Bool, captureMode: String, captureApp: String, acceptedRecipients: [String],
-                uiLanguage: String, useJev: Bool = true, jevKey: String = "") {
+                uiLanguage: String, useJev: Bool = true, jevKey: String = "",
+                pinShortcut: HostedShortcut? = nil, pointShortcut: HostedShortcut? = nil) {
         self.provider = provider
         self.model = model
         self.talkShortcut = talkShortcut
+        self.pinShortcut = pinShortcut
+        self.pointShortcut = pointShortcut
         self.language = language
         self.speakReplies = speakReplies
         self.mode = mode
@@ -57,6 +64,42 @@ public struct HostedSettings: Equatable, Sendable {
         self.uiLanguage = uiLanguage
         self.useJev = useJev
         self.jevKey = jevKey
+    }
+}
+
+/// Which shortcuts to register. Pin and point stay off until chosen. A repeat of another Freefall shortcut is dropped.
+public struct HostedShortcutPlan: Equatable, Sendable {
+    public var talk: Shortcut
+    public var pin: Shortcut?
+    public var point: Shortcut?
+    /// True when no point shortcut is chosen: holding talk points at the element under the pointer.
+    public var pointWhileTalking: Bool
+}
+
+public enum HostedShortcuts {
+    public static func shortcut(_ raw: HostedShortcut) -> Shortcut {
+        var mods = Set<Shortcut.Modifier>()
+        if raw.control { mods.insert(.control) }
+        if raw.option { mods.insert(.option) }
+        if raw.shift { mods.insert(.shift) }
+        if raw.command { mods.insert(.cmd) }
+        let code = raw.keyCode < 0 ? 0 : min(raw.keyCode, Int(UInt16.max))
+        return Shortcut(keyCode: UInt16(code), modifiers: mods)
+    }
+
+    public static func plan(_ settings: HostedSettings) -> HostedShortcutPlan {
+        let talk = shortcut(settings.talkShortcut)
+        let pin: Shortcut? = {
+            guard let raw = settings.pinShortcut else { return nil }
+            let chosen = shortcut(raw)
+            return chosen == talk ? nil : chosen
+        }()
+        let point: Shortcut? = {
+            guard let raw = settings.pointShortcut else { return nil }
+            let chosen = shortcut(raw)
+            return chosen == talk || chosen == pin ? nil : chosen
+        }()
+        return HostedShortcutPlan(talk: talk, pin: pin, point: point, pointWhileTalking: point == nil)
     }
 }
 
@@ -198,12 +241,10 @@ extension HostedSettings {
     init?(json: [String: Any]) {
         guard let provider = json["provider"] as? String,
               let model = json["model"] as? String,
-              let talk = json["talkShortcut"] as? [String: Any],
-              let keyCode = HostedJSON.int(talk["keyCode"]),
-              let control = talk["control"] as? Bool,
-              let option = talk["option"] as? Bool,
-              let shift = talk["shift"] as? Bool,
-              let command = talk["command"] as? Bool,
+              let talkRaw = json["talkShortcut"] as? [String: Any],
+              let talk = Self.shortcut(from: talkRaw),
+              let pinShortcut = Self.optionalShortcut(json, "pinShortcut"),
+              let pointShortcut = Self.optionalShortcut(json, "pointShortcut"),
               let language = json["language"] as? String,
               let speakReplies = json["speakReplies"] as? Bool,
               let mode = json["mode"] as? String,
@@ -220,10 +261,26 @@ extension HostedSettings {
               let jevKey = Self.text(json, "jevKey")
         else { return nil }
         self.init(provider: provider, model: model,
-                  talkShortcut: HostedShortcut(keyCode: keyCode, control: control, option: option, shift: shift, command: command),
+                  talkShortcut: talk,
                   language: language, speakReplies: speakReplies, mode: mode, driveConsent: driveConsent,
                   captureMode: captureMode, captureApp: captureApp, acceptedRecipients: accepted, uiLanguage: uiLanguage,
-              useJev: useJev, jevKey: jevKey)
+              useJev: useJev, jevKey: jevKey, pinShortcut: pinShortcut, pointShortcut: pointShortcut)
+    }
+
+    static func shortcut(from raw: [String: Any]) -> HostedShortcut? {
+        guard let keyCode = HostedJSON.int(raw["keyCode"]),
+              let control = raw["control"] as? Bool,
+              let option = raw["option"] as? Bool,
+              let shift = raw["shift"] as? Bool,
+              let command = raw["command"] as? Bool else { return nil }
+        return HostedShortcut(keyCode: keyCode, control: control, option: option, shift: shift, command: command)
+    }
+
+    /// Missing or JSON null means none. A present value of the wrong shape rejects the line.
+    static func optionalShortcut(_ json: [String: Any], _ key: String) -> HostedShortcut?? {
+        if json[key] == nil || json[key] is NSNull { return .some(nil) }
+        guard let raw = json[key] as? [String: Any], let shortcut = shortcut(from: raw) else { return nil }
+        return .some(shortcut)
     }
 
     /// Missing `useJev` means on. A present value of the wrong type rejects the line.

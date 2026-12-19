@@ -944,7 +944,10 @@ public final class ClientSession {
             if let s = try? env.payload(SayEvent.self) { say(s.text) }
         case EventType.taskUpdated:
             if let t = try? env.payload(TaskUpdated.self) {
-                if t.state == "done", overlay?.model.state != .error { overlay?.model.set(state: .done) }
+                if t.state == "done" {
+                    if overlay?.model.state != .error { overlay?.model.set(state: .done) }
+                    overlay?.model.clearPoint()
+                }
                 events.task(t)
             }
         case EventType.axQuery:

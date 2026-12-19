@@ -16,6 +16,8 @@ import Testing
         #expect(settings.model == "haiku")
         #expect(settings.talkShortcut.keyCode == 49)
         #expect(settings.talkShortcut.control && !settings.talkShortcut.command)
+        #expect(settings.pinShortcut == nil)
+        #expect(settings.pointShortcut == nil)
         #expect(settings.uiLanguage == "es")
         #expect(settings.acceptedRecipients == ["Anthropic"])
 
@@ -62,6 +64,14 @@ import Testing
         voice.language = "en"
         voice.speakReplies = true
         #expect(HostedGate.engineEffect(from: base, to: voice) == .keep)
+        var pin = base
+        pin.pinShortcut = HostedShortcut(keyCode: 3, control: false, option: true, shift: false, command: true)
+        pin.pointShortcut = HostedShortcut(keyCode: 40, control: false, option: false, shift: false, command: true)
+        #expect(HostedGate.engineEffect(from: base, to: pin) == .keep)
+        var cleared = pin
+        cleared.pinShortcut = nil
+        cleared.pointShortcut = nil
+        #expect(HostedGate.engineEffect(from: pin, to: cleared) == .keep)
         var model = base
         model.model = "sonnet"
         #expect(HostedGate.engineEffect(from: base, to: model) == .restart)
@@ -169,6 +179,21 @@ import Testing
         #expect(line.contains("300"))
         #expect(HostedLine.interpret(#"{"type":"settings","settings":{"jevKey":1}}"#) == .ignore(HostedLine.malformed))
         #expect(HostedLine.malformed.contains(oldKey) == false)
+    }
+
+    @Test func pinAndPointArriveOnTheSettingsLine() throws {
+        let line = """
+        {"type":"settings","settings":{"acceptedRecipients":["Anthropic"],"captureApp":"","captureMode":"screen","driveConsent":false,"language":"es","mode":"background","model":"haiku","pinShortcut":null,"pointShortcut":{"command":true,"control":false,"keyCode":40,"option":false,"shift":false},"provider":"claude-cli","speakReplies":false,"talkShortcut":{"command":false,"control":true,"keyCode":49,"option":false,"shift":false},"uiLanguage":"es"}}
+        """
+        guard case .message(.settings(let settings)) = HostedLine.interpret(line) else {
+            Issue.record("settings with shortcuts")
+            return
+        }
+        #expect(settings.pinShortcut == nil)
+        #expect(settings.pointShortcut?.keyCode == 40)
+        #expect(settings.pointShortcut?.command == true)
+        let bad = line.replacingOccurrences(of: "\"pinShortcut\":null", with: "\"pinShortcut\":4")
+        #expect(HostedLine.interpret(bad) == .ignore(HostedLine.malformed))
     }
 
     @Test func missingJevFieldsKeepTheOldDecider() throws {

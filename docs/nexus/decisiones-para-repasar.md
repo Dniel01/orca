@@ -327,3 +327,10 @@ Pedido de Dani: que Freefall sea una función de Corner con su apartado en Ajust
 - **Se usa el Claude y el Cursor que ya tienes en el Mac**, con tu sesión. Las normas de Anthropic no hablan claro de este uso personal; para repartir Corner a otras personas habría que cambiarlo.
 - **La voz se entiende en el propio Mac**, con el reconocimiento de Apple, sin descargar nada más.
 - **Arranca apagado** y siempre pregunta antes de algo delicado.
+
+## Freefall: mascota (19 dic 2026)
+
+- La gota naranja pasa a ser la mascota con el icono de Corner. Tiene cinco estados animados: quieta, escuchando, trabajando, hecho y no entendió.
+- Los atajos de fijar y de señalar los elige Dani en Ajustes; ninguno viene puesto de fábrica. Arranca suelta, siguiendo el ratón como antes. Fija, se puede arrastrar y recuerda dónde la dejaste.
+- Un clic en ella abre una casilla para escribir la orden. Cuando no te entiende, la casilla se abre sola.
+- Se construyó sin esperar el visto bueno de Dani, siguiendo su regla de que en Corner las maquetas no esperan. Maqueta: https://claude.ai/artifact/QVSmhHcVwbDuWiSHt6cMZt

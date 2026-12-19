@@ -1,4 +1,5 @@
 import AppKit
+import FreefallCore
 import SwiftUI
 
 /// Where the Corner mascot was left. The hosted settings suite is wiped on
@@ -65,39 +66,138 @@ public enum TypedOrder {
     }
 }
 
-/// One frame of the mascot. With Reduce Motion every moving part is at rest.
+/// The element under the pointer, in the same line the brain already reads
+/// (`button "Search" @734,144`), plus the words the bubble shows.
+public struct PointedElement: Equatable, Sendable {
+    public var name: String
+    public var line: String
+    public var frame: CGRect
+
+    public var center: CGPoint { CGPoint(x: frame.midX, y: frame.midY) }
+}
+
+public enum MascotPoint {
+    /// Double-quoted, with the escapes the brain's line parser reads.
+    public static func quote(_ text: String) -> String {
+        let escaped = text
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "\\n")
+            .replacingOccurrences(of: "\t", with: "\\t")
+        return "\"\(escaped)\""
+    }
+
+    public static func bubble(_ name: String) -> String {
+        "esto: «\(name)»"
+    }
+
+    /// `button "Search" @734,144`. No table number: this is one element, not a row.
+    /// The bubble name is «elemento» when the control has no name of its own.
+    public static func line(role: String, subrole: String, title: String, label: String, placeholder: String,
+                            help: String, identifier: String, value: String?, enabled: Bool, secure: Bool,
+                            layer: String?, center: (x: Int, y: Int)) -> (name: String, line: String) {
+        let reported = AXSearch.reportedRole(role: role, subrole: subrole)
+        let bare = reported.hasPrefix("AX") ? String(reported.dropFirst(2)) : reported
+        let kind = bare.isEmpty ? "element" : bare.lowercased()
+        let named = ElementContext.name(title: title, label: label, placeholder: placeholder, help: help)
+        let raw = named.isEmpty ? identifier.trimmingCharacters(in: .whitespacesAndNewlines) : named
+        let clipped = String(raw.prefix(60))
+        let bubbleName = clipped.isEmpty ? "elemento" : clipped
+        var text = kind
+        if !clipped.isEmpty { text += " " + quote(clipped) }
+        if !secure, let value {
+            let shown = String(value.prefix(60))
+            if !shown.isEmpty, shown != clipped { text += " = " + quote(shown) }
+        }
+        if !enabled { text += " (disabled)" }
+        if let layer, !layer.isEmpty { text += " (in open \(layer))" }
+        text += " @\(center.x),\(center.y)"
+        return (bubbleName, text)
+    }
+
+    /// The element under a Quartz point, skipping this helper's own windows.
+    /// A password field is marked by its name only: its value is never read.
+    public static func hit(at point: CGPoint, ownPID: pid_t = getpid()) -> PointedElement? {
+        guard let node = AXNode.systemWide.element(at: point) else { return nil }
+        if node.pid == ownPID || node.pid == 0 { return nil }
+        let role = node.role
+        if role.isEmpty || role == "AXApplication" { return nil }
+        guard let frame = node.frame, frame.width > 1, frame.height > 1 else { return nil }
+        let secure = ElementContext.isSecure(role: role, subrole: node.subrole)
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        let shot: (x: Int, y: Int)
+        if let display = Displays.containing(center),
+           let pixel = Displays.mapping(for: display).toShot(center.x, center.y) {
+            shot = (pixel.x, pixel.y)
+        } else {
+            shot = (Int(center.x.rounded()), Int(center.y.rounded()))
+        }
+        let built = line(role: role, subrole: node.subrole, title: node.title, label: node.label,
+                         placeholder: node.string("AXPlaceholderValue") ?? "",
+                         help: node.string(kAXHelpAttribute) ?? "", identifier: node.identifier,
+                         value: secure ? nil : node.value, enabled: node.enabled, secure: secure,
+                         layer: ElementContext.layer(role: role, subrole: node.subrole), center: shot)
+        return PointedElement(name: built.name, line: built.line, frame: frame)
+    }
+}
+
+/// What the screen shows this frame. Reduce Motion leaves every part at rest.
+public enum MascotSymbol: Equatable, Sendable {
+    case eye, ear, dots, check, question
+}
+
 public struct MascotFrame: Equatable, Sendable {
+    public var symbol: MascotSymbol
     public var lid: Double
-    public var iris: Double
     public var look: CGSize
-    public var spin: Double
+    public var sway: Double
+    public var dots: [Double]
+    public var pop: Double
     public var hop: CGFloat
     public var nod: Double
-    public var smile: Double
     public var animating: Bool
 }
 
 public enum MascotMotion {
     /// `burst` is seconds since Done. `sinceError` is seconds since the miss.
-    public static func frame(state: BuddyState, time: Double, mic: Double, burst: Double?, sinceError: Double?, reduce: Bool) -> MascotFrame {
-        let smile = smileAmount(state: state, burst: burst, reduce: reduce)
+    /// `look` is the pupil offset in points (already eased). `looking` keeps the
+    /// eye on a pointed element instead of the ear. `mic` is unused: the ear
+    /// sways on its own, it does not pulse with the voice.
+    public static func frame(state: BuddyState, time: Double, mic: Double, burst: Double?, sinceError: Double?,
+                             reduce: Bool, look: CGSize = .zero, looking: Bool = false) -> MascotFrame {
+        _ = mic
+        let symbol = symbol(state: state, looking: looking)
+        let lid = blink(state: state, time: time, reduce: reduce, looking: looking)
+        let sway = swayDegrees(state: state, time: time, reduce: reduce, looking: looking)
+        let dots = dotLevels(state: state, time: time, reduce: reduce)
+        let pop = popScale(state: state, burst: burst, sinceError: sinceError, reduce: reduce)
         let hop = hopAmount(state: state, burst: burst, reduce: reduce)
-        let iris = irisScale(state: state, time: time, mic: mic, reduce: reduce)
-        let look = pupil(state: state, time: time, reduce: reduce)
-        let spin = rotation(state: state, time: time, reduce: reduce)
-        let lid = blink(state: state, time: time, reduce: reduce)
         let nod = shake(state: state, sinceError: sinceError, reduce: reduce)
-        let moving = lid > 0.02 || abs(iris - 1) > 0.02 || look != .zero
-            || abs(spin) > 0.05 || hop > 0.05 || abs(nod) > 0.05
-            || (smile > 0.02 && smile < 0.98)
-        return MascotFrame(lid: lid, iris: iris, look: look, spin: spin, hop: hop, nod: nod, smile: smile, animating: moving)
+        let pupil = clamped(look, reduce: reduce)
+        let dotsMoving = symbol == .dots && dots.contains { abs($0 - dots[0]) > 0.2 }
+        let popMoving = pop > 0.02 && pop < 0.98
+        let moving = lid > 0.02 || abs(sway) > 0.05 || hop > 0.05 || abs(nod) > 0.05 || popMoving || dotsMoving
+        return MascotFrame(symbol: symbol, lid: lid, look: pupil, sway: sway, dots: dots, pop: pop, hop: hop, nod: nod, animating: moving)
     }
 
-    static func smileAmount(state: BuddyState, burst: Double?, reduce: Bool) -> Double {
-        guard state == .done else { return 0 }
-        if reduce { return 1 }
-        if let age = burst, age >= 0, age < 0.16 { return age / 0.16 }
-        return 1
+    static func symbol(state: BuddyState, looking: Bool) -> MascotSymbol {
+        if looking, state == .idle || state == .listening { return .eye }
+        switch state {
+        case .idle, .waiting, .paused: return .eye
+        case .listening: return .ear
+        case .thinking, .working: return .dots
+        case .done: return .check
+        case .error: return .question
+        }
+    }
+
+    /// At most 5/100 of the mascot. Reduce Motion keeps the pupil centred.
+    static func clamped(_ look: CGSize, reduce: Bool) -> CGSize {
+        if reduce { return .zero }
+        let cap = CornerMascot.gazeMax
+        let d = hypot(look.width, look.height)
+        guard d > cap, d > 0 else { return look }
+        return CGSize(width: look.width / d * cap, height: look.height / d * cap)
     }
 
     static func hopAmount(state: BuddyState, burst: Double?, reduce: Bool) -> CGFloat {
@@ -105,25 +205,39 @@ public enum MascotMotion {
         return CGFloat(sin(age / 0.42 * .pi) * 6)
     }
 
-    static func irisScale(state: BuddyState, time: Double, mic: Double, reduce: Bool) -> Double {
-        guard !reduce, state == .listening else { return 1 }
-        let pulse = 0.5 + 0.5 * sin(time * 2 * .pi / 0.7)
-        return 1 + 0.07 * pulse + 0.18 * min(1, max(0, mic))
+    /// 0° to 8° and back, once a second.
+    static func swayDegrees(state: BuddyState, time: Double, reduce: Bool, looking: Bool) -> Double {
+        guard !reduce, state == .listening, !looking else { return 0 }
+        var phase = time.truncatingRemainder(dividingBy: 1)
+        if phase < 0 { phase += 1 }
+        return 4 * (1 - cos(2 * .pi * phase))
     }
 
-    static func pupil(state: BuddyState, time: Double, reduce: Bool) -> CGSize {
-        guard !reduce, state == .working else { return .zero }
-        return CGSize(width: cos(time * 1.4) * 2.4, height: sin(time * 1.1) * 1.7)
+    /// One dot bright, then the next, across one second.
+    static func dotLevels(state: BuddyState, time: Double, reduce: Bool) -> [Double] {
+        guard state == .working || state == .thinking else { return [0, 0, 0] }
+        if reduce { return [1, 1, 1] }
+        var phase = time.truncatingRemainder(dividingBy: 1)
+        if phase < 0 { phase += 1 }
+        return (0..<3).map { i in
+            var d = phase - Double(i) / 3
+            if d < 0 { d += 1 }
+            return d < 1.0 / 3.0 ? 1 : 0.28
+        }
     }
 
-    static func rotation(state: BuddyState, time: Double, reduce: Bool) -> Double {
-        guard !reduce, state == .working else { return 0 }
-        return time * 40
+    /// 0 → 1.2 at 70% of 0.4 s, then back to 1. Reduce Motion shows it at full size.
+    static func popScale(state: BuddyState, burst: Double?, sinceError: Double?, reduce: Bool) -> Double {
+        let age = state == .done ? burst : state == .error ? sinceError : nil
+        guard state == .done || state == .error else { return 1 }
+        if reduce { return 1 }
+        guard let age, age >= 0, age < 0.4 else { return 1 }
+        if age < 0.28 { return (age / 0.28) * 1.2 }
+        return 1.2 - (age - 0.28) / 0.12 * 0.2
     }
 
-    static func blink(state: BuddyState, time: Double, reduce: Bool) -> Double {
-        let resting = state == .idle || state == .thinking || state == .waiting || state == .paused
-        guard !reduce, resting else { return 0 }
+    static func blink(state: BuddyState, time: Double, reduce: Bool, looking: Bool) -> Double {
+        guard !reduce, state == .idle, !looking else { return 0 }
         var phase = time.truncatingRemainder(dividingBy: 4)
         if phase < 0 { phase += 4 }
         guard phase < 0.14 else { return 0 }
@@ -146,6 +260,12 @@ enum CornerMascot {
     static let fill = Color(nsColor: NSColor(hex: 0x22252D))
     static let iris = Color(nsColor: NSColor(hex: 0xFF4D14))
     static let pupil = Color(nsColor: NSColor(hex: 0x14161B))
+    /// The hexagon is the screen. The type-in field keeps `fill`.
+    static let screen = pupil
+    /// Mockup symbols sit in a 100-unit box, scaled 1.55 around the centre, once.
+    static var symbolScale: CGFloat { side / 100 * 1.55 }
+    /// Pupil travel: 5 over 100 of the mascot.
+    static var gazeMax: CGFloat { side * 0.05 }
 
     static func pinCenter(from c: CGPoint) -> CGPoint {
         CGPoint(x: c.x + side / 2 + 4, y: c.y - side / 2 + 8)
@@ -205,13 +325,101 @@ struct RoundedHexagon: Shape {
     }
 }
 
-struct CornerSmile: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let c = CGPoint(x: r.midX, y: r.midY - 1)
-        p.addArc(center: c, radius: min(r.width, r.height) * 0.22,
-                 startAngle: .degrees(20), endAngle: .degrees(160), clockwise: false)
-        return p
+/// A point of the mockup's 100-unit box, with the symbol scale applied once.
+enum ScreenSpace {
+    static var s: CGFloat { CornerMascot.symbolScale }
+    static func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        CGPoint(x: CornerMascot.side / 2 + (x - 50) * s, y: CornerMascot.side / 2 + (y - 50) * s)
+    }
+    static func q(_ x: CGFloat, _ y: CGFloat, in rect: CGRect) -> CGPoint {
+        let s = min(rect.width, rect.height) / 100 * 1.55
+        return CGPoint(x: rect.midX + (x - 50) * s, y: rect.midY + (y - 50) * s)
+    }
+}
+
+struct ScreenEye: View {
+    var lid: Double
+    var look: CGSize
+
+    var body: some View {
+        let s = ScreenSpace.s
+        ZStack {
+            Circle().fill(CornerMascot.iris).frame(width: 20 * s, height: 20 * s)
+            Circle().fill(CornerMascot.screen).frame(width: 9 * s, height: 9 * s).offset(look)
+            Circle().fill(Color.white).frame(width: 3.6 * s, height: 3.6 * s)
+                .offset(x: look.width + 2.5 * s, y: look.height - 2.5 * s)
+        }
+        .scaleEffect(x: 1, y: max(0.08, 1 - lid), anchor: .center)
+    }
+}
+
+struct ScreenEar: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: ScreenSpace.q(44, 42, in: rect))
+        path.addCurve(to: ScreenSpace.q(57, 49, in: rect), control1: ScreenSpace.q(50, 38, in: rect), control2: ScreenSpace.q(57, 42, in: rect))
+        path.addCurve(to: ScreenSpace.q(52, 58, in: rect), control1: ScreenSpace.q(57, 54, in: rect), control2: ScreenSpace.q(53, 55, in: rect))
+        path.addCurve(to: ScreenSpace.q(46, 63, in: rect), control1: ScreenSpace.q(51, 61, in: rect), control2: ScreenSpace.q(49, 63, in: rect))
+        return path
+    }
+}
+
+struct ScreenEarInner: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: ScreenSpace.q(47.5, 49, in: rect))
+        path.addCurve(to: ScreenSpace.q(52.5, 50, in: rect), control1: ScreenSpace.q(48.5, 46, in: rect), control2: ScreenSpace.q(52.5, 46, in: rect))
+        return path
+    }
+}
+
+struct ScreenDots: View {
+    var levels: [Double]
+
+    var body: some View {
+        let xs: [CGFloat] = [45, 50, 55]
+        ZStack {
+            ForEach(0..<3, id: \.self) { i in
+                Circle().fill(CornerMascot.iris)
+                    .frame(width: 3.2 * ScreenSpace.s, height: 3.2 * ScreenSpace.s)
+                    .position(ScreenSpace.p(xs[i], 50))
+                    .opacity(i < levels.count ? levels[i] : 0)
+            }
+        }
+        .frame(width: CornerMascot.side, height: CornerMascot.side)
+    }
+}
+
+struct ScreenCheck: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: ScreenSpace.q(40, 50, in: rect))
+        path.addLine(to: ScreenSpace.q(47, 57, in: rect))
+        path.addLine(to: ScreenSpace.q(60, 44, in: rect))
+        return path
+    }
+}
+
+struct ScreenQuestionMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: ScreenSpace.q(45, 45, in: rect))
+        path.addCurve(to: ScreenSpace.q(50, 39, in: rect), control1: ScreenSpace.q(45, 41, in: rect), control2: ScreenSpace.q(47.5, 39, in: rect))
+        path.addCurve(to: ScreenSpace.q(55, 44, in: rect), control1: ScreenSpace.q(52.5, 39, in: rect), control2: ScreenSpace.q(55, 41, in: rect))
+        path.addCurve(to: ScreenSpace.q(50, 52.5, in: rect), control1: ScreenSpace.q(55, 48, in: rect), control2: ScreenSpace.q(50, 48.5, in: rect))
+        return path
+    }
+}
+
+struct ScreenQuestion: View {
+    var body: some View {
+        ZStack {
+            ScreenQuestionMark().stroke(CornerMascot.iris, style: StrokeStyle(lineWidth: 4 * ScreenSpace.s, lineCap: .round, lineJoin: .round))
+            Circle().fill(CornerMascot.iris)
+                .frame(width: 4.8 * ScreenSpace.s, height: 4.8 * ScreenSpace.s)
+                .position(ScreenSpace.p(50, 59))
+        }
+        .frame(width: CornerMascot.side, height: CornerMascot.side)
     }
 }
 
@@ -221,35 +429,49 @@ struct CornerMascotGlyph: View {
     var time: Double
     var burst: Double?
     var sinceError: Double?
+    var look: CGSize = .zero
+    var looking: Bool = false
 
     private var motion: MascotFrame {
         MascotMotion.frame(state: state, time: time, mic: micLevel, burst: burst, sinceError: sinceError,
-                           reduce: Theme.Motion.reduce)
+                           reduce: Theme.Motion.reduce, look: look, looking: looking)
     }
 
     var body: some View {
         let m = motion
-        let look = m.look
         ZStack {
-            RoundedHexagon()
-                .fill(CornerMascot.fill)
-                .overlay(RoundedHexagon().stroke(Color.white, lineWidth: 3.2))
-                .rotationEffect(.degrees(m.spin))
-            ZStack {
-                Circle().fill(CornerMascot.iris).frame(width: 18, height: 18).scaleEffect(m.iris)
-                Circle().fill(CornerMascot.pupil).frame(width: 8.4, height: 8.4).offset(look)
-                Circle().fill(Color.white).frame(width: 3.2, height: 3.2)
-                    .offset(x: look.width + 2.2, y: look.height - 2.2)
-            }
-            .scaleEffect(x: 1, y: max(0.08, 1 - m.lid), anchor: .center)
-            .opacity(1 - m.smile)
-            CornerSmile()
-                .stroke(CornerMascot.iris, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
-                .opacity(m.smile)
+            RoundedHexagon().fill(CornerMascot.screen)
+            symbol(m)
         }
+        .overlay(RoundedHexagon().stroke(Color.white, lineWidth: 3.2))
         .offset(x: m.nod, y: -m.hop)
         .frame(width: CornerMascot.side, height: CornerMascot.side)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func symbol(_ m: MascotFrame) -> some View {
+        let grown = (m.symbol == .check || m.symbol == .question) ? m.pop : 1
+        Group {
+            switch m.symbol {
+            case .eye:
+                ScreenEye(lid: m.lid, look: m.look)
+            case .ear:
+                ZStack {
+                    ScreenEar().stroke(CornerMascot.iris, style: StrokeStyle(lineWidth: 4 * ScreenSpace.s, lineCap: .round, lineJoin: .round))
+                    ScreenEarInner().stroke(Color.white, style: StrokeStyle(lineWidth: 3 * ScreenSpace.s, lineCap: .round))
+                }
+                .frame(width: CornerMascot.side, height: CornerMascot.side)
+                .rotationEffect(.degrees(m.sway))
+            case .dots:
+                ScreenDots(levels: m.dots)
+            case .check:
+                ScreenCheck().stroke(CornerMascot.iris, style: StrokeStyle(lineWidth: 5 * ScreenSpace.s, lineCap: .round, lineJoin: .round))
+                    .frame(width: CornerMascot.side, height: CornerMascot.side)
+            case .question:
+                ScreenQuestion()
+            }
+        }
+        .scaleEffect(grown)
     }
 }
 
@@ -261,7 +483,8 @@ struct CornerMascotButton: View {
 
     var body: some View {
         Button(action: { model.openCompose() }) {
-            CornerMascotGlyph(state: model.state, micLevel: model.micLevel, time: time, burst: burst, sinceError: sinceError)
+            CornerMascotGlyph(state: model.state, micLevel: model.micLevel, time: time, burst: burst, sinceError: sinceError,
+                              look: model.pose.look, looking: model.pointed != nil)
         }
         .buttonStyle(.plain)
         .help("Escríbelo tú")

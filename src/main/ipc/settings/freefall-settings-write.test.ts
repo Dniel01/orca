@@ -20,6 +20,8 @@ describe('freefall stays off the generic settings write', () => {
         provider: 'claude-cli',
         model: 'haiku',
         talkShortcut: { keyCode: 49, control: true, option: false, shift: false, command: false },
+        pinShortcut: null,
+        pointShortcut: null,
         language: 'es',
         speakReplies: false,
         mode: 'background',
