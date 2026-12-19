@@ -1,28 +1,18 @@
-import { useEffect, useSyncExternalStore } from 'react'
-import type { AgentJournalRenderItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
+import { useSyncExternalStore } from 'react'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
 import { DEFAULT_BOT_AVATAR_COLOR } from '../../../../../shared/bots/bot-avatar-color'
 import type { Bot } from '../../../../../shared/bots/bot-record-schemas'
 import type { NativeChatTask } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
-import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
-import { pairToolBlocks } from '../../../../../shared/native-chat/tools/native-chat-tool-pairs'
 import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import { readBots, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { useAppStore } from '@/store'
 import { getWorktreeLookupIndex } from '@/store/github/refresh/worktree-refresh'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
-import {
-  lastTodoWriteTasks,
-  selectTaskAdvance,
-  type TaskAdvanceCall,
-  type TaskAdvanceEntry,
-  type TaskAdvanceModel
-} from './task-advance'
+import { selectTaskAdvance, type TaskAdvanceEntry, type TaskAdvanceModel } from './task-advance'
 
-// shortcut: lists update while that chat's transcript is mounted, and stay after it unmounts.
-// A working pane whose chat is not open shows "trabajando" until its transcript mounts.
+// Step lists arrive with the host status of every chat, including one that is not on screen.
 const lists = new Map<string, readonly NativeChatTask[] | null>()
 const listListeners = new Set<() => void>()
 
@@ -62,73 +52,6 @@ export function publishTaskAdvanceList(
 function subscribeTaskAdvanceLists(listener: () => void): () => void {
   listListeners.add(listener)
   return () => listListeners.delete(listener)
-}
-
-function callsFromJournal(items: readonly AgentJournalRenderItem[]): TaskAdvanceCall[] {
-  const ordered = items
-    .slice()
-    .sort((a, b) => a.sequence - b.sequence || (a.sequenceIndex ?? 0) - (b.sequenceIndex ?? 0))
-  const calls: TaskAdvanceCall[] = []
-  for (const item of ordered) {
-    if (item.parentAgentId) {
-      continue
-    }
-    const body = item.body
-    if (body.kind !== 'tool-call') {
-      continue
-    }
-    calls.push({
-      name: body.name,
-      input: body.input,
-      state: body.state,
-      failed: body.state === 'failed'
-    })
-  }
-  return calls
-}
-
-function callsFromMessages(messages: readonly NativeChatMessage[]): TaskAdvanceCall[] {
-  const calls: TaskAdvanceCall[] = []
-  for (const message of messages) {
-    if (message.role !== 'assistant') {
-      continue
-    }
-    for (const pair of pairToolBlocks(message.blocks)) {
-      const call = pair.call
-      if (!call) {
-        continue
-      }
-      calls.push({
-        name: call.name,
-        input: call.input,
-        state: call.state,
-        failed: call.state === 'failed' || pair.result?.isError === true
-      })
-    }
-  }
-  return calls
-}
-
-export function todoTasksFromTranscript(
-  journalItems: readonly AgentJournalRenderItem[] | undefined,
-  messages: readonly NativeChatMessage[]
-): readonly NativeChatTask[] | null {
-  // Journal rows carry the full tool input. A terminal chat has none, so its messages are the list.
-  if (journalItems && journalItems.length > 0) {
-    return lastTodoWriteTasks(callsFromJournal(journalItems))
-  }
-  return lastTodoWriteTasks(callsFromMessages(messages))
-}
-
-/** Publish the main conversation's latest todowrite. Do not call this for a subagent sheet. */
-export function usePublishTaskAdvance(
-  paneKey: string,
-  journalItems: readonly AgentJournalRenderItem[] | undefined,
-  messages: readonly NativeChatMessage[]
-): void {
-  useEffect(() => {
-    publishTaskAdvanceList(paneKey, todoTasksFromTranscript(journalItems, messages))
-  }, [paneKey, journalItems, messages])
 }
 
 function worktreeOf(

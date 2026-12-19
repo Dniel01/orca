@@ -11,7 +11,6 @@ import {
   rowsBesideStreamedText
 } from '../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import { NativeChatMessageList } from '../NativeChatMessageList'
-import { usePublishTaskAdvance } from '../../titlebar/task-advance/task-advance-live'
 import { NativeChatSideChatForkPointContext } from '../messages/actions/native-chat-fork-context'
 import { NativeChatSlackPeopleContext } from '../native-chat-markdown-mentions'
 import { focusNativeChatPromptCard } from '../prompts/use-native-chat-prompt-card-focus'
@@ -140,7 +139,6 @@ export function NativeChatSubagentTranscripts({
     [mainMessages, props.session]
   )
   const slackPeople = useMemo(() => slackPeopleOf(mainMessages), [mainMessages])
-  usePublishTaskAdvance(paneKey, mainItems, mainMessages)
   const mainRef = useRef<HTMLDivElement>(null)
   const sheetView = useCallback(
     () =>

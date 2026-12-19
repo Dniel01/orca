@@ -23,6 +23,7 @@ import {
 } from './journal-sql-status-requests'
 import { readJournalSqlOpenAsyncQuestion } from './journal-sql-status-async-questions'
 import { structuredAgentSessionAwaitedPrompt } from '../../../shared/agent-session/view/structured-agent-session-awaited-prompt'
+import { readJournalLatestTodoTasks } from './journal-latest-todo'
 
 export type { JournalStatusState } from './journal-status-state'
 import type { JournalStatusState } from './journal-status-state'
@@ -114,6 +115,7 @@ export function readJournalSqlStatusState(
     turnOutcome === 'failure' ? readJournalSqlTurnFailure(state, floor, request) : undefined
   const openAsyncQuestion = readJournalSqlOpenAsyncQuestion(state, floor)
   const awaited = status === 'attention' ? structuredAgentSessionAwaitedPrompt(actionable) : {}
+  const taskSteps = readJournalLatestTodoTasks(state.scope, floor, state.sequence)
   return {
     latestRequest: requests.latestRequest,
     ...(turnFailure ? { turnFailure } : {}),
@@ -131,6 +133,7 @@ export function readJournalSqlStatusState(
       ...(turnOutcome ? { turnOutcome } : {}),
       ...(statusStartedAt !== undefined ? { statusStartedAt } : {}),
       ...(openAsyncQuestion ? { openAsyncQuestion } : {}),
+      ...(taskSteps && taskSteps.length > 0 ? { taskSteps } : {}),
       ...awaited
     }
   }

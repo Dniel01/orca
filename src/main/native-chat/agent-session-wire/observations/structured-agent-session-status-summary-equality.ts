@@ -49,6 +49,7 @@ export function structuredStatusSummariesEqual(
     structuredTargetSelectionsEqual(a.stagedTargetSelection, b.stagedTargetSelection) &&
     a.toolName === b.toolName &&
     a.toolInput === b.toolInput &&
+    sameTaskSteps(a.taskSteps, b.taskSteps) &&
     a.lastAssistantMessage === b.lastAssistantMessage &&
     a.launchDirectory === b.launchDirectory &&
     a.hostProgram === b.hostProgram &&
@@ -73,6 +74,26 @@ export function structuredStatusSummariesEqual(
     structuredStatusChildrenEqual(a.children, b.children) &&
     agentProviderSessionsEqual(undefined, a.providerSession, b.providerSession)
   )
+}
+
+function sameTaskSteps(
+  a: AgentSessionStatusSummary['taskSteps'],
+  b: AgentSessionStatusSummary['taskSteps']
+): boolean {
+  if (a === b) {
+    return true
+  }
+  if (!a || !b || a.length !== b.length) {
+    return false
+  }
+  return a.every((task, index) => {
+    const other = b[index]!
+    return (
+      task.content === other.content &&
+      task.status === other.status &&
+      task.activeForm === other.activeForm
+    )
+  })
 }
 
 function isIdleHeldOpenByChildWork(summary: AgentSessionStatusSummary): boolean {

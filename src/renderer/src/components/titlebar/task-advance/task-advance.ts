@@ -1,9 +1,13 @@
 import {
   nativeChatTaskLabel,
-  nativeChatTaskListTool,
-  normalizeNativeChatTaskList,
   type NativeChatTask
 } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+import type { TodoWriteCall } from '../../../../../shared/native-chat/input/task-lists/native-chat-latest-todo'
+
+export {
+  lastTodoWriteTasks,
+  latestTodoTasksFromJournalRecords
+} from '../../../../../shared/native-chat/input/task-lists/native-chat-latest-todo'
 
 /** One live pane, already narrowed to the fields the title-bar percent needs. */
 export type TaskAdvanceEntry = {
@@ -17,12 +21,7 @@ export type TaskAdvanceEntry = {
   threadName?: string
 }
 
-export type TaskAdvanceCall = {
-  name: string
-  input: unknown
-  state?: string
-  failed?: boolean
-}
+export type TaskAdvanceCall = TodoWriteCall
 
 export type TaskAdvanceTask = {
   paneKey: string
@@ -55,31 +54,6 @@ function clip(text: string): string {
     return ''
   }
   return flat.length > NAME_LIMIT ? `${flat.slice(0, NAME_LIMIT - 1)}…` : flat
-}
-
-/** Newest successful todowrite. update_plan does not count. Empty steps are a real list of 0. */
-export function lastTodoWriteTasks(
-  calls: readonly TaskAdvanceCall[]
-): readonly NativeChatTask[] | null {
-  for (let index = calls.length - 1; index >= 0; index -= 1) {
-    const call = calls[index]!
-    if (call.failed || call.state === 'failed') {
-      continue
-    }
-    if (nativeChatTaskListTool(call.name) !== 'todowrite') {
-      continue
-    }
-    const list = normalizeNativeChatTaskList(call.name, call.input)
-    if (!list) {
-      continue
-    }
-    // A call that has started but has not sent steps yet must not wipe the previous list.
-    if (call.state === 'running' && list.tasks.length === 0) {
-      continue
-    }
-    return list.tasks
-  }
-  return null
 }
 
 function taskName(

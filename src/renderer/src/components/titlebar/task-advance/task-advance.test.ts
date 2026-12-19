@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { lastTodoWriteTasks, selectTaskAdvance, type TaskAdvanceEntry } from './task-advance'
+import {
+  lastTodoWriteTasks,
+  latestTodoTasksFromJournalRecords,
+  selectTaskAdvance,
+  type TaskAdvanceEntry
+} from './task-advance'
 
 function entry(paneKey: string, extra: Partial<TaskAdvanceEntry> = {}): TaskAdvanceEntry {
   return {
@@ -212,5 +217,67 @@ describe('lastTodoWriteTasks', () => {
       lastTodoWriteTasks([{ name: 'todowrite', state: 'completed', input: { todos: [] } }])
     ).toEqual([])
     expect(lastTodoWriteTasks([{ name: 'Bash', input: { command: 'ls' } }])).toBeNull()
+  })
+})
+
+describe('latestTodoTasksFromJournalRecords', () => {
+  it('uses the newest root todowrite even when the records are out of order', () => {
+    const tasks = latestTodoTasksFromJournalRecords([
+      {
+        sequence: 4,
+        name: 'todowrite',
+        input: { todos: [{ content: 'Nuevo', status: 'in_progress', activeForm: 'Escribiendo' }] }
+      },
+      {
+        sequence: 1,
+        name: 'todowrite',
+        input: { todos: [{ content: 'Viejo', status: 'completed' }] }
+      },
+      {
+        sequence: 5,
+        root: false,
+        name: 'todowrite',
+        input: { todos: [{ content: 'Del subagente', status: 'completed' }] }
+      },
+      {
+        sequence: 3,
+        name: 'update_plan',
+        input: { plan: [{ step: 'Plan', status: 'completed' }] }
+      },
+      {
+        sequence: 2,
+        name: 'todowrite',
+        state: 'failed',
+        input: { todos: [{ content: 'Roto', status: 'completed' }] }
+      }
+    ])
+    expect(tasks).toEqual([{ content: 'Nuevo', status: 'in_progress', activeForm: 'Escribiendo' }])
+  })
+
+  it('keeps the previous list when the newest todowrite is still running with no steps', () => {
+    expect(
+      latestTodoTasksFromJournalRecords([
+        {
+          sequence: 1,
+          name: 'todowrite',
+          input: { todos: [{ content: 'Queda', status: 'pending' }] }
+        },
+        { sequence: 2, sequenceIndex: 1, name: 'todowrite', state: 'running', input: { todos: [] } }
+      ])?.map((task) => task.content)
+    ).toEqual(['Queda'])
+  })
+
+  it('returns null when the session has no step list', () => {
+    expect(
+      latestTodoTasksFromJournalRecords([
+        { sequence: 1, name: 'Bash', input: { command: 'ls' } },
+        {
+          sequence: 2,
+          root: false,
+          name: 'todowrite',
+          input: { todos: [{ content: 'No', status: 'pending' }] }
+        }
+      ])
+    ).toBeNull()
   })
 })
