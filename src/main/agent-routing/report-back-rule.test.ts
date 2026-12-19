@@ -33,6 +33,8 @@ it('chooses the bot by its craft when Dev.sr is not in the list', () => {
     `When no bot named ${DIRECTOR_BOT_NAME} is in that list, choose the bot by its craft according to`
   )
   expect(rules).toContain('bot list')
-  expect(rules).not.toContain('split the task yourself')
+  expect(rules).toContain(
+    'design first, then build exactly the mockup the owner approved, then review'
+  )
   expect(rules).toContain(`When ${DIRECTOR_BOT_NAME} is listed and not paused`)
 })
