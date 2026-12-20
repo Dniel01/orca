@@ -6,12 +6,26 @@ const REMOTE_WAIT_MS = 120_000
 
 export type RemoteWaiter = (result: RemoteResult) => void
 
+export type RemoteStep = { text: string; index: number }
+
+export type RemoteListener = {
+  onStep(step: RemoteStep): void
+  onResult(result: RemoteResult): void
+}
+
+export function freefallRemoteBusy(run: FreefallRun): boolean {
+  return run.remoteWaiters.length > 0 || run.remoteListener !== null
+}
+
 export function failRemoteWaiters(run: FreefallRun, summary: string): void {
   const waiting = run.remoteWaiters.splice(0)
+  const listener = run.remoteListener
+  run.remoteListener = null
   const result: RemoteResult = { outcome: 'failed', corrected: '', summary, elapsedMs: 0 }
   for (const done of waiting) {
     done(result)
   }
+  listener?.onResult(result)
 }
 
 function waitFreefallRemote(
@@ -45,7 +59,7 @@ function waitFreefallRemote(
   })
 }
 
-function sendRemoteAsk(run: FreefallRun, message: RemoteAskMessage): void {
+export function sendRemoteAsk(run: FreefallRun, message: RemoteAskMessage): void {
   if (!run.child) {
     return
   }
@@ -77,7 +91,7 @@ export function askFreefallRemote(
       elapsedMs: 0
     })
   }
-  if (run.remoteWaiters.length > 0) {
+  if (freefallRemoteBusy(run)) {
     return Promise.resolve({
       outcome: 'failed',
       corrected: message.text,
@@ -90,11 +104,51 @@ export function askFreefallRemote(
   return pending
 }
 
+export function parseRemoteStep(line: string): RemoteStep | null {
+  const trimmed = line.trim()
+  if (!trimmed) {
+    return null
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(trimmed)
+  } catch {
+    return null
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return null
+  }
+  const record = parsed as Record<string, unknown>
+  if (record.type !== 'remoteStep') {
+    return null
+  }
+  if (typeof record.text !== 'string' || !record.text.trim()) {
+    return null
+  }
+  if (!Number.isInteger(record.index) || (record.index as number) < 1) {
+    return null
+  }
+  return { text: record.text, index: record.index as number }
+}
+
 export function takeFreefallRemoteLine(run: FreefallRun, line: string): boolean {
+  const step = parseRemoteStep(line)
+  if (step) {
+    run.remoteListener?.onStep(step)
+    return true
+  }
+  if (line.includes('"remoteStep"')) {
+    return true
+  }
   const remote = parseRemoteResult(line)
   if (!remote) {
     return false
   }
+  const listener = run.remoteListener
+  if (remote.outcome !== 'waiting') {
+    run.remoteListener = null
+  }
   run.remoteWaiters[0]?.(remote)
+  listener?.onResult(remote)
   return true
 }

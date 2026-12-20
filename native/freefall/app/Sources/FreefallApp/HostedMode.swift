@@ -54,6 +54,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     /// shortcut: the first task update after the order is that order, upgrade when the brain echoes an ask id
     private var remoteTask: String?
     private var remoteReport = false
+    /// How many actions this remote order has started. There is no total.
+    private var remoteStep = 0
 
     override init() {
         VisibleProduct.name = "Ghost"
@@ -80,6 +82,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.companion = companion
         state.hostedBeat = { [weak self] kind, value in self?.beat(kind, value) }
         state.hostedTask = { [weak self] update in self?.noteRemote(update) }
+        state.hostedCommand = { [weak self] line in self?.noteCommand(line) }
         state.overlay.model.onCopyReply = { text in
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
@@ -139,7 +142,15 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         case .ignore(let reason):
             if !reason.isEmpty { fputs(reason + "\n", stderr) }
         case .message(.settings(let next)): apply(next)
-        case .message(.stop): state.stop()
+        case .message(.stop):
+            let started = remoteStarted != nil
+            let pending = remoteOrder != nil
+            if started || pending {
+                dropRemote()
+                if started { state.stop() } else { publish() }
+            } else {
+                state.stop()
+            }
         case .message(.ask(let ask)):
             if ask.origin == "remote" {
                 handleRemote(ask)
@@ -255,10 +266,32 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         remoteOrder = nil
         guard yes else {
             state.overlay.model.remoteMark = nil
+            state.overlay.model.remoteAsk = nil
+            emitRemote(outcome: "failed", corrected: pending.text, summary: "Dani no lo hizo.", elapsedMs: 0)
             publish()
             return
         }
-        beginRemote(text: pending.text, caller: caller, report: false)
+        beginRemote(text: pending.text, caller: caller, report: true)
+    }
+
+    /// Clears the remote slot without telling Corner. Corner already marked the order stopped.
+    private func dropRemote() {
+        remoteOrder = nil
+        remoteStarted = nil
+        remoteTask = nil
+        remoteReport = false
+        remoteText = ""
+        remoteStep = 0
+        state.overlay.model.remoteMark = nil
+        state.overlay.model.remoteAsk = nil
+    }
+
+    private func noteCommand(_ line: String) {
+        guard remoteStarted != nil else { return }
+        remoteStep += 1
+        guard let encoded = HostedRemote.stepLine(text: HostedRemote.stepText(line), index: remoteStep) else { return }
+        var bytes = Array((encoded + "\n").utf8)
+        _ = bytes.withUnsafeMutableBytes { Darwin.write(STDOUT_FILENO, $0.baseAddress, $0.count) }
     }
 
     private func beginRemote(text: String, caller: String, report: Bool) {
@@ -273,6 +306,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         remoteText = text
         remoteReport = report
         remoteStarted = ProcessInfo.processInfo.systemUptime
+        remoteStep = 0
         remoteTask = nil
         state.overlay.model.remoteAsk = nil
         state.overlay.model.remoteMark = caller == "grok" ? "de Grok" : "de Claude"

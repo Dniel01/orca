@@ -10,7 +10,12 @@ import type {
 } from '../../shared/freefall/types'
 import { appendFreefallStdout, decodeFreefallChunk } from './line-reader'
 import { freefallRetryDelay } from './retry'
-import { failRemoteWaiters, takeFreefallRemoteLine, type RemoteWaiter } from './remote-order'
+import {
+  failRemoteWaiters,
+  takeFreefallRemoteLine,
+  type RemoteListener,
+  type RemoteWaiter
+} from './remote-order'
 import { redactFreefallSecret } from './redact-secret'
 import { freefallSnapshot } from './snapshot'
 import type { FreefallChild, FreefallServiceDeps } from './service-types'
@@ -40,6 +45,7 @@ export type FreefallRun = {
   cancelKill: (() => void) | null
   starting: Promise<void> | null
   remoteWaiters: RemoteWaiter[]
+  remoteListener: RemoteListener | null
 }
 
 export function createFreefallRun(): FreefallRun {
@@ -57,7 +63,8 @@ export function createFreefallRun(): FreefallRun {
     cancelRetry: null,
     cancelKill: null,
     starting: null,
-    remoteWaiters: []
+    remoteWaiters: [],
+    remoteListener: null
   }
 }
 

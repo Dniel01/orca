@@ -42,6 +42,11 @@ export type FreefallServiceDeps = {
   onOpenShortcuts?: () => void
   /** Ghost's data folder. Remote orders are appended here, never what was on screen. */
   dataDir?: string
+  now?: () => number
+  /** A finished, failed, stopped or waiting order, into the caller's reply mailbox. */
+  tellCaller?: (caller: 'claude' | 'grok', text: string) => void
+  /** Only when the order is waiting for Dani, on this Mac. */
+  notifyDani?: (text: string) => void
   /** Loads the sealed key into memory. The value never crosses this boundary. */
   prepare?: () => Promise<void>
   readJevKey?: () => string

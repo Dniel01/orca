@@ -245,7 +245,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   {
     name: 'ghost',
-    keys: ['ghost status', 'ghost ask'],
+    keys: ['ghost status', 'ghost ask', 'ghost order', 'ghost stop', 'ghost claude-revoke'],
     load: async () => (await import('../ghost/ghost.js')).GHOST_HANDLERS
   },
   {

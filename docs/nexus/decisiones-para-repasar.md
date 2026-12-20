@@ -334,3 +334,16 @@ Pedido de Dani: que Freefall sea una función de Corner con su apartado en Ajust
 - Los atajos de fijar y de señalar los elige Dani en Ajustes; ninguno viene puesto de fábrica. Arranca suelta, siguiendo el ratón como antes. Fija, se puede arrastrar y recuerda dónde la dejaste.
 - Un clic en ella abre una casilla para escribir la orden. Cuando no te entiende, la casilla se abre sola.
 - Se construyó sin esperar el visto bueno de Dani, siguiendo su regla de que en Corner las maquetas no esperan. Maqueta: https://claude.ai/artifact/QVSmhHcVwbDuWiSHt6cMZt
+
+## Claude le encarga a Ghost (20 dic 2026)
+
+Claude (la app, el escritorio, el móvil y la voz) necesita su propia puerta porque no puede usar la llave larga. Decisiones que tomé yo:
+
+- **La dirección para Claude** es `https://mac-mini-de-estarlin.taila1df25.ts.net/claude/mcp`.
+- **El puente lo arranca** `~/Library/LaunchAgents/com.danny.nexus-orca-http.plist`. La copia que manda está en el repo (`bridge/nexus-http`). La que está encendida vive en `~/.local/share/nexus-orca-http/`. Instalar Corner no la cambia.
+- **Claude entra con un código de 6 cifras** que sale en una notificación de este Mac y caduca en 5 minutos. Cinco fallos lo bloquean. Nadie le pide la llave larga. Grok sigue entrando por su puerta de siempre.
+- **La orden vuelve al momento**, con un código para preguntar después cómo va. Una sola a la vez. Si ya hay una, se dice cuál y en qué porcentaje va.
+- **Borrar, enviar, pagar, comprar o publicar** sigue esperando a Dani en el Mac. Quien llama no puede confirmarlo.
+- **El porcentaje es honesto.** Empieza bajo y sube por pasos. 100 % solo cuando de verdad terminó. Si Corner se reinicia a medias, la orden queda fallida: «Se cortó al reiniciar.»
+- **Si se para una orden que todavía no empezó**, no se toca lo que Dani esté haciendo en el Mac.
+- **El permiso de Claude dura una hora y se renueva solo durante 30 días.** Cada renovación invalida la anterior. Se corta con `orca ghost claude-revoke` (o borrando ese archivo) y la próxima vez vuelve a pedir el código.

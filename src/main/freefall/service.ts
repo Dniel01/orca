@@ -1,5 +1,3 @@
-import { mkdir, appendFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { resolveFreefallPreferences } from '../../shared/freefall/defaults'
 import { acceptShownRecipients } from '../../shared/freefall/recipients'
 import {
@@ -20,13 +18,8 @@ import {
   spawnFreefall
 } from './lifecycle'
 import { askFreefallRemote } from './remote-order'
-import {
-  ghostEstado,
-  ghostHacer,
-  remoteOrderLogLine,
-  type GhostCaller,
-  type RemoteOrderLog
-} from './ghost-bridge'
+import { ghostEstado, ghostHacer, type GhostCaller } from './ghost-bridge'
+import { attachGhostOrders, rememberRemoteOrder } from './ghost-order-run'
 import { applyFreefallSettingsPatch } from './settings-patch'
 import type { FreefallServiceDeps } from './service-types'
 
@@ -40,18 +33,6 @@ export type {
 
 function isPermission(value: string): value is FreefallPermissionId {
   return (FREEFALL_PERMISSIONS as readonly string[]).includes(value)
-}
-
-async function rememberRemoteOrder(dir: string | undefined, entry: RemoteOrderLog): Promise<void> {
-  if (!dir) {
-    return
-  }
-  try {
-    await mkdir(dir, { recursive: true })
-    await appendFile(join(dir, 'ordenes.jsonl'), `${remoteOrderLogLine(entry)}\n`, 'utf8')
-  } catch {
-    // A full disk must not hide what Ghost answered.
-  }
 }
 
 export function createFreefallService(deps: FreefallServiceDeps) {
@@ -74,6 +55,8 @@ export function createFreefallService(deps: FreefallServiceDeps) {
   const write = (next: FreefallPreferences): void => {
     deps.writePreferences(resolveFreefallPreferences(next, next.acceptedRecipients))
   }
+
+  const orders = attachGhostOrders(deps, run, helper)
 
   return {
     snapshot,
@@ -208,7 +191,10 @@ export function createFreefallService(deps: FreefallServiceDeps) {
         hasKey: true,
         log: (entry) => rememberRemoteOrder(deps.dataDir, entry)
       })
-    }
+    },
+    ghostEncargar: orders.ghostEncargar,
+    ghostComoVa: orders.ghostComoVa,
+    ghostParar: orders.ghostParar
   }
 }
 

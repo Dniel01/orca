@@ -396,6 +396,8 @@ final class AppState: ObservableObject {
     var hostedBeat: ((String, Double?) -> Void)?
     /// A remote order Corner is waiting on. Nil for everything Dani starts on this Mac.
     var hostedTask: ((TaskUpdated) -> Void)?
+    /// One action of that order, so Corner can say how far it got. Nil otherwise.
+    var hostedCommand: ((String) -> Void)?
     /// `session.created.brain`, when the engine names itself.
     var reportedBrainVersion: String?
     /// The account names saved in the Keychain (no values); `--self-test` lists none.
@@ -1042,6 +1044,9 @@ final class AppState: ObservableObject {
         s.events.commandDone = { [weak self] c, out in
             if c.line.hasPrefix("type ") { self?.insertFinished(ok: out.ok, dryRun: c.mode == InputMode.dryRun.rawValue) }
             self?.commandDone(c, out)
+        }
+        s.events.commandStart = { [weak self] c in
+            self?.hostedCommand?(c.line)
         }
         s.events.error = { [weak self] e in
             if e.code == "insert" || e.code == "bad_event" { self?.insertFinished(ok: false, dryRun: false) }

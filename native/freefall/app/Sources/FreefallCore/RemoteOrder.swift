@@ -29,6 +29,20 @@ public enum HostedRemote {
             "summary": summary,
             "elapsedMs": elapsedMs,
         ]
+        return json(obj)
+    }
+
+    /// One sentence for the action that is about to run. There is no total, so this is not a percent.
+    public static func stepText(_ line: String) -> String {
+        let word = line.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? "accion"
+        return "Hace \(word)."
+    }
+
+    public static func stepLine(text: String, index: Int) -> String? {
+        json(["type": "remoteStep", "text": text, "index": index])
+    }
+
+    private static func json(_ obj: [String: Any]) -> String? {
         guard let data = try? JSONSerialization.data(withJSONObject: obj),
               let text = String(data: data, encoding: .utf8) else { return nil }
         return text

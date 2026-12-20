@@ -440,7 +440,166 @@ describe('freefall service', () => {
     })
     await rm(dir, { recursive: true, force: true })
   })
+
+  it('returns a detached order at once, reports the step, then stops it', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-detach-'))
+    const mail: string[] = []
+    const harness = remoteHarness(dir, (text) => mail.push(text))
+    await harness.service.setEnabled(true)
+    harness.children[0]?.emitStdout(statusLine(['Anthropic']))
+
+    const got = harness.service.ghostEncargar('abre Notas', 'claude')
+    expect(got).toMatchObject({ estado: 'recibido', avance: 0, quePaso: 'Recibido.' })
+    expect(got.id).toMatch(/^ord_/)
+    expect(mail).toEqual([])
+
+    const stoppedEarly = harness.service.ghostParar(got.id)
+    expect(stoppedEarly.estado).toBe('parado')
+    await settle()
+    expect(harness.children[0]?.stdinWrites.some((line) => line.includes('"type":"ask"'))).toBe(
+      false
+    )
+    expect(mail).toEqual([expect.stringContaining('paró')])
+
+    const next = harness.service.ghostEncargar('mira la hora', 'claude')
+    expect(next.estado).toBe('recibido')
+    await settle()
+    expect(harness.service.ghostComoVa(next.id)).toMatchObject({
+      estado: 'trabajando',
+      avance: 10,
+      paso: 'Trabajando.'
+    })
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({ type: 'remoteStep', text: 'Pulsa', index: 1 })}\n`
+    )
+    const going = harness.service.ghostComoVa()
+    expect(going).toMatchObject({ id: next.id, avance: 18, paso: 'Pulsa', estado: 'trabajando' })
+    expect(going.avance).toBeLessThan(100)
+
+    const stopped = harness.service.ghostParar()
+    expect(stopped).toMatchObject({ id: next.id, estado: 'parado', quePaso: 'Parado.' })
+    expect(harness.children[0]?.stdinWrites.some((line) => line.includes('"type":"stop"'))).toBe(
+      true
+    )
+    expect(mail.filter((line) => line.includes('paró'))).toHaveLength(2)
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('refuses a second order while one is open and tells Dani when it waits', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-one-'))
+    const mail: string[] = []
+    const dani: string[] = []
+    const harness = remoteHarness(
+      dir,
+      (text) => mail.push(text),
+      (text) => dani.push(text)
+    )
+    await harness.service.setEnabled(true)
+    harness.children[0]?.emitStdout(statusLine(['Anthropic']))
+
+    const first = harness.service.ghostEncargar('borra el archivo', 'grok')
+    await settle()
+    const ask = harness.children[0]?.stdinWrites.find((line) => line.includes('"type":"ask"'))
+    expect(ask).toContain('"hold":true')
+    const second = harness.service.ghostEncargar('abre Notas', 'claude')
+    expect(second.quePaso).toBe('Ghost ya está en una orden')
+    expect(second.id).toBe(first.id)
+    expect(second.avance).toBe(10)
+
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'waiting',
+        corrected: 'borra el archivo',
+        summary: 'esperando a Dani',
+        elapsedMs: 4
+      })}\n`
+    )
+    expect(harness.service.ghostComoVa(first.id).estado).toBe('esperando a Dani')
+    expect(dani).toHaveLength(1)
+    expect(mail.some((line) => line.includes('espera a Dani'))).toBe(true)
+    expect(harness.service.ghostEncargar('abre Notas', 'grok').quePaso).toBe(
+      'Ghost ya está en una orden'
+    )
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('reaches 100 only when the order finishes, and a restart closes a leftover', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-done-'))
+    const mail: string[] = []
+    const harness = remoteHarness(dir, (text) => mail.push(text))
+    await harness.service.setEnabled(true)
+    harness.children[0]?.emitStdout(statusLine(['Anthropic']))
+
+    const order = harness.service.ghostEncargar('abre Notas', 'claude')
+    await settle()
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'done',
+        corrected: 'abre Notas',
+        summary: 'Hecho.',
+        elapsedMs: 12
+      })}\n`
+    )
+    expect(harness.service.ghostComoVa(order.id)).toMatchObject({
+      estado: 'terminó',
+      avance: 100,
+      resumen: 'Hecho.'
+    })
+    expect(mail.some((line) => line.includes('terminó'))).toBe(true)
+
+    const again = remoteHarness(dir, () => mail.push('otra'))
+    expect(again.service.ghostComoVa(order.id).estado).toBe('terminó')
+    expect(mail.filter((line) => line === 'otra')).toEqual([])
+
+    const open = harness.service.ghostEncargar('mira la hora', 'claude')
+    await settle()
+    expect(harness.service.ghostComoVa(open.id).estado).toBe('trabajando')
+    const restarted = remoteHarness(dir, (text) => mail.push(text))
+    expect(restarted.service.ghostComoVa(open.id)).toMatchObject({
+      estado: 'falló',
+      resumen: 'Se cortó al reiniciar.'
+    })
+    expect(restarted.service.ghostComoVa(open.id).avance).toBeLessThan(100)
+    expect(mail.some((line) => line.includes('Se cortó al reiniciar.'))).toBe(true)
+    await rm(dir, { recursive: true, force: true })
+  })
 })
+
+function remoteHarness(
+  dir: string,
+  tell?: (text: string) => void,
+  notify?: (text: string) => void
+): {
+  service: ReturnType<typeof createFreefallService>
+  children: FakeChild[]
+} {
+  let stored: unknown = { acceptedRecipients: ['Anthropic'], acceptRemoteOrders: true }
+  const children: FakeChild[] = []
+  const service = createFreefallService({
+    spawn: () => {
+      const child = new FakeChild()
+      children.push(child)
+      return child
+    },
+    clock: manualClock(),
+    readPreferences: () => stored,
+    writePreferences: (next: FreefallPreferences) => {
+      stored = next
+    },
+    userEnvironment: async () => ({ PATH: '/usr/bin', HOME: '/Users/a' }),
+    availability: () => 'available',
+    resolveLaunch: () => ({ program: '/Freefall', args: ['--hosted'] }),
+    uiLanguage: () => 'es',
+    logStderr: () => {},
+    onSnapshot: () => {},
+    dataDir: dir,
+    tellCaller: tell ? (_caller, text) => tell(text) : undefined,
+    notifyDani: notify
+  })
+  return { service, children }
+}
 
 function harness(): {
   service: ReturnType<typeof createFreefallService>

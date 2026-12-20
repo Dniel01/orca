@@ -538,7 +538,7 @@ import {
   TerminalArtifactFileChunk,
   TerminalArtifactFileWrite
 } from './filesystem/files-terminal-artifact-params'
-import { GhostAskParams } from './freefall/ghost-params'
+import { GhostAskParams, GhostEncargarParams, GhostOrderParams } from './freefall/ghost-params'
 import { BindableAccounts, ValidateAccountBinding } from './github/github-account-binding-params'
 import { UploadGitHubAttachment } from './github/github-attachment-params'
 import { CreateIssue, Issue, IssueComment, UpdateIssue } from './github/github-issue-params'
@@ -1914,7 +1914,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'folderWorkspace.show': FolderWorkspaceSelector,
   'folderWorkspace.update': FolderWorkspaceUpdate,
   'freefall.ghostAsk': GhostAskParams,
+  'freefall.ghostEncargar': GhostEncargarParams,
+  'freefall.ghostOrder': GhostOrderParams,
   'freefall.ghostStatus': null,
+  'freefall.ghostStop': GhostOrderParams,
   'git.abortMerge': GitAbortOperation,
   'git.abortRebase': GitAbortOperation,
   'git.atRiskLocalFiles': WorktreeSelectorOfGitCoreParams,

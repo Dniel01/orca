@@ -106,6 +106,8 @@ public struct SessionEvents {
     public var say: (String) -> Void = { _ in }
     public var error: (ErrorEvent) -> Void = { _ in }
     public var commandDone: (WireCommand, ExecOutcome) -> Void = { _, _ in }
+    /// A command is about to run. Hosted Ghost uses it to say which step a remote order is on.
+    public var commandStart: (WireCommand) -> Void = { _ in }
     public var safety: (SafetyEvent, Bool) -> Void = { _, _ in }  // (event, finished)
     public var frame: (CapturedFrame) -> Void = { _ in }
     public var liveState: (LiveState) -> Void = { _ in }
@@ -1341,6 +1343,7 @@ public final class ClientSession {
             finish(cmd, ExecOutcome(ok: false, error: "bad_command: \(reason)", via: "none"))
             return
         }
+        events.commandStart(cmd)
         if command.element != nil {
             runElement(cmd, command, backend: backend, ticket: ticket)
             return

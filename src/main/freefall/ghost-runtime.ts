@@ -1,8 +1,12 @@
 import type { GhostCaller, GhostEstadoReply, GhostHacerReply } from './ghost-bridge'
+import type { GhostOrderView } from './ghost-orders'
 
 export type GhostRuntimeApi = {
   ghostStatus(): GhostEstadoReply
   ghostAsk(text: string, caller: GhostCaller): Promise<GhostHacerReply>
+  ghostEncargar(text: string, caller: GhostCaller): GhostOrderView
+  ghostComoVa(id?: string): GhostOrderView
+  ghostParar(id?: string): GhostOrderView
 }
 
 let current: GhostRuntimeApi | null = null
