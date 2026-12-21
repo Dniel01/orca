@@ -23,7 +23,12 @@ function standIn(options?: { accept?: boolean; mode?: FreefallMode }) {
   const asks: RemoteAskMessage[] = []
   const logs: RemoteOrderLog[] = []
   const helper: GhostHelper = {
-    status: () => ({ phase: 'ready', permissions: granted }),
+    status: () => ({
+      phase: 'ready',
+      permissions: granted,
+      requiredRecipients: ['Anthropic'],
+      acceptedRecipients: ['Anthropic']
+    }),
     mode: () => options?.mode ?? 'background',
     acceptRemote: () => options?.accept ?? true,
     async ask(message) {
@@ -50,19 +55,25 @@ describe('ghost bridge', () => {
       encendido: true,
       listo: true,
       modo: 'en segundo plano',
-      permisosQueFaltan: []
+      permisosQueFaltan: [],
+      fase: 'ready',
+      destinatariosSinAceptar: []
     })
   })
 
   it('names a missing permission and a mode', () => {
     const { helper } = standIn({ mode: 'drive' })
     helper.status = () => ({
-      phase: 'ready',
-      permissions: { ...granted, screen: 'missing', speech: 'not-asked' }
+      phase: 'needs-consent',
+      permissions: { ...granted, screen: 'missing', speech: 'not-asked' },
+      requiredRecipients: ['Anthropic', 'TypeSafe'],
+      acceptedRecipients: ['Anthropic']
     })
     expect(ghostEstado(helper)).toMatchObject({
       modo: 'con mi ratón',
-      permisosQueFaltan: ['pantalla', 'voz']
+      permisosQueFaltan: ['pantalla', 'voz'],
+      fase: 'needs-consent',
+      destinatariosSinAceptar: ['TypeSafe']
     })
   })
 

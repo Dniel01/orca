@@ -70,9 +70,12 @@ describe('parseFreefallLine', () => {
       parseFreefallOpenSettings(
         '{"type":"openSettings","pane":"freefall","section":"freefall-shortcuts"}'
       )
-    ).toBe(true)
-    expect(parseFreefallOpenSettings('{"type":"ask","text":"hello"}')).toBe(false)
-    expect(parseFreefallOpenSettings(status())).toBe(false)
-    expect(parseFreefallOpenSettings('{"type":"openSettings","pane":"freefall"}')).toBe(false)
+    ).toBe('shortcuts')
+    expect(
+      parseFreefallOpenSettings('{"type":"openSettings","pane":"freefall","section":"freefall"}')
+    ).toBe('ghost')
+    expect(parseFreefallOpenSettings('{"type":"ask","text":"hello"}')).toBeNull()
+    expect(parseFreefallOpenSettings(status())).toBeNull()
+    expect(parseFreefallOpenSettings('{"type":"openSettings","pane":"freefall"}')).toBeNull()
   })
 })

@@ -208,6 +208,9 @@ struct OverlayRootView: View {
                     let title = model.localize?("Shortcuts") ?? "Shortcuts"
                     CornerNoteBubble(text: text, actionTitle: title, action: { model.onOpenShortcuts?() })
                         .position(CornerMascot.noteCenter(from: center))
+                } else if Theme.hostedSolid, let note = model.fixNote {
+                    CornerNoteBubble(text: note, actionTitle: model.fixTitle, action: { model.onFix?() })
+                        .position(CornerMascot.noteCenter(from: center))
                 } else if Theme.hostedSolid, let note = model.hearingNote {
                     let title = model.localize?("Write it yourself") ?? "Write it yourself"
                     CornerNoteBubble(text: note, actionTitle: title, action: { model.openWrite() })
@@ -423,7 +426,7 @@ public final class OverlayController {
             hot.append(contentsOf: CornerMascot.hotRects(
                 around: c, typing: model.composeOpen, confirm: model.confirm != nil,
                 bring: model.bringOffer, bringOnRight: onRight, remote: model.remoteAsk != nil,
-                note: model.shortcutPrompt || model.hearingNote != nil))
+                note: model.shortcutPrompt || model.hearingNote != nil || model.fixNote != nil))
         }
         // The pill takes clicks once the pointer reaches it, so drive mode
         // treats it as a window on top even while the panel lets clicks through.

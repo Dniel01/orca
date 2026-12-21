@@ -137,6 +137,11 @@ public final class BuddyModel: ObservableObject {
     @Published public var hearingNote: String?
     /// The «Escríbelo tú» button under `hearingNote`. The field stays closed until they press it.
     @Published public var writeOffer = false
+    /// Why the shortcut cannot listen. The pet stays up until this clears.
+    @Published public var fixNote: String?
+    @Published public var fixTitle = ""
+    /// Opens Ajustes or the Mac privacy pane. Does not bring Ghost to the front.
+    public var onFix: (() -> Void)?
     /// First launch with no talk shortcut: «Elige un atajo para hablarme».
     @Published public var shortcutPrompt = false
     /// Opens Ajustes › Ghost › Atajos. The overlay does not take the keyboard for this.
@@ -422,6 +427,24 @@ public final class BuddyModel: ObservableObject {
         set(state: .error, text: "")
     }
 
+    /// The shortcut could not listen. One sentence and one button, and the pet does not hide itself.
+    public func showFix(text: String, title: String) {
+        fixNote = text
+        fixTitle = title
+        hearingNote = nil
+        writeOffer = false
+        shortcutPrompt = false
+        visible = true
+        hideAt = nil
+        set(state: .error, text: "")
+    }
+
+    public func clearFix() {
+        fixNote = nil
+        fixTitle = ""
+        onFix = nil
+    }
+
     /// The person asked to type. Only then does the field open.
     public func openWrite() {
         hearingNote = nil
@@ -588,7 +611,7 @@ public final class BuddyModel: ObservableObject {
             if !visible { visible = true }
             return
         }
-        let busy = composeOpen || pointed != nil || bringOffer
+        let busy = composeOpen || pointed != nil || bringOffer || fixNote != nil || hearingNote != nil
             || state == .listening || state == .thinking || state == .working || state == .waiting
         if busy {
             hideAt = nil

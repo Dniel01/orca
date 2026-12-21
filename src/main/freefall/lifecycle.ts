@@ -201,8 +201,13 @@ function attach(
       if (takeFreefallRemoteLine(run, line)) {
         return
       }
-      if (parseFreefallOpenSettings(line)) {
+      const open = parseFreefallOpenSettings(line)
+      if (open === 'shortcuts') {
         deps.onOpenShortcuts?.()
+        return
+      }
+      if (open === 'ghost') {
+        deps.onOpenGhost?.()
         return
       }
       const status = parseFreefallLine(line)

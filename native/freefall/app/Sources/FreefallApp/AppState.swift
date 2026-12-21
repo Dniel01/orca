@@ -572,7 +572,10 @@ final class AppState: ObservableObject {
     var voiceKeptLocal: Bool { voiceLocal || !speechModel.isEmpty }
     /// `--hosted` recognizes speech in this process, so the engine is not restarted for a language change.
     var brainArguments: [String] {
-        hostedDirectSpeech ? [] : BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments
+        // Hosted speech stays on this Mac. A named local decider keeps the brain from picking a company on its own.
+        hostedDirectSpeech
+            ? ["--decider", "local", "--stt", "off"]
+            : BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments
     }
 
     /// What the connected brain says about its speech-to-text

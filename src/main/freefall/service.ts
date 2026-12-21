@@ -1,7 +1,7 @@
 import { mkdir, appendFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { resolveFreefallPreferences } from '../../shared/freefall/defaults'
-import { acceptShownRecipients } from '../../shared/freefall/recipients'
+import { acceptShownRecipients, consentRecipients } from '../../shared/freefall/recipients'
 import {
   FREEFALL_PERMISSIONS,
   type FreefallPermissionId,
@@ -64,7 +64,20 @@ export function createFreefallService(deps: FreefallServiceDeps) {
   const helper = {
     status: () => {
       const status = run.lastStatus
-      return status ? { phase: status.phase, permissions: status.permissions } : null
+      if (!status) {
+        return null
+      }
+      const prefs = preferences()
+      return {
+        phase: status.phase,
+        permissions: status.permissions,
+        requiredRecipients: consentRecipients(
+          prefs,
+          deps.jevKeySaved?.() === true,
+          status.requiredRecipients
+        ),
+        acceptedRecipients: prefs.acceptedRecipients
+      }
     },
     mode: () => preferences().mode,
     acceptRemote: () => preferences().acceptRemoteOrders,
@@ -123,7 +136,11 @@ export function createFreefallService(deps: FreefallServiceDeps) {
       const current = preferences()
       const nextList = acceptShownRecipients(
         current.acceptedRecipients,
-        run.lastStatus?.requiredRecipients ?? [],
+        consentRecipients(
+          current,
+          deps.jevKeySaved?.() === true,
+          run.lastStatus?.requiredRecipients ?? []
+        ),
         shown
       )
       if (!nextList) {

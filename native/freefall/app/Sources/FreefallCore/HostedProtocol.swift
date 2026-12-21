@@ -395,20 +395,47 @@ public enum HostedGate {
     }
 
     /// Companies that would receive data with these settings. No API key is assumed.
-    public static func requiredRecipients(provider: String, model: String, jev: Bool = false) -> [String] {
+    /// `review` adds Anthropic: the dictation check talks to Claude even when the planner is someone else.
+    public static func requiredRecipients(provider: String, model: String, jev: Bool = false, review: Bool = false) -> [String] {
         guard let name = appProviderName(provider) else { return [] }
         let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines)
         var names = Disclosure.recipients(provider: name, model: trimmed.isEmpty ? nil : trimmed, liveProvider: nil, openAIKey: false)
+        if review, let anthropic = Disclosure.company(vendor: "claude"), !names.contains(anthropic) {
+            names.append(anthropic)
+        }
         if jev, !names.contains(typeSafeCompany) { names.append(typeSafeCompany) }
         return names
     }
 
+    /// Companies a connected brain named. On-device speech and a local decider add nobody.
+    public static func reportedCompanies(_ specs: [String]) -> [String] {
+        var out: [String] = []
+        for spec in specs {
+            if spec == Disclosure.unknownSpeechSpec { continue }
+            guard let name = Disclosure.recipient(spec: spec), !out.contains(name) else { continue }
+            out.append(name)
+        }
+        return out
+    }
+
     /// True only when every required company is in `acceptedRecipients`. Nothing is captured before that.
     public static func allowsCapture(_ settings: HostedSettings, extra: [String] = []) -> Bool {
-        var need = requiredRecipients(provider: settings.provider, model: settings.model, jev: jevWanted(settings))
-        for name in extra where !need.contains(name) { need.append(name) }
+        let need = neededRecipients(settings, extra: extra)
         guard !need.isEmpty else { return false }
         return Set(need).isSubset(of: Set(settings.acceptedRecipients))
+    }
+
+    /// Names still missing from `acceptedRecipients`. Company names only.
+    public static func missingRecipients(_ settings: HostedSettings, extra: [String] = []) -> [String] {
+        neededRecipients(settings, extra: extra).filter { !settings.acceptedRecipients.contains($0) }
+    }
+
+    private static func neededRecipients(_ settings: HostedSettings, extra: [String]) -> [String] {
+        var need = requiredRecipients(
+            provider: settings.provider, model: settings.model,
+            jev: jevWanted(settings), review: settings.reviewDictation)
+        for name in extra where !need.contains(name) { need.append(name) }
+        return need
     }
 
     public static func engineEffect(from old: HostedSettings, to new: HostedSettings) -> HostedEngineEffect {

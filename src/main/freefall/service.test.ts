@@ -187,8 +187,9 @@ describe('freefall service', () => {
     expect((stored as FreefallPreferences).acceptedRecipients).toEqual([])
     expect((stored as FreefallPreferences).speakReplies).toBe(true)
     expect(service.acceptRecipients(['Anthropic']).accepted).toBe(false)
-    expect(service.acceptRecipients(['OpenAI']).accepted).toBe(true)
-    expect((stored as FreefallPreferences).acceptedRecipients).toEqual(['OpenAI'])
+    expect(service.acceptRecipients(['OpenAI']).accepted).toBe(false)
+    expect(service.acceptRecipients(['Anthropic', 'OpenAI']).accepted).toBe(true)
+    expect((stored as FreefallPreferences).acceptedRecipients).toEqual(['Anthropic', 'OpenAI'])
 
     first?.crash()
     clock.advance(1000)
@@ -250,7 +251,7 @@ describe('freefall service', () => {
     const splitAt = line.indexOf(0xc3) + 1
     child?.emitStdout(line.subarray(0, splitAt))
     child?.emitStdout(line.subarray(splitAt))
-    expect(service.snapshot().requiredRecipients).toEqual(['José'])
+    expect(service.snapshot().requiredRecipients).toEqual(['Anthropic', 'José'])
   })
 
   it('does not switch to one app until an app is chosen, and keeps a useful unknown message', async () => {
@@ -372,7 +373,9 @@ describe('freefall service', () => {
       encendido: true,
       listo: true,
       modo: 'en segundo plano',
-      permisosQueFaltan: []
+      permisosQueFaltan: [],
+      fase: 'ready',
+      destinatariosSinAceptar: []
     })
 
     const refused = await service.ghostAsk('abre Notas', 'claude')
@@ -439,6 +442,24 @@ describe('freefall service', () => {
       tardoMs: 120_000
     })
     await rm(dir, { recursive: true, force: true })
+  })
+
+  it('accepts Anthropic for the default Ghost setup and says who is still missing', async () => {
+    const { service, children } = harness()
+    await service.setEnabled(true)
+    expect(service.snapshot().requiredRecipients).toEqual(['Anthropic'])
+    expect(service.snapshot().preferences.acceptedRecipients).toEqual([])
+    const blocked = statusLine(['Anthropic']).replace('"phase":"ready"', '"phase":"needs-consent"')
+    children[0]?.emitStdout(blocked)
+    expect(service.ghostStatus()).toMatchObject({
+      encendido: true,
+      listo: false,
+      fase: 'needs-consent',
+      destinatariosSinAceptar: ['Anthropic']
+    })
+    expect(service.acceptRecipients(['Anthropic']).accepted).toBe(true)
+    expect(service.snapshot().preferences.acceptedRecipients).toEqual(['Anthropic'])
+    expect(service.ghostStatus().destinatariosSinAceptar).toEqual([])
   })
 })
 

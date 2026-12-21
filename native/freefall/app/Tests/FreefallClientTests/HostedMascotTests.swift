@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 import Testing
+import FreefallCore
 @testable import FreefallClient
 
 @Suite struct HostedMascotTests {
@@ -162,6 +163,21 @@ import Testing
         let reach = hypot(far.look.width, far.look.height)
         #expect(reach <= CornerMascot.gazeMax + 0.001)
         #expect(reach > CornerMascot.gazeMax - 0.001)
+    }
+
+    @Test func aReasonStaysOnScreen() {
+        let m = BuddyModel()
+        m.hidesWhenIdle = true
+        let block = TalkGate.block(
+            captureAllowed: false, missing: ["Anthropic"], screen: "granted",
+            microphone: "granted", speech: "granted", linkReady: false, screenApp: "Corner Ghost")
+        let text = TalkGate.sentence(block ?? .notReady, language: "es")
+        m.showFix(text: text, title: TalkGate.buttonTitle(block ?? .notReady, language: "es"))
+        m.advance(pointer: .zero, now: 1)
+        m.advance(pointer: .zero, now: 30)
+        #expect(m.visible)
+        #expect(m.fixNote == text)
+        #expect(!text.isEmpty)
     }
 
     @Test func aLooseMascotHidesWhenNothingIsHappening() {

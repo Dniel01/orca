@@ -211,13 +211,12 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 
     private func allowsCapture() -> Bool {
         guard let settings else { return false }
-        return HostedGate.allowsCapture(settings, extra: extraRecipients(settings))
+        return HostedGate.allowsCapture(settings, extra: reportedCompanies())
     }
 
-    private func extraRecipients(_ settings: HostedSettings) -> [String] {
-        let base = HostedGate.requiredRecipients(
-            provider: settings.provider, model: settings.model, jev: HostedGate.jevWanted(settings))
-        return state.recipients(includeLive: false).filter { !base.contains($0) }
+    /// Companies the connected brain named. The local decider and on-device speech add none.
+    private func reportedCompanies() -> [String] {
+        HostedGate.reportedCompanies(state.brainReportsSpecs)
     }
 
     /// A remote order never includes what was on screen, and the caller cannot confirm it.
@@ -412,25 +411,16 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func talkDown() {
         GhostLog.shared.write(event: "shortcut", fields: ["edge": "down"])
         state.overlay.model.reveal()
-        guard allowsCapture() else { return }
+        if let block = listenBlock() {
+            showBlock(block)
+            return
+        }
+        state.overlay.model.clearFix()
         guard !listeningNow else { return }
         let lang = settings?.uiLanguage ?? "es"
         let mic = microphone()
         let speechAuth = HostedSpeech.authorization()
         GhostLog.shared.write(event: "permissions", fields: ["mic": mic, "speech": speechAuth])
-        if mic == "not-asked" || speechAuth == "not-asked" {
-            requestHearingIfNeeded()
-            showHearing("ask-permission", sticky: false)
-            return
-        }
-        if mic != "granted" {
-            showHearing("mic-permission")
-            return
-        }
-        if speechAuth != "granted" {
-            showHearing("speech-permission")
-            return
-        }
         let ids = HostedSpeech.onDeviceIdentifiers()
         let parts = speechParts()
         if !ids.isEmpty, SpeechLocalePick.pick(language: parts.language, region: parts.region, macLanguage: parts.mac, identifiers: ids) == nil {
@@ -481,6 +471,49 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             return
         }
         publish()
+    }
+
+    /// The pet stays up and says why. The button opens the fix. Ghost does not come to the front.
+    private func listenBlock() -> TalkBlock? {
+        let missing = settings.map { HostedGate.missingRecipients($0, extra: reportedCompanies()) } ?? []
+        return TalkGate.block(
+            captureAllowed: allowsCapture(),
+            missing: missing,
+            screen: screen(),
+            microphone: microphone(),
+            speech: HostedSpeech.authorization(),
+            linkReady: state.status == .connected,
+            screenApp: HostedResponsibility.screenRecordingAppName())
+    }
+
+    private func showBlock(_ block: TalkBlock) {
+        let lang = settings?.uiLanguage ?? "es"
+        state.overlay.model.showFix(
+            text: TalkGate.sentence(block, language: lang),
+            title: TalkGate.buttonTitle(block, language: lang))
+        state.overlay.model.onFix = { [weak self] in self?.openFix(block) }
+        GhostLog.shared.write(event: "talk-blocked", fields: TalkGate.logFields(block))
+        publish()
+    }
+
+    private func openFix(_ block: TalkBlock) {
+        switch block {
+        case .consent, .notReady:
+            askForGhost()
+        case .screen:
+            openPermission("screen")
+        case .microphone:
+            openPermission("microphone")
+        case .speech:
+            openPermission("speech")
+        }
+    }
+
+    /// Corner opens Ajustes › Ghost, without scrolling away from the accept button.
+    private func askForGhost() {
+        let line = "{\"type\":\"openSettings\",\"pane\":\"freefall\",\"section\":\"freefall\"}\n"
+        var bytes = Array(line.utf8)
+        _ = bytes.withUnsafeMutableBytes { Darwin.write(STDOUT_FILENO, $0.baseAddress, $0.count) }
     }
 
     private func showHearing(_ code: String, sticky: Bool = true) {
@@ -813,8 +846,9 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func required() -> [String] {
         guard let settings else { return [] }
         let base = HostedGate.requiredRecipients(
-            provider: settings.provider, model: settings.model, jev: HostedGate.jevWanted(settings))
-        return base + extraRecipients(settings)
+            provider: settings.provider, model: settings.model,
+            jev: HostedGate.jevWanted(settings), review: settings.reviewDictation)
+        return base + reportedCompanies().filter { !base.contains($0) }
     }
 
     private func permissionMap() -> [String: String] {
@@ -859,7 +893,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             return HostedProblem(code: "unknown", message: HostedStrings.problem(speechProblem, language: language))
         }
         if phase == "off", settings != nil, allowsCapture(), let missing = firstMissing() {
-            return HostedProblem(code: "unknown", message: HostedStrings.problem(missing, language: language))
+            let message = missing == "screen-permission"
+                ? TalkGate.sentence(.screen(app: HostedResponsibility.screenRecordingAppName()), language: language)
+                : HostedStrings.problem(missing, language: language)
+            return HostedProblem(code: "unknown", message: message)
         }
         return nil
     }

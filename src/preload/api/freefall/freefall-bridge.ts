@@ -29,5 +29,9 @@ export const freefallApi = {
   onOpenShortcuts: (listener: () => void): (() => void) =>
     subscribeToIpc('freefall:openShortcuts', () => {
       listener()
+    }),
+  onOpenGhost: (listener: () => void): (() => void) =>
+    subscribeToIpc('freefall:openGhost', () => {
+      listener()
     })
 } satisfies PreloadApi['freefall']

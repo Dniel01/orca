@@ -63,6 +63,30 @@ import Testing
         #expect(kept.talkShortcutChosen)
     }
 
+    @Test func theDefaultSetupCanCaptureOnceAnthropicIsAccepted() {
+        var ready = sample
+        ready.reviewDictation = true
+        ready.useJev = true
+        ready.jevKey = ""
+        ready.acceptedRecipients = ["Anthropic"]
+        #expect(HostedGate.requiredRecipients(provider: "claude-cli", model: "haiku", jev: false, review: true) == ["Anthropic"])
+        #expect(HostedGate.allowsCapture(ready))
+        #expect(HostedGate.reportedCompanies(["local", "off", "heuristic", Disclosure.unknownSpeechSpec]).isEmpty)
+        #expect(HostedGate.allowsCapture(ready, extra: HostedGate.reportedCompanies(["local", "off"])))
+
+        var cursor = ready
+        cursor.provider = "cursor-cli"
+        cursor.acceptedRecipients = ["Cursor"]
+        #expect(!HostedGate.allowsCapture(cursor))
+        cursor.acceptedRecipients = ["Cursor", "Anthropic"]
+        #expect(HostedGate.allowsCapture(cursor))
+
+        var waiting = ready
+        waiting.acceptedRecipients = []
+        #expect(!HostedGate.allowsCapture(waiting))
+        #expect(HostedGate.missingRecipients(waiting) == ["Anthropic"])
+    }
+
     @Test func needsConsentDoesNotCapture() {
         var blocked = sample
         blocked.acceptedRecipients = []

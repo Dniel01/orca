@@ -49,6 +49,50 @@ export function acceptShownRecipients(
   return next
 }
 
+const PLANNER_COMPANY: Record<string, string> = {
+  'claude-cli': 'Anthropic',
+  'cursor-cli': 'Cursor',
+  chatgpt: 'OpenAI'
+}
+
+/**
+ * Companies Ghost uses with these settings.
+ * The dictation check talks to Anthropic. TypeSafe only when Jev is on and a key is saved.
+ * A local decider adds nobody.
+ */
+export function captureRecipients(
+  prefs: { provider: string; reviewDictation?: boolean; useJev?: boolean },
+  jevKeySaved: boolean
+): string[] {
+  const names: string[] = []
+  const planner = PLANNER_COMPANY[prefs.provider]
+  if (planner) {
+    names.push(planner)
+  }
+  if (prefs.reviewDictation !== false && !names.includes('Anthropic')) {
+    names.push('Anthropic')
+  }
+  if (prefs.useJev !== false && jevKeySaved && !names.includes('TypeSafe')) {
+    names.push('TypeSafe')
+  }
+  return names
+}
+
+/** The list on the accept button: settings, plus any company the helper has since named. */
+export function consentRecipients(
+  prefs: { provider: string; reviewDictation?: boolean; useJev?: boolean },
+  jevKeySaved: boolean,
+  reported: readonly string[]
+): string[] {
+  const names = captureRecipients(prefs, jevKeySaved)
+  for (const name of normalizeRecipients(reported)) {
+    if (!names.includes(name)) {
+      names.push(name)
+    }
+  }
+  return names
+}
+
 export function joinRecipients(names: readonly string[], locale: string): string {
   const clean = normalizeRecipients(names)
   if (clean.length === 0) {

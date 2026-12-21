@@ -34,3 +34,86 @@ public enum HearingLines {
         }
     }
 }
+
+/// Why the talk shortcut cannot listen, and the one sentence the pet says.
+public enum TalkBlock: Equatable, Sendable {
+    case consent(missing: [String])
+    case screen(app: String)
+    case microphone
+    case speech
+    case notReady
+}
+
+public enum TalkGate {
+    /// Nil when the shortcut can listen. Consent wins, then each permission, then a brain that is not up.
+    public static func block(
+        captureAllowed: Bool,
+        missing: [String],
+        screen: String,
+        microphone: String,
+        speech: String,
+        linkReady: Bool,
+        screenApp: String
+    ) -> TalkBlock? {
+        if !captureAllowed { return .consent(missing: missing) }
+        if screen != "granted" { return .screen(app: screenApp) }
+        if microphone != "granted" { return .microphone }
+        if speech != "granted" { return .speech }
+        if !linkReady { return .notReady }
+        return nil
+    }
+
+    public static func sentence(_ block: TalkBlock, language: String) -> String {
+        let english = language == "en"
+        switch block {
+        case .consent:
+            return english
+                ? "Ghost cannot look until you accept who receives the picture. Open Settings."
+                : "Falta que aceptes a quién puede mirar Ghost. Ábrelo en Ajustes."
+        case .screen(let app):
+            return english
+                ? "Screen Recording for \(app) is off. Turn it on in System Settings."
+                : "Falta el permiso de grabación de pantalla de \(app). Actívalo en Ajustes del Sistema."
+        case .microphone:
+            return english
+                ? "The microphone is off. Turn it on in System Settings."
+                : "Falta el permiso del micrófono. Actívalo en Ajustes del Sistema."
+        case .speech:
+            return english
+                ? "Speech Recognition is off. Turn it on in System Settings."
+                : "Falta el permiso de reconocimiento de voz. Actívalo en Ajustes del Sistema."
+        case .notReady:
+            return english
+                ? "Ghost is not ready yet. Open Settings."
+                : "Ghost todavía no está listo. Ábrelo en Ajustes."
+        }
+    }
+
+    public static func buttonTitle(_ block: TalkBlock, language: String) -> String {
+        let english = language == "en"
+        switch block {
+        case .consent, .notReady:
+            return english ? "Settings" : "Ajustes"
+        case .screen, .microphone, .speech:
+            return english ? "System Settings" : "Ajustes del Sistema"
+        }
+    }
+
+    /// `ghost.log` fields. Company names only; nothing the person said.
+    public static func logFields(_ block: TalkBlock) -> [String: String] {
+        switch block {
+        case .consent(let missing):
+            var fields = ["reason": "consent"]
+            if !missing.isEmpty { fields["missing"] = missing.joined(separator: ",") }
+            return fields
+        case .screen(let app):
+            return ["reason": "screen", "app": app]
+        case .microphone:
+            return ["reason": "microphone"]
+        case .speech:
+            return ["reason": "speech"]
+        case .notReady:
+            return ["reason": "not-ready"]
+        }
+    }
+}

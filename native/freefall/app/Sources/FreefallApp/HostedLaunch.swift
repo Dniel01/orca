@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 
@@ -41,6 +42,32 @@ enum HostedResponsibility {
         free(path)
         // SETEXEC does not return when it works. A failure exits once: no second try.
         fail("hosted: no se pudo relanzar el proceso (\(status))")
+    }
+
+    /// The app macOS asks for Screen Recording. Self-responsible Ghost is "Corner Ghost"; a parent would be that app.
+    static func screenRecordingAppName() -> String {
+        let pid = getpid()
+        let owner = responsiblePid(of: pid)
+        if owner == 0 || owner == pid { return ownDisplayName() }
+        return NSRunningApplication(processIdentifier: owner)?.localizedName ?? "Corner"
+    }
+
+    private static func responsiblePid(of pid: pid_t) -> pid_t {
+        let handle = UnsafeMutableRawPointer(bitPattern: -2)
+        guard let symbol = dlsym(handle, "responsibility_get_pid_responsible_for_pid") else { return pid }
+        typealias ResponsiblePid = @convention(c) (pid_t) -> pid_t
+        return unsafeBitCast(symbol, to: ResponsiblePid.self)(pid)
+    }
+
+    private static func ownDisplayName() -> String {
+        let bundle = Bundle.main
+        if let name = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, !name.isEmpty {
+            return name
+        }
+        if let name = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String, !name.isEmpty {
+            return name
+        }
+        return "Corner Ghost"
     }
 
     /// stderr, then a hard exit. `_exit` skips handlers so this cannot start again.
