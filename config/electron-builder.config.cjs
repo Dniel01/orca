@@ -330,6 +330,9 @@ const macUsageDescriptions = {
   NSLocalNetworkUsageDescription:
     'Corner allows terminal-launched developer tools to discover and connect to local development servers when you request it.',
   NSMicrophoneUsageDescription: "Application requests access to the device's microphone.",
+  // Why: Ghost's helper runs with Corner as its responsible process, so TCC reads this key from Corner.
+  NSSpeechRecognitionUsageDescription:
+    'Corner Ghost reconoce lo que dices en este Mac. El audio no sale de aquí.',
   NSRemindersUsageDescription:
     'Corner allows terminal-launched developer tools to access your reminders when you request it.',
   NSRemindersFullAccessUsageDescription:
