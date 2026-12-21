@@ -90,3 +90,85 @@ def test_unknown_app_stays_an_open(monkeypatch):
     monkeypatch.setattr(instant, "_shown_app_name", lambda name: name)
     m = instant.match("abre AplicacionInventada", platform="macos")
     assert m is not None and m.kind == "open" and m.text == "AplicacionInventada"
+
+
+# Names the quick open may compare against. "Notas" is here as the words that
+# were said; the lookup only needs the whole phrase ("App Store", "App Notas").
+_INSTALLED = ["Notes", "Notas", "Calculator", "Calculadora", "App Store", "Safari"]
+
+
+@pytest.mark.parametrize(
+    "text, name",
+    [
+        ("abre la app Notas", "Notas"),
+        ("abre la aplicación Notas", "Notas"),
+        ("abre la aplicación de Notas", "Notas"),
+        ("abre la aplicacion de Notas", "Notas"),
+        ("abre la app de Notas", "Notas"),
+        ("abre el programa Calculadora", "Calculadora"),
+        ("abre el programa de Calculadora", "Calculadora"),
+        ("open the app Notes", "Notes"),
+        ("open the application Notes", "Notes"),
+        ("Open the app Notes.", "Notes"),
+        ("abre App Store", "App Store"),
+        ("abre la App Store", "App Store"),
+        ("abre la app store", "app store"),
+        ("open the App Store", "App Store"),
+        ("open App Store", "App Store"),
+    ],
+)
+def test_filler_before_an_app_name_is_dropped_unless_that_app_exists(text, name, monkeypatch):
+    monkeypatch.setattr(instant, "_shown_app_name", lambda shown: shown)
+    m = instant.match(text, platform="macos", apps=_INSTALLED)
+    assert m == instant.Intent("open", text=name)
+    assert instant.plan(m, 80, 40) == [f'open "{name}"']
+
+
+def test_a_real_app_named_app_notas_keeps_those_words(monkeypatch):
+    monkeypatch.setattr(instant, "_shown_app_name", lambda shown: shown)
+    m = instant.match("abre la App Notas", platform="macos", apps=["App Notas", "Notas"])
+    assert m == instant.Intent("open", text="App Notas")
+    assert instant.plan(m, 80, 40) == ['open "App Notas"']
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "abre la puerta de casa",
+        "abre la app Notas y escribe hola",
+        "open the app Notes and type hello",
+        "abre el programa",
+        "abre la app",
+    ],
+)
+def test_filler_does_not_swallow_a_task_or_an_empty_name(text):
+    assert instant.match(text, platform="macos", apps=_INSTALLED) is None
+
+
+def test_without_an_app_list_a_name_starting_with_app_is_left_whole(monkeypatch):
+    monkeypatch.setattr(instant, "_shown_app_name", lambda shown: shown)
+    monkeypatch.setattr(instant, "_installed_app_names", lambda: None)
+    assert instant.match("abre App Store", platform="macos") == instant.Intent("open", text="App Store")
+    assert instant.match("abre la app Notas", platform="macos") == instant.Intent("open", text="app Notas")
+
+
+def test_the_installed_list_is_read_when_the_caller_does_not_pass_one(monkeypatch):
+    monkeypatch.setattr(instant, "_shown_app_name", lambda shown: shown)
+    monkeypatch.setattr(instant, "_installed_known", False)
+    monkeypatch.setattr(instant, "_installed_names", None)
+
+    def fake_names(roots=None):
+        return ["App Store", "Notes"]
+
+    monkeypatch.setattr("freefall.hearing.app_names", fake_names)
+    assert instant.match("abre App Store", platform="macos") == instant.Intent("open", text="App Store")
+    assert instant.match("abre la app Notas", platform="macos") == instant.Intent("open", text="Notas")
+
+
+def test_an_empty_installed_scan_does_not_cut_app_store(monkeypatch):
+    monkeypatch.setattr(instant, "_shown_app_name", lambda shown: shown)
+    monkeypatch.setattr(instant, "_installed_known", False)
+    monkeypatch.setattr(instant, "_installed_names", None)
+    monkeypatch.setattr("freefall.hearing.app_names", lambda roots=None: [])
+    assert instant._installed_app_names() is None
+    assert instant.match("abre App Store", platform="macos") == instant.Intent("open", text="App Store")

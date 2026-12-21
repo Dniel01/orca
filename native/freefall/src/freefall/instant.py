@@ -1,6 +1,11 @@
 """Instant commands: a small English grammar matched before any model call.
 
     open <app or folder>       -> open "<name>"
+    A leading "app", "aplicación" / "aplicacion", "programa" or "application"
+    (and "the app" / "the application", and a lone "de" after them) is filler:
+    "abre la app Notas" opens Notas. It stays when an installed app is called
+    exactly that ("abre App Store"). If the app list cannot be read, the name
+    stays whole.
     scroll up|down [N]         -> scroll X Y 0 DY   (N notches of 3 lines, default 3)
     scroll down a [full] page | page down | scroll up 2 pages | half a page
                                -> scroll X Y 0 DY   (a page is 85% of the frame height)
@@ -37,6 +42,7 @@ from .act.keys import parse_combo
 from .platforms import resolve_platform
 from .commands import MAX_TYPE_CHARS, quote
 from .commands import MAX_OPEN_CHARS as MAX_LINK_CHARS
+from .hearing import fold as _fold_name
 from .open_links import instant_link, link_error
 
 REPEAT_WINDOW_S = 15.0
@@ -236,6 +242,73 @@ def _shown_app_name(name: str) -> str:
         return name
 
 
+# Words that introduce an app ("abre la app Notas") and are not part of its name.
+# Compared without case or accents. "App Store" is a real name, so these are
+# removed only after the whole name has missed the installed list.
+_OPEN_FILLER = frozenset({"app", "aplicacion", "programa", "application"})
+_installed_names: list[str] | None = None
+_installed_known = False
+
+
+def _app_file_key(name: str) -> str:
+    key = _fold_name(name)
+    for suffix in (".app", ".exe"):
+        key = key.removesuffix(suffix)
+    return key.strip()
+
+
+def _leads_with_open_filler(name: str) -> bool:
+    words = name.split()
+    return bool(words) and _fold_name(words[0]) in _OPEN_FILLER
+
+
+def _strip_open_filler(name: str) -> str:
+    words = name.split()
+    if not words or _fold_name(words[0]) not in _OPEN_FILLER:
+        return name
+    rest = words[1:]
+    if rest and _fold_name(rest[0]) == "de":
+        rest = rest[1:]
+    return " ".join(rest)
+
+
+def _installed_app_names() -> list[str] | None:
+    """Folder names of installed apps, read once. None when that list is missing:
+    an empty scan is not proof that App Store is absent, so the name is not cut."""
+    global _installed_names, _installed_known
+    if _installed_known:
+        return _installed_names
+    _installed_known = True
+    try:
+        from .hearing import app_names
+
+        found = app_names()
+    except Exception:
+        _installed_names = None
+        return None
+    if not isinstance(found, list):
+        _installed_names = None
+        return None
+    names = [item.strip() for item in found if isinstance(item, str) and item.strip()]
+    _installed_names = names or None
+    return _installed_names
+
+
+def _name_is_installed(name: str, apps: list[str]) -> bool:
+    key = _app_file_key(name)
+    return bool(key) and any(_app_file_key(app) == key for app in apps)
+
+
+def _drop_open_filler(name: str, apps: list[str] | None) -> str:
+    """Use `name` when an installed app is called that. Otherwise drop a leading filler word."""
+    if not _leads_with_open_filler(name):
+        return name
+    catalog = apps if apps is not None else _installed_app_names()
+    if catalog is None or _name_is_installed(name, catalog):
+        return name
+    return _strip_open_filler(name)
+
+
 def match(
     text: str,
     *,
@@ -243,6 +316,7 @@ def match(
     now: float | None = None,
     platform: str | None = None,
     app: str | None = None,
+    apps: list[str] | None = None,
 ) -> Intent | None:
     """The instant command `text` asks for, or None (send it to the model).
 
@@ -252,6 +326,8 @@ def match(
     `app` is the app input goes to (the target app, else the frontmost app
     the client reports; None: unknown). Find, back, forward, reload and new
     tab match only when it is a known browser (BROWSER_ONLY).
+    `apps` is the installed app names used to keep a real name that starts
+    with a filler word (None: read them from this Mac, once).
     """
     if not isinstance(text, str) or "\n" in text.strip() or len(text) > MAX_TYPE_CHARS + 16:
         return None
@@ -303,6 +379,7 @@ def match(
     if verb in ("abre", "abrir") and rest:
         name = re.sub(r"^(?:la|el|los|las|mi|mis)\s+", "", rest, flags=re.I).strip()
         name = re.sub(r"\s(?:app|aplicaci[oó]n)$", "", name, flags=re.I).strip()
+        name = _drop_open_filler(name, apps)
         # A phrase that is not a clean app name falls through. Shortcuts such as
         # "abre la barra de búsqueda" are matched further down.
         if (
@@ -355,6 +432,7 @@ def match(
         name = re.sub(r"^(the|my)\s+", "", rest, flags=re.I).strip()
         name = re.sub(r"\s(app|application)$", "", name, flags=re.I).strip()
         name = re.sub(r"\sfolder$", "", name, flags=re.I).strip()
+        name = _drop_open_filler(name, apps)
         if (
             not name
             or len(name) > MAX_OPEN_CHARS

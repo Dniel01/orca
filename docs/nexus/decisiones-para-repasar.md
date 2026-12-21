@@ -369,3 +369,11 @@ Claude lo vio por voz: «escribe la lista en la nota Compras» se quedó en «¿
 - **La espera del sí caduca a los 5 minutos** con «Dani no contestó a tiempo.» Una orden en marcha que no da ningún paso ni señal durante 2 minutos se suelta con «Ghost se quedó parado sin avanzar.» Corner repite el mismo plazo por si no oye a Ghost.
 - **Si Ghost dice que está ocupado, dice en cuál:** «esperando que Dani diga sí a: …» o «trabajando en: …».
 - **El enganche de la tarea compara el título sin mayúsculas, sin espacios, sin acentos y sin el punto del final.** Si en 3 segundos no llega un título que coincida, se queda con la primera tarea que haya empezado después de la orden (no una ya terminada ni una que haya añadido el modelo). Si esa tarea ya había acabado dentro de esos 3 segundos, se cierra con su resultado.
+
+## «Abre la app Notas» (21 dic 2026)
+
+Claude lo vio: «abre la app Notas» buscaba una app llamada «app Notas» y decía que no está. «Abre la Calculadora», sin la palabra «app», sí abría.
+
+- **Se quitan las palabras de relleno** al principio del nombre, en español y en inglés: «la app», «la aplicación», «el programa», «app», «aplicación», «programa», «the app» y «the application». Un «de» suelto justo detrás también se quita: «la aplicación de Notas» abre Notas.
+- **Si hay una app que se llama así, entera, no se toca.** «App Store» sigue siendo App Store. Primero se mira el nombre completo; solo si no hay ninguna con ese nombre se prueba sin el relleno.
+- **Si no se puede leer la lista de apps del Mac, no se quita nada.** Así «App Store» no se convierte en «Store» a ciegas. En el Mac de Dani la lista sí se lee, y «abre la app Notas» abre Notas.
