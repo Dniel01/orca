@@ -16,6 +16,7 @@ import { createClaudeOAuth } from './claude-oauth.mjs'
 const PORT = Number(process.env.NEXUS_HTTP_PORT || 8790)
 const KEY = readFileSync(`${homedir()}/.config/nexus-grok/http-key`, 'utf8').trim()
 const LAUNCHER = `${homedir()}/.local/bin/nexus-orca-mcp`
+const CLAUDE_REPO = `${homedir()}/Danny-002/Dev/corner-ghost-claude`
 const IDLE_MS = 30 * 60 * 1000
 const CALL_MS = 120 * 1000
 const CLAUDE_FILE = `${homedir()}/.config/nexus-claude/http-key`
@@ -27,17 +28,43 @@ if (KEY.length < 32 || (CLAUDE_KEY !== null && CLAUDE_KEY.length < 32)) {
 const sessions = new Map()
 const log = (...a) => console.log(new Date().toISOString(), ...a)
 
+let codeDialog = null
 function notifyMac(code) {
   if (!/^\d{6}$/.test(code)) {
     return
   }
-  const child = spawn(
-    '/usr/bin/osascript',
-    ['-e', `display notification "Código ${code}" with title "Ghost"`],
-    { detached: true, stdio: 'ignore' }
-  )
-  child.on('error', () => {})
-  child.unref()
+  // A notification sent from this background agent can be dropped by macOS,
+  // so the code also comes up as a dialog in front, which stays until OK.
+  // An older code's dialog is closed first.
+  if (codeDialog) {
+    try {
+      codeDialog.kill()
+    } catch {}
+    codeDialog = null
+  }
+  const scripts = [
+    `display notification "Código ${code}" with title "Ghost"`,
+    `activate
+display dialog "Claude quiere manejar Ghost en tu Mac." & return & return & "Código: ${code}" & return & return & "Caduca en 5 minutos." with title "Ghost" buttons {"OK"} default button 1 giving up after 300`
+  ]
+  for (const [i, script] of scripts.entries()) {
+    const child = spawn('/usr/bin/osascript', ['-e', script], {
+      detached: true,
+      stdio: ['ignore', 'ignore', 'pipe']
+    })
+    child.stderr.on('data', (d) => log('aviso del código falló', String(d).trim()))
+    child.on('error', (e) => log('aviso del código falló', e.message))
+    if (i === 1) {
+      codeDialog = child
+      child.on('exit', () => {
+        if (codeDialog === child) {
+          codeDialog = null
+        }
+      })
+    }
+    child.unref()
+  }
+  log('código pedido para Claude: aviso enviado')
 }
 
 const oauth = createClaudeOAuth({ notify: notifyMac })
@@ -71,10 +98,26 @@ function newSession(client) {
   const id = randomUUID()
   const child = spawn(LAUNCHER, [], {
     cwd: homedir(),
-    env: { ...process.env, NEXUS_MCP_CLIENT: client },
+    // Claude's door runs the connector from the branch that has Ghost's tools.
+    // Grok's door keeps the usual copy, so nothing changes for Grok.
+    env:
+      client === 'claude'
+        ? {
+            ...process.env,
+            NEXUS_MCP_CLIENT: client,
+            NEXUS_ORCA_REPO: CLAUDE_REPO
+          }
+        : { ...process.env, NEXUS_MCP_CLIENT: client },
     stdio: ['pipe', 'pipe', 'pipe']
   })
-  const s = { id, client, child, pending: new Map(), buf: '', last: Date.now() }
+  const s = {
+    id,
+    client,
+    child,
+    pending: new Map(),
+    buf: '',
+    last: Date.now()
+  }
   child.stdout.setEncoding('utf8')
   child.stdout.on('data', (d) => {
     s.buf += d
