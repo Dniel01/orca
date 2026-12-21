@@ -51,6 +51,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var remoteOrder: HostedAsk?
     private var remoteText = ""
     private var remoteStarted: TimeInterval?
+    /// When the «¿Lo hago?» bubble went up. Nil once the order starts or drops.
+    private var remoteHeldAt: TimeInterval?
+    /// Last step or task notice while the order is running. The stall clock.
+    private var remoteSignal: TimeInterval?
     /// The brain task this order latched onto. Empty until one starts for this ask.
     private var remoteLatch = RemoteLatch()
     private var remoteReport = false
@@ -145,9 +149,11 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         case .message(.stop):
             let started = remoteStarted != nil
             let pending = remoteOrder != nil
-            if started || pending {
-                dropRemote()
-                if started { state.stop() } else { publish() }
+            dropRemote()
+            if started {
+                state.stop()
+            } else if pending {
+                publish()
             } else {
                 state.stop()
             }
@@ -247,11 +253,13 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             return
         }
         if remoteOrder != nil || remoteStarted != nil {
-            emitRemote(outcome: "failed", corrected: text, summary: "Ghost ya está en una orden.", elapsedMs: 0)
+            let busy = RemoteOrder.busyLine(text: remoteOrder?.text ?? remoteText, waiting: remoteOrder != nil)
+            emitRemote(outcome: "failed", corrected: text, summary: busy, elapsedMs: 0)
             return
         }
         if ask.hold || RemoteOrder.isDelicate(text) {
             remoteOrder = HostedAsk(text: text, origin: "remote", caller: caller, hold: true)
+            remoteHeldAt = ProcessInfo.processInfo.systemUptime
             let who = caller == "grok" ? "Grok" : "Claude"
             state.overlay.model.showRemoteAsk(prompt: "\(who) pide: \(text) ¿Lo hago?")
             emitRemote(outcome: "waiting", corrected: text, summary: "esperando a Dani", elapsedMs: 0)
@@ -264,6 +272,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func answerRemote(_ yes: Bool) {
         guard let pending = remoteOrder, let caller = pending.caller else { return }
         remoteOrder = nil
+        remoteHeldAt = nil
         guard yes else {
             state.overlay.model.remoteMark = nil
             state.overlay.model.remoteAsk = nil
@@ -277,7 +286,9 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     /// Clears the remote slot without telling Corner. Corner already marked the order stopped.
     private func dropRemote() {
         remoteOrder = nil
+        remoteHeldAt = nil
         remoteStarted = nil
+        remoteSignal = nil
         remoteLatch = RemoteLatch()
         remoteReport = false
         remoteText = ""
@@ -288,6 +299,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 
     private func noteCommand(_ line: String) {
         guard remoteStarted != nil else { return }
+        remoteSignal = ProcessInfo.processInfo.systemUptime
         remoteStep += 1
         guard let encoded = HostedRemote.stepLine(text: HostedRemote.stepText(line), index: remoteStep) else { return }
         var bytes = Array((encoded + "\n").utf8)
@@ -305,9 +317,13 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         }
         remoteText = text
         remoteReport = report
-        remoteStarted = ProcessInfo.processInfo.systemUptime
+        let now = ProcessInfo.processInfo.systemUptime
+        remoteHeldAt = nil
+        remoteStarted = now
+        remoteSignal = now
         remoteStep = 0
         remoteLatch = RemoteLatch()
+        remoteLatch.open(at: now)
         state.overlay.model.remoteAsk = nil
         state.overlay.model.remoteMark = caller == "grok" ? "de Grok" : "de Claude"
         state.ask(text)
@@ -316,7 +332,9 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 
     private func noteRemote(_ update: TaskUpdated) {
         guard remoteStarted != nil else { return }
-        guard let end = remoteLatch.note(update, orderText: remoteText) else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        remoteSignal = now
+        guard let end = remoteLatch.note(update, orderText: remoteText, now: now) else { return }
         finishRemote(ok: end.ok, summary: end.summary)
     }
 
@@ -747,6 +765,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func permissionsTick() {
         // Corner is gone: the helper must not stay on screen by itself.
         if getppid() == 1 { shutdown(); return }
+        commitRemoteLatch()
+        expireRemote()
         // The grant can arrive after launch (the prompt, or System Settings).
         // Prepare then. Without the grant, warm() leaves the engine alone.
         if microphone() == "granted" { speech.warm() }
@@ -755,6 +775,37 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             return
         }
         state.connect()
+        publish()
+    }
+
+    /// The 1s tick is late enough for a 3s title grace. A task that already finished is closed here.
+    private func commitRemoteLatch() {
+        guard remoteStarted != nil else { return }
+        guard let end = remoteLatch.commit(now: ProcessInfo.processInfo.systemUptime) else { return }
+        finishRemote(ok: end.ok, summary: end.summary)
+    }
+
+    /// «¿Lo hago?» dies after 5 minutes. A running order with no step and no task notice dies after 2.
+    private func expireRemote() {
+        let now = ProcessInfo.processInfo.systemUptime
+        if remoteOrder != nil, let held = remoteHeldAt,
+           let summary = RemoteDeadline.waitingSummary(since: held, now: now) {
+            releaseRemote(summary: summary, stopBrain: false)
+            return
+        }
+        if remoteStarted != nil, let signal = remoteSignal,
+           let summary = RemoteDeadline.stallSummary(lastSignal: signal, now: now) {
+            releaseRemote(summary: summary, stopBrain: true)
+        }
+    }
+
+    private func releaseRemote(summary: String, stopBrain: Bool) {
+        let text = remoteOrder?.text ?? remoteText
+        let started = remoteStarted
+        dropRemote()
+        if stopBrain { state.stop() }
+        let elapsed = started.map { max(0, Int((ProcessInfo.processInfo.systemUptime - $0) * 1000)) } ?? 0
+        emitRemote(outcome: "failed", corrected: text, summary: summary, elapsedMs: elapsed)
         publish()
     }
 

@@ -358,3 +358,14 @@ Claude lo vio: «abre Notas» salía fallida en menos de un segundo, y «crea un
 - **Si Ghost manda el resumen vacío,** Corner pone «Ghost no dijo por qué.» en vez de «No pude.»
 - **Una orden que no viene de Claude ni de Grok** también dice eso, en vez de «No pude.»
 - **Hace falta instalar Corner** para que se note: el cambio de enganche va dentro de Ghost, y la frase del resumen vacío va dentro de Corner. Esta copia no se instaló.
+
+## Ghost se quedaba ocupado y parar no lo veía (21 dic 2026)
+
+Claude lo vio por voz: «escribe la lista en la nota Compras» se quedó en «¿Lo hago?» y, desde entonces, toda orden nueva decía que Ghost estaba ocupado. Parar contestaba «No hay encargos.» porque esa orden no estaba en la lista.
+
+- **Toda orden de fuera entra en la misma lista**, la que se espera (`ghost_hacer`) y la que vuelve al momento (`ghost_encargar`). Así «cómo va» y «parar» la ven. Mientras espera el sí de Dani, sigue contando como abierta.
+- **Parar manda siempre la orden de parar a Ghost**, aunque la lista esté vacía. Ghost quita la pregunta de la pantalla y suelta la orden. Si no había nada, Corner dice «Ghost estaba libre.»
+- **Una orden que todavía dice «recibido» y no ha salido** no manda ese parar: es la decisión del 20 dic, para no cortar lo que Dani esté haciendo en el Mac.
+- **La espera del sí caduca a los 5 minutos** con «Dani no contestó a tiempo.» Una orden en marcha que no da ningún paso ni señal durante 2 minutos se suelta con «Ghost se quedó parado sin avanzar.» Corner repite el mismo plazo por si no oye a Ghost.
+- **Si Ghost dice que está ocupado, dice en cuál:** «esperando que Dani diga sí a: …» o «trabajando en: …».
+- **El enganche de la tarea compara el título sin mayúsculas, sin espacios, sin acentos y sin el punto del final.** Si en 3 segundos no llega un título que coincida, se queda con la primera tarea que haya empezado después de la orden (no una ya terminada ni una que haya añadido el modelo). Si esa tarea ya había acabado dentro de esos 3 segundos, se cierra con su resultado.
