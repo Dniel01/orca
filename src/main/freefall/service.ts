@@ -1,5 +1,5 @@
 import { resolveFreefallPreferences } from '../../shared/freefall/defaults'
-import { acceptShownRecipients } from '../../shared/freefall/recipients'
+import { acceptShownRecipients, consentRecipients } from '../../shared/freefall/recipients'
 import {
   FREEFALL_PERMISSIONS,
   type FreefallPermissionId,
@@ -7,8 +7,8 @@ import {
   type FreefallSettingsPatch,
   type FreefallSnapshot
 } from '../../shared/freefall/types'
+import { clearFreefallRetry } from './lifecycle-kill'
 import {
-  clearFreefallRetry,
   createFreefallRun,
   prepareFreefallKey,
   readFreefallSnapshot,
@@ -35,8 +35,15 @@ function isPermission(value: string): value is FreefallPermissionId {
   return (FREEFALL_PERMISSIONS as readonly string[]).includes(value)
 }
 
-export function createFreefallService(deps: FreefallServiceDeps) {
+export function createFreefallService(incoming: FreefallServiceDeps) {
   const run = createFreefallRun()
+  let turnOff = (): void => {}
+  const deps: FreefallServiceDeps = {
+    ...incoming,
+    onTurnOff: () => {
+      turnOff()
+    }
+  }
 
   const preferences = (): FreefallPreferences => resolveFreefallPreferences(deps.readPreferences())
 
@@ -45,7 +52,20 @@ export function createFreefallService(deps: FreefallServiceDeps) {
   const helper = {
     status: () => {
       const status = run.lastStatus
-      return status ? { phase: status.phase, permissions: status.permissions } : null
+      if (!status) {
+        return null
+      }
+      const prefs = preferences()
+      return {
+        phase: status.phase,
+        permissions: status.permissions,
+        requiredRecipients: consentRecipients(
+          prefs,
+          deps.jevKeySaved?.() === true,
+          status.requiredRecipients
+        ),
+        acceptedRecipients: prefs.acceptedRecipients
+      }
     },
     mode: () => preferences().mode,
     acceptRemote: () => preferences().acceptRemoteOrders,
@@ -58,7 +78,7 @@ export function createFreefallService(deps: FreefallServiceDeps) {
 
   const orders = attachGhostOrders(deps, run, helper)
 
-  return {
+  const service = {
     snapshot,
     async startIfEnabled(): Promise<FreefallSnapshot> {
       await prepareFreefallKey(deps)
@@ -106,7 +126,11 @@ export function createFreefallService(deps: FreefallServiceDeps) {
       const current = preferences()
       const nextList = acceptShownRecipients(
         current.acceptedRecipients,
-        run.lastStatus?.requiredRecipients ?? [],
+        consentRecipients(
+          current,
+          deps.jevKeySaved?.() === true,
+          run.lastStatus?.requiredRecipients ?? []
+        ),
         shown
       )
       if (!nextList) {
@@ -192,6 +216,10 @@ export function createFreefallService(deps: FreefallServiceDeps) {
     ghostComoVa: orders.ghostComoVa,
     ghostParar: orders.ghostParar
   }
+  turnOff = () => {
+    void service.setEnabled(false)
+  }
+  return service
 }
 
 export type FreefallService = ReturnType<typeof createFreefallService>

@@ -10,7 +10,9 @@ const asleep = {
   encendido: false,
   listo: false,
   modo: 'en segundo plano',
-  permisosQueFaltan: [] as string[]
+  permisosQueFaltan: [] as string[],
+  fase: 'off' as const,
+  destinatariosSinAceptar: [] as string[]
 }
 
 const ghostOff = {

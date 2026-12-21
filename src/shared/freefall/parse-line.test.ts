@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseFreefallLine, parseFreefallOpenSettings } from './parse-line'
+import { parseFreefallLine, parseFreefallOpenSettings, parseFreefallTurnOff } from './parse-line'
 import type { FreefallStatus } from './types'
 
 function status(overrides: Partial<FreefallStatus> = {}): string {
@@ -70,9 +70,21 @@ describe('parseFreefallLine', () => {
       parseFreefallOpenSettings(
         '{"type":"openSettings","pane":"freefall","section":"freefall-shortcuts"}'
       )
-    ).toBe(true)
-    expect(parseFreefallOpenSettings('{"type":"ask","text":"hello"}')).toBe(false)
-    expect(parseFreefallOpenSettings(status())).toBe(false)
-    expect(parseFreefallOpenSettings('{"type":"openSettings","pane":"freefall"}')).toBe(false)
+    ).toBe('shortcuts')
+    expect(
+      parseFreefallOpenSettings('{"type":"openSettings","pane":"freefall","section":"freefall"}')
+    ).toBe('ghost')
+    expect(parseFreefallOpenSettings('{"type":"ask","text":"hello"}')).toBeNull()
+    expect(parseFreefallOpenSettings(status())).toBeNull()
+    expect(parseFreefallOpenSettings('{"type":"openSettings","pane":"freefall"}')).toBeNull()
+  })
+
+  it('turns Ghost off only for that one line', () => {
+    expect(parseFreefallTurnOff('{"type":"turnOff"}')).toBe(true)
+    expect(parseFreefallTurnOff('{"type":"quit"}')).toBe(false)
+    expect(
+      parseFreefallTurnOff('{"type":"openSettings","pane":"freefall","section":"freefall"}')
+    ).toBe(false)
+    expect(parseFreefallTurnOff('not json')).toBe(false)
   })
 })

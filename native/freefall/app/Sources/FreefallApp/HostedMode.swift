@@ -29,6 +29,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var escMonitor: Any?
     private var clickMonitor: Any?
     private var clickLocal: Any?
+    private var rightMonitor: Any?
+    private var rightLocal: Any?
+    private var lastRightAt: TimeInterval = -1
+    private var hiddenIcon: NSStatusItem?
     private var pointEscape: Any?
     private var pointEscapeLocal: Any?
     private var escapes = KillSwitch()
@@ -104,6 +108,9 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         state.overlay.model.onRemoteAnswer = { [weak self] yes in self?.answerRemote(yes) }
         state.overlay.model.onPickApp = { [weak self] name in self?.pickApp(name) }
         state.overlay.model.onOpenShortcuts = { [weak self] in self?.askForShortcut() }
+        state.overlay.model.onHidden = { [weak self] in
+            DispatchQueue.main.async { self?.syncHiddenIcon() }
+        }
         DispatchQueue.global(qos: .utility).async { _ = InstalledApps.names() }
         state.overlay.model.onPlace = { MascotStore.save($0, MascotStore.defaults) }
         state.overlay.model.apply(MascotStore.load(MascotStore.defaults))
@@ -228,13 +235,12 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 
     private func allowsCapture() -> Bool {
         guard let settings else { return false }
-        return HostedGate.allowsCapture(settings, extra: extraRecipients(settings))
+        return HostedGate.allowsCapture(settings, extra: reportedCompanies())
     }
 
-    private func extraRecipients(_ settings: HostedSettings) -> [String] {
-        let base = HostedGate.requiredRecipients(
-            provider: settings.provider, model: settings.model, jev: HostedGate.jevWanted(settings))
-        return state.recipients(includeLive: false).filter { !base.contains($0) }
+    /// Companies the connected brain named. The local decider and on-device speech add none.
+    private func reportedCompanies() -> [String] {
+        HostedGate.reportedCompanies(state.brainReportsSpecs)
     }
 
     /// A remote order never includes what was on screen, and the caller cannot confirm it.
@@ -459,25 +465,16 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func talkDown() {
         GhostLog.shared.write(event: "shortcut", fields: ["edge": "down"])
         state.overlay.model.reveal()
-        guard allowsCapture() else { return }
+        if let block = listenBlock() {
+            showBlock(block)
+            return
+        }
+        state.overlay.model.clearFix()
         guard !listeningNow else { return }
         let lang = settings?.uiLanguage ?? "es"
         let mic = microphone()
         let speechAuth = HostedSpeech.authorization()
         GhostLog.shared.write(event: "permissions", fields: ["mic": mic, "speech": speechAuth])
-        if mic == "not-asked" || speechAuth == "not-asked" {
-            requestHearingIfNeeded()
-            showHearing("ask-permission", sticky: false)
-            return
-        }
-        if mic != "granted" {
-            showHearing("mic-permission")
-            return
-        }
-        if speechAuth != "granted" {
-            showHearing("speech-permission")
-            return
-        }
         let ids = HostedSpeech.onDeviceIdentifiers()
         let parts = speechParts()
         if !ids.isEmpty, SpeechLocalePick.pick(language: parts.language, region: parts.region, macLanguage: parts.mac, identifiers: ids) == nil {
@@ -530,6 +527,47 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         publish()
     }
 
+    /// The pet stays up and says why. The button opens the fix. Ghost does not come to the front.
+    private func listenBlock() -> TalkBlock? {
+        let missing = settings.map { HostedGate.missingRecipients($0, extra: reportedCompanies()) } ?? []
+        return TalkGate.block(
+            captureAllowed: allowsCapture(),
+            missing: missing,
+            screen: screen(),
+            microphone: microphone(),
+            speech: HostedSpeech.authorization(),
+            linkReady: state.status == .connected,
+            screenApp: HostedResponsibility.screenRecordingAppName())
+    }
+
+    private func showBlock(_ block: TalkBlock) {
+        let lang = settings?.uiLanguage ?? "es"
+        state.overlay.model.showFix(
+            text: TalkGate.sentence(block, language: lang),
+            title: TalkGate.buttonTitle(block, language: lang))
+        state.overlay.model.onFix = { [weak self] in self?.openFix(block) }
+        GhostLog.shared.write(event: "talk-blocked", fields: TalkGate.logFields(block))
+        publish()
+    }
+
+    private func openFix(_ block: TalkBlock) {
+        switch block {
+        case .consent, .notReady:
+            askForGhost()
+        case .screen:
+            openPermission("screen")
+        case .microphone:
+            openPermission("microphone")
+        case .speech:
+            openPermission("speech")
+        }
+    }
+
+    /// Corner opens Ajustes › Ghost, without scrolling away from the accept button.
+    private func askForGhost() {
+        tellCorner("{\"type\":\"openSettings\",\"pane\":\"freefall\",\"section\":\"freefall\"}")
+    }
+
     private func showHearing(_ code: String, sticky: Bool = true) {
         let lang = settings?.uiLanguage ?? "es"
         if sticky {
@@ -572,8 +610,16 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 
     /// Corner opens Ajustes › Ghost › Atajos. Ghost itself does not become the front app.
     private func askForShortcut() {
-        let line = "{\"type\":\"openSettings\",\"pane\":\"freefall\",\"section\":\"freefall-shortcuts\"}\n"
-        var bytes = Array(line.utf8)
+        tellCorner("{\"type\":\"openSettings\",\"pane\":\"freefall\",\"section\":\"freefall-shortcuts\"}")
+    }
+
+    /// Corner turns Ghost off and then tells this process to quit.
+    private func askToTurnOff() {
+        tellCorner("{\"type\":\"turnOff\"}")
+    }
+
+    private func tellCorner(_ line: String) {
+        var bytes = Array((line + "\n").utf8)
         _ = bytes.withUnsafeMutableBytes { Darwin.write(STDOUT_FILENO, $0.baseAddress, $0.count) }
     }
 
@@ -680,6 +726,13 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             self?.optionClick(event)
             return event
         }
+        rightMonitor = NSEvent.addGlobalMonitorForEvents(matching: .rightMouseDown) { [weak self] event in
+            _ = self?.mascotRightClick(event)
+        }
+        rightLocal = NSEvent.addLocalMonitorForEvents(matching: .rightMouseDown) { [weak self] event in
+            guard let self else { return event }
+            return self.mascotRightClick(event) ? nil : event
+        }
         pointEscape = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == Keys.escapeKeyCode else { return }
             DispatchQueue.main.async { self?.state.overlay.model.clearPoint() }
@@ -694,16 +747,23 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func silencePointing() {
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         if let clickLocal { NSEvent.removeMonitor(clickLocal) }
+        if let rightMonitor { NSEvent.removeMonitor(rightMonitor) }
+        if let rightLocal { NSEvent.removeMonitor(rightLocal) }
         if let pointEscape { NSEvent.removeMonitor(pointEscape) }
         if let pointEscapeLocal { NSEvent.removeMonitor(pointEscapeLocal) }
         clickMonitor = nil
         clickLocal = nil
+        rightMonitor = nil
+        rightLocal = nil
         pointEscape = nil
         pointEscapeLocal = nil
     }
 
     private func optionClick(_ event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if flags.contains(.control), !flags.contains(.option), !flags.contains(.command), event.buttonNumber == 0 {
+            if mascotRightClick(event) { return }
+        }
         guard flags.contains(.option), !flags.contains(.command), event.buttonNumber == 0 else { return }
         let point = event.cgEvent?.location ?? Displays.pointer
         DispatchQueue.main.async { [weak self] in
@@ -717,6 +777,83 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func sample(at point: CGPoint) {
         guard let hit = MascotPoint.hit(at: point) else { return }
         state.overlay.model.showPoint(name: hit.name, line: hit.line, frame: hit.frame)
+    }
+
+    /// Right-click, or Control-click, on the pet. True when the menu opened.
+    private func mascotRightClick(_ event: NSEvent) -> Bool {
+        let model = state.overlay.model
+        guard model.visible, !model.concealed else { return false }
+        let point = event.cgEvent?.location ?? Displays.pointer
+        guard model.petContains(point) else { return false }
+        if event.timestamp == lastRightAt { return true }
+        lastRightAt = event.timestamp
+        DispatchQueue.main.async { [weak self] in self?.popMascotMenu(at: point) }
+        return true
+    }
+
+    private func menuKeys() -> MascotMenu.Keys {
+        guard let settings else { return MascotMenu.Keys() }
+        return MascotMenu.Keys(pin: HostedShortcuts.plan(settings).pin)
+    }
+
+    private func popMascotMenu(at quartz: CGPoint) {
+        let model = state.overlay.model
+        let hidden = !model.visible || model.concealed
+        let menu = MascotMenu.menu(pinned: model.pinned, hidden: hidden, keys: menuKeys(),
+                                   target: self, action: #selector(mascotMenuAction(_:)))
+        menu.popUp(positioning: nil, at: Displays.toAppKit(quartz), in: nil)
+    }
+
+    @objc private func mascotMenuAction(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        let model = state.overlay.model
+        switch id {
+        case "write":
+            model.reveal()
+            model.openCompose()
+        case "pin":
+            if !model.visible || model.concealed { model.reveal() }
+            model.togglePin()
+        case "hide":
+            if model.visible && !model.concealed { model.conceal() } else { model.reveal() }
+        case "shortcuts":
+            askForShortcut()
+        case "settings":
+            askForGhost()
+        case "quit":
+            askToTurnOff()
+        default:
+            break
+        }
+    }
+
+    /// The menu-bar icon while the pet is hidden on purpose. A click brings it back.
+    private func syncHiddenIcon() {
+        guard state.overlay.model.concealed else {
+            if let hiddenIcon {
+                NSStatusBar.system.removeStatusItem(hiddenIcon)
+                self.hiddenIcon = nil
+            }
+            return
+        }
+        guard hiddenIcon == nil else { return }
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = StatusIcon.image(running: false)
+        item.button?.imagePosition = .imageOnly
+        item.button?.toolTip = "Mostrar"
+        item.button?.setAccessibilityLabel("Mostrar")
+        item.button?.target = self
+        item.button?.action = #selector(hiddenIconClicked)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        hiddenIcon = item
+    }
+
+    @objc private func hiddenIconClicked() {
+        if let event = NSApp.currentEvent, event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
+            popMascotMenu(at: Displays.pointer)
+            return
+        }
+        state.overlay.model.reveal()
     }
 
     // MARK: clocks
@@ -893,8 +1030,9 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func required() -> [String] {
         guard let settings else { return [] }
         let base = HostedGate.requiredRecipients(
-            provider: settings.provider, model: settings.model, jev: HostedGate.jevWanted(settings))
-        return base + extraRecipients(settings)
+            provider: settings.provider, model: settings.model,
+            jev: HostedGate.jevWanted(settings), review: settings.reviewDictation)
+        return base + reportedCompanies().filter { !base.contains($0) }
     }
 
     private func permissionMap() -> [String: String] {
@@ -939,7 +1077,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             return HostedProblem(code: "unknown", message: HostedStrings.problem(speechProblem, language: language))
         }
         if phase == "off", settings != nil, allowsCapture(), let missing = firstMissing() {
-            return HostedProblem(code: "unknown", message: HostedStrings.problem(missing, language: language))
+            let message = missing == "screen-permission"
+                ? TalkGate.sentence(.screen(app: HostedResponsibility.screenRecordingAppName()), language: language)
+                : HostedStrings.problem(missing, language: language)
+            return HostedProblem(code: "unknown", message: message)
         }
         return nil
     }
@@ -967,6 +1108,10 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         talkCapture = nil
         silenceEscape()
         silencePointing()
+        if let hiddenIcon {
+            NSStatusBar.system.removeStatusItem(hiddenIcon)
+            self.hiddenIcon = nil
+        }
         speech.cancel()
         state.overlay.model.onSample = nil
         state.overlay.hide()

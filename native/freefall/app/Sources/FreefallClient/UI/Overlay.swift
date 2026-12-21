@@ -208,6 +208,9 @@ struct OverlayRootView: View {
                     let title = model.localize?("Shortcuts") ?? "Shortcuts"
                     CornerNoteBubble(text: text, actionTitle: title, action: { model.onOpenShortcuts?() })
                         .position(CornerMascot.noteCenter(from: center))
+                } else if Theme.hostedSolid, let note = model.fixNote {
+                    CornerNoteBubble(text: note, actionTitle: model.fixTitle, action: { model.onFix?() })
+                        .position(CornerMascot.noteCenter(from: center))
                 } else if Theme.hostedSolid, let note = model.hearingNote {
                     let title = model.localize?("Write it yourself") ?? "Write it yourself"
                     CornerNoteBubble(text: note, actionTitle: title, action: { model.openWrite() })
@@ -423,7 +426,7 @@ public final class OverlayController {
             hot.append(contentsOf: CornerMascot.hotRects(
                 around: c, typing: model.composeOpen, confirm: model.confirm != nil,
                 bring: model.bringOffer, bringOnRight: onRight, remote: model.remoteAsk != nil,
-                note: model.shortcutPrompt || model.hearingNote != nil))
+                note: model.shortcutPrompt || model.hearingNote != nil || model.fixNote != nil))
         }
         // The pill takes clicks once the pointer reaches it, so drive mode
         // treats it as a window on top even while the panel lets clicks through.
@@ -461,6 +464,7 @@ public final class OverlayController {
 
     private var focusPID: pid_t?
     private var typingKeys: Any?
+    private var typingClicks: [Any] = []
 
     private func panel(at tip: CGPoint) -> OverlayPanel? {
         panels.first { CGDisplayBounds($0.displayID).contains(tip) } ?? panels.first
@@ -470,14 +474,38 @@ public final class OverlayController {
         silenceTypingKeys()
         typingKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.model.composeOpen, event.keyCode == Keys.escapeKeyCode else { return event }
-            self.model.clearPoint()
-            self.model.closeCompose()
+            self.model.escapeCompose()
             return nil
         }
+        let down: (NSEvent) -> Void = { [weak self] event in self?.outsideClick(event) }
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown, handler: down) {
+            typingClicks.append(global)
+        }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown, handler: { event in
+            down(event)
+            return event
+        }) {
+            typingClicks.append(local)
+        }
+    }
+
+    private func outsideClick(_ event: NSEvent) {
+        guard model.composeOpen, model.visible else { return }
+        let point = event.cgEvent?.location ?? Displays.pointer
+        let field = CornerMascot.fieldRect(around: model.mascotCenter, confirm: model.confirm != nil)
+        let pet = CornerMascot.bodyRect(around: model.mascotCenter)
+        if pet.insetBy(dx: -3, dy: -3).contains(point) {
+            model.mascotClickClosesTray()
+            return
+        }
+        guard ComposeDismiss.outside(point, field: field, pet: pet) else { return }
+        model.clickOutsideCompose()
     }
 
     private func silenceTypingKeys() {
         if let typingKeys { NSEvent.removeMonitor(typingKeys) }
         typingKeys = nil
+        for monitor in typingClicks { NSEvent.removeMonitor(monitor) }
+        typingClicks.removeAll()
     }
 }

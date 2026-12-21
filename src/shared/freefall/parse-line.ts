@@ -74,8 +74,34 @@ function readPermissions(value: unknown): FreefallPermissions | null {
   return permissions
 }
 
-/** The mascot asked Corner to open Ajustes › Ghost › Atajos. Anything else is ignored. */
-export function parseFreefallOpenSettings(line: string): boolean {
+export type FreefallSettingsOpen = 'shortcuts' | 'ghost'
+
+/** The mascot asked Corner to open Ajustes › Ghost. Anything else is ignored. */
+export function parseFreefallOpenSettings(line: string): FreefallSettingsOpen | null {
+  const trimmed = line.trim()
+  if (!trimmed) {
+    return null
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(trimmed)
+  } catch {
+    return null
+  }
+  if (!isRecord(parsed) || parsed.type !== 'openSettings' || parsed.pane !== 'freefall') {
+    return null
+  }
+  if (parsed.section === 'freefall-shortcuts') {
+    return 'shortcuts'
+  }
+  if (parsed.section === 'freefall') {
+    return 'ghost'
+  }
+  return null
+}
+
+/** The pet asked Corner to turn Ghost off. Anything else is ignored. */
+export function parseFreefallTurnOff(line: string): boolean {
   const trimmed = line.trim()
   if (!trimmed) {
     return false
@@ -86,12 +112,7 @@ export function parseFreefallOpenSettings(line: string): boolean {
   } catch {
     return false
   }
-  return (
-    isRecord(parsed) &&
-    parsed.type === 'openSettings' &&
-    parsed.pane === 'freefall' &&
-    parsed.section === 'freefall-shortcuts'
-  )
+  return isRecord(parsed) && parsed.type === 'turnOff'
 }
 
 /** One stdout line. Malformed lines are dropped; the helper's reply text never leaves this parser. */

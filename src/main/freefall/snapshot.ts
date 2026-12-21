@@ -1,3 +1,4 @@
+import { consentRecipients } from '../../shared/freefall/recipients'
 import {
   emptyFreefallPermissions,
   freefallProblemCode,
@@ -45,7 +46,11 @@ export function freefallSnapshot(input: FreefallSnapshotInput): FreefallSnapshot
     problemCode: enabled ? freefallProblemCode(lastStatus?.problem?.code) : null,
     problemMessage:
       enabled && lastStatus?.problem ? problemMessageText(lastStatus.problem.message) : null,
-    requiredRecipients: lastStatus?.requiredRecipients ?? [],
+    requiredRecipients: consentRecipients(
+      prefs,
+      input.jevKeySaved === true,
+      lastStatus?.requiredRecipients ?? []
+    ),
     permissions: lastStatus?.permissions ?? emptyFreefallPermissions(),
     shortcutTaken: lastStatus?.shortcutTaken ?? false,
     lastResponseMs: lastStatus?.lastResponseMs ?? null,

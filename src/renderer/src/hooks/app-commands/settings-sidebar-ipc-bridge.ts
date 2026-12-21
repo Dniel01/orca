@@ -74,6 +74,15 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
       })
     )
   }
+  if (window.api.freefall?.onOpenGhost) {
+    unsubs.push(
+      window.api.freefall.onOpenGhost(() => {
+        const store = useAppStore.getState()
+        store.openSettingsTarget({ pane: 'freefall', repoId: null })
+        store.openSettingsPage()
+      })
+    )
+  }
   registerMobilePairingIpcBridge(unsubs)
 
   const unsubscribeOpenSkillShare = window.api.ui.onOpenSkillShare?.((shareId) => {

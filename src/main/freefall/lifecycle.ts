@@ -1,7 +1,11 @@
 import { StringDecoder } from 'node:string_decoder'
 import { freefallChildEnv } from './child-env'
 import { freefallSettingsPayload, resolveFreefallPreferences } from '../../shared/freefall/defaults'
-import { parseFreefallLine, parseFreefallOpenSettings } from '../../shared/freefall/parse-line'
+import {
+  parseFreefallLine,
+  parseFreefallOpenSettings,
+  parseFreefallTurnOff
+} from '../../shared/freefall/parse-line'
 import type {
   FreefallPermissionId,
   FreefallPreferences,
@@ -17,6 +21,7 @@ import {
   type RemoteWaiter
 } from './remote-order'
 import { redactFreefallSecret } from './redact-secret'
+import { clearFreefallKill, clearFreefallRetry } from './lifecycle-kill'
 import { freefallSnapshot } from './snapshot'
 import type { FreefallChild, FreefallServiceDeps } from './service-types'
 
@@ -101,16 +106,6 @@ function publish(deps: FreefallServiceDeps, run: FreefallRun): void {
   deps.onSnapshot(readFreefallSnapshot(deps, run))
 }
 
-export function clearFreefallRetry(run: FreefallRun): void {
-  run.cancelRetry?.()
-  run.cancelRetry = null
-}
-
-function clearKill(run: FreefallRun): void {
-  run.cancelKill?.()
-  run.cancelKill = null
-}
-
 export function sendFreefall(run: FreefallRun, message: HostMessage): void {
   if (!run.child) {
     return
@@ -174,7 +169,7 @@ function onChildEnded(deps: FreefallServiceDeps, run: FreefallRun, ended: number
   if (run.child && run.generation === ended) {
     run.child = null
   }
-  clearKill(run)
+  clearFreefallKill(run)
   if (run.restartWhenFree && !run.userStopped && preferences(deps).enabled) {
     run.restartWhenFree = false
     run.expectingExit = false
@@ -208,8 +203,17 @@ function attach(
       if (takeFreefallRemoteLine(run, line)) {
         return
       }
-      if (parseFreefallOpenSettings(line)) {
+      const open = parseFreefallOpenSettings(line)
+      if (open === 'shortcuts') {
         deps.onOpenShortcuts?.()
+        return
+      }
+      if (open === 'ghost') {
+        deps.onOpenGhost?.()
+        return
+      }
+      if (parseFreefallTurnOff(line)) {
+        deps.onTurnOff?.()
         return
       }
       const status = parseFreefallLine(line)
@@ -299,7 +303,7 @@ export function requestFreefallQuit(deps: FreefallServiceDeps, run: FreefallRun)
   } catch {
     // The timer below still stops a child that never saw the line.
   }
-  clearKill(run)
+  clearFreefallKill(run)
   run.cancelKill = deps.clock.schedule(QUIT_KILL_MS, () => {
     run.cancelKill = null
     if (run.generation === born && run.child === current && !current.killed) {

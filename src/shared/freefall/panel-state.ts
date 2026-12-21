@@ -1,4 +1,5 @@
 import { resolveFreefallPreferences } from './defaults'
+import { captureRecipients } from './recipients'
 import {
   emptyFreefallPermissions,
   FREEFALL_PERMISSIONS,
@@ -39,7 +40,7 @@ export function seedFreefallSnapshot(
     activity: 'idle',
     problemCode: null,
     problemMessage: null,
-    requiredRecipients: [],
+    requiredRecipients: captureRecipients(preferences, false),
     permissions: emptyFreefallPermissions(),
     shortcutTaken: false,
     lastResponseMs: null,

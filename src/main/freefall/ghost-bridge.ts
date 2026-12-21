@@ -70,6 +70,8 @@ export type GhostCaller = GhostCallerName
 export type GhostHelperStatus = {
   phase: FreefallPhase
   permissions: FreefallPermissions
+  requiredRecipients: string[]
+  acceptedRecipients: string[]
 }
 
 export type RemoteAskMessage = {
@@ -99,6 +101,8 @@ export type GhostEstadoReply = {
   listo: boolean
   modo: string
   permisosQueFaltan: string[]
+  fase: FreefallPhase
+  destinatariosSinAceptar: string[]
 }
 
 export type GhostHacerEstado = 'terminó' | 'falló' | 'esperando a Dani' | 'no acepta' | 'sin llave'
@@ -188,11 +192,18 @@ export function ghostEstado(helper: GhostHelper): GhostEstadoReply {
         .filter((id) => status.permissions[id] !== 'granted')
         .map((id) => PERMISSION_LABEL[id])
     : []
+  const accepted = new Set(status?.acceptedRecipients ?? [])
+  const pending = (status?.requiredRecipients ?? []).filter((name) => {
+    const trimmed = name.trim()
+    return trimmed.length > 0 && !accepted.has(trimmed)
+  })
   return {
     encendido: status !== null && ON.has(status.phase),
     listo: status?.phase === 'ready',
     modo: MODE_LABEL[helper.mode()],
-    permisosQueFaltan: missing
+    permisosQueFaltan: missing,
+    fase: status?.phase ?? 'off',
+    destinatariosSinAceptar: pending
   }
 }
 

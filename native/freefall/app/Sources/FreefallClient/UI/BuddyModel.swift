@@ -133,10 +133,19 @@ public final class BuddyModel: ObservableObject {
     /// Text the person types under the mascot. Enter sends it as an order.
     @Published public var draft = ""
     @Published public private(set) var composeOpen = false
+    /// Hidden on purpose. Stays gone until a shortcut or the menu-bar icon shows it.
+    public private(set) var concealed = false
+    /// The icon in the menu bar should match `concealed`.
+    public var onHidden: (() -> Void)?
     /// A full sentence under the pet when a listen fails. Stays until the next listen or until they write.
     @Published public var hearingNote: String?
     /// The «Escríbelo tú» button under `hearingNote`. The field stays closed until they press it.
     @Published public var writeOffer = false
+    /// Why the shortcut cannot listen. The pet stays up until this clears.
+    @Published public var fixNote: String?
+    @Published public var fixTitle = ""
+    /// Opens Ajustes or the Mac privacy pane. Does not bring Ghost to the front.
+    public var onFix: (() -> Void)?
     /// First launch with no talk shortcut: «Elige un atajo para hablarme».
     @Published public var shortcutPrompt = false
     /// Opens Ajustes › Ghost › Atajos. The overlay does not take the keyboard for this.
@@ -189,9 +198,8 @@ public final class BuddyModel: ObservableObject {
     }
 
     public func offerBring() {
+        unconceal()
         bringOffer = true
-        visible = true
-        hideAt = nil
     }
 
     public func bring() {
@@ -380,7 +388,40 @@ public final class BuddyModel: ObservableObject {
         velocity = .zero
         visible = true
         hideAt = nil
+        if concealed {
+            concealed = false
+            onHidden?()
+        }
         onPlace?(currentPlace)
+    }
+
+    public var mascotCenter: CGPoint {
+        CGPoint(x: pose.tip.x + Theme.Buddy.tipToCenter.width, y: pose.tip.y + Theme.Buddy.tipToCenter.height)
+    }
+
+    /// A Quartz point is on the pet, with the same slack a tray click uses.
+    public func petContains(_ point: CGPoint) -> Bool {
+        CornerMascot.bodyRect(around: mascotCenter).insetBy(dx: -3, dy: -3).contains(point)
+    }
+
+    /// Set when the mouse goes down on the pet and that already closed the tray,
+    /// so the click that follows does not open it again.
+    var mascotClickAlreadyClosed = false
+
+    /// A click on the pet. The second one closes the tray.
+    public func clickMascot() {
+        if mascotClickAlreadyClosed {
+            mascotClickAlreadyClosed = false
+            return
+        }
+        if composeOpen { closeCompose() } else { openCompose() }
+    }
+
+    /// The pointer went down on the pet while the tray was open.
+    public func mascotClickClosesTray() {
+        guard composeOpen else { return }
+        mascotClickAlreadyClosed = true
+        closeCompose()
     }
 
     /// A click on the mascot, or a turn the helper did not understand.
@@ -407,6 +448,34 @@ public final class BuddyModel: ObservableObject {
         onCompose?(false)
     }
 
+    /// Escape closes the tray and clears a pointed element.
+    public func escapeCompose() {
+        clearPoint()
+        closeCompose()
+    }
+
+    /// A click that is neither the tray nor the pet.
+    public func clickOutsideCompose() {
+        guard composeOpen else { return }
+        closeCompose()
+    }
+
+    /// The tray lost the keyboard. An empty one closes. Typed text stays.
+    public func composeFocusLeft() {
+        guard composeOpen, TypedOrder.command(draft) == nil else { return }
+        closeCompose()
+    }
+
+    /// Hide until a shortcut or the menu-bar icon brings it back. Even a pinned pet stays gone.
+    public func conceal() {
+        if composeOpen { closeCompose() }
+        concealed = true
+        visible = false
+        hideAt = nil
+        dragging = false
+        onHidden?()
+    }
+
     /// Blank text stays in the field. Anything else is one order, then the field closes.
     public func submitCompose() {
         guard let text = TypedOrder.command(draft) else { return }
@@ -420,6 +489,23 @@ public final class BuddyModel: ObservableObject {
         writeOffer = true
         shortcutPrompt = false
         set(state: .error, text: "")
+    }
+
+    /// The shortcut could not listen. One sentence and one button, and the pet does not hide itself.
+    public func showFix(text: String, title: String) {
+        unconceal()
+        fixNote = text
+        fixTitle = title
+        hearingNote = nil
+        writeOffer = false
+        shortcutPrompt = false
+        set(state: .error, text: "")
+    }
+
+    public func clearFix() {
+        fixNote = nil
+        fixTitle = ""
+        onFix = nil
     }
 
     /// The person asked to type. Only then does the field open.
@@ -477,17 +563,20 @@ public final class BuddyModel: ObservableObject {
 
     /// Show a hidden mascot. A loose one appears next to the pointer.
     public func reveal() {
-        let hidden = !visible
+        let wasHidden = !visible || concealed
+        concealed = false
         visible = true
         hideAt = nil
-        guard hidden, !pinned else { return }
-        let p = Displays.pointer
-        var next = pose
-        next.tip = CGPoint(x: p.x + Theme.Buddy.restOffset.width, y: p.y + Theme.Buddy.restOffset.height)
-        next.look = .zero
-        pose = next
-        velocity = .zero
-        if !heldForTyping { followPointer = true }
+        if wasHidden, !pinned {
+            let p = Displays.pointer
+            var next = pose
+            next.tip = CGPoint(x: p.x + Theme.Buddy.restOffset.width, y: p.y + Theme.Buddy.restOffset.height)
+            next.look = .zero
+            pose = next
+            velocity = .zero
+            if !heldForTyping { followPointer = true }
+        }
+        if wasHidden { onHidden?() }
     }
 
     /// Mark an element. The next order (spoken or typed) carries `line` once.
@@ -512,9 +601,19 @@ public final class BuddyModel: ObservableObject {
     }
 
     public func showRemoteAsk(prompt: String) {
+        unconceal()
         remoteAsk = prompt
         remoteMark = nil
+    }
+
+    /// A notice has to be seen. This does not move the pet.
+    private func unconceal() {
+        if concealed {
+            concealed = false
+            onHidden?()
+        }
         visible = true
+        hideAt = nil
     }
 
     public func answerRemote(_ yes: Bool) {
@@ -583,12 +682,17 @@ public final class BuddyModel: ObservableObject {
 
     func stepHide(at t: Double) {
         guard hidesWhenIdle else { return }
+        if concealed {
+            if visible { visible = false }
+            hideAt = nil
+            return
+        }
         if pinned {
             hideAt = nil
             if !visible { visible = true }
             return
         }
-        let busy = composeOpen || pointed != nil || bringOffer
+        let busy = composeOpen || pointed != nil || bringOffer || fixNote != nil || hearingNote != nil
             || state == .listening || state == .thinking || state == .working || state == .waiting
         if busy {
             hideAt = nil

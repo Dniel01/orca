@@ -117,6 +117,9 @@ export function freefallService(): FreefallService {
       onOpenShortcuts: () => {
         sendToAllFullWindows('freefall:openShortcuts')
       },
+      onOpenGhost: () => {
+        sendToAllFullWindows('freefall:openGhost')
+      },
       prepare: () => jevKeys.load(),
       readJevKey: () => jevKeys.peek(),
       jevKeySaved: () => jevKeys.saved(),

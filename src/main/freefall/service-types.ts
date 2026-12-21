@@ -40,6 +40,10 @@ export type FreefallServiceDeps = {
   onSnapshot: (snapshot: FreefallSnapshot) => void
   /** The mascot asked to open Ajustes › Ghost › Atajos. */
   onOpenShortcuts?: () => void
+  /** The mascot asked to open Ajustes › Ghost, on the accept notice. */
+  onOpenGhost?: () => void
+  /** The pet asked to turn Ghost off. */
+  onTurnOff?: () => void
   /** Ghost's data folder. Remote orders are appended here, never what was on screen. */
   dataDir?: string
   now?: () => number
