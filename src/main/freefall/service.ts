@@ -54,8 +54,15 @@ async function rememberRemoteOrder(dir: string | undefined, entry: RemoteOrderLo
   }
 }
 
-export function createFreefallService(deps: FreefallServiceDeps) {
+export function createFreefallService(incoming: FreefallServiceDeps) {
   const run = createFreefallRun()
+  let turnOff = (): void => {}
+  const deps: FreefallServiceDeps = {
+    ...incoming,
+    onTurnOff: () => {
+      turnOff()
+    }
+  }
 
   const preferences = (): FreefallPreferences => resolveFreefallPreferences(deps.readPreferences())
 
@@ -88,7 +95,7 @@ export function createFreefallService(deps: FreefallServiceDeps) {
     deps.writePreferences(resolveFreefallPreferences(next, next.acceptedRecipients))
   }
 
-  return {
+  const service = {
     snapshot,
     async startIfEnabled(): Promise<FreefallSnapshot> {
       await prepareFreefallKey(deps)
@@ -227,6 +234,10 @@ export function createFreefallService(deps: FreefallServiceDeps) {
       })
     }
   }
+  turnOff = () => {
+    void service.setEnabled(false)
+  }
+  return service
 }
 
 export type FreefallService = ReturnType<typeof createFreefallService>

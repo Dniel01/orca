@@ -6,6 +6,10 @@ import Testing
 import FreefallCore
 @testable import FreefallClient
 
+private final class MenuProbe: NSObject {
+    @objc func go(_ sender: NSMenuItem) {}
+}
+
 @Suite struct HostedMascotTests {
     @Test func pinningRemembersThePlace() throws {
         let name = "mascot-test-\(UUID().uuidString)"
@@ -84,6 +88,123 @@ import FreefallCore
         #expect(m.followPointer)
         #expect(TypedOrder.command("  abre notas  ") == "abre notas")
         #expect(TypedOrder.command(" \n") == nil)
+    }
+
+    @Test func escapeClosesTheTray() {
+        let m = BuddyModel()
+        var focus: [Bool] = []
+        m.onCompose = { focus.append($0) }
+        m.openCompose()
+        m.draft = "hola"
+        m.showPoint(name: "Buscar", line: "button \"Buscar\" @1,2", frame: CGRect(x: 0, y: 0, width: 8, height: 8))
+        m.escapeCompose()
+        #expect(!m.composeOpen)
+        #expect(m.draft.isEmpty)
+        #expect(m.pointed == nil)
+        #expect(focus == [true, false])
+    }
+
+    @Test func aClickOutsideClosesTheTray() {
+        let field = CGRect(x: 100, y: 200, width: 228, height: 36)
+        let pet = CGRect(x: 192, y: 140, width: 44, height: 44)
+        #expect(ComposeDismiss.outside(CGPoint(x: 10, y: 10), field: field, pet: pet))
+        #expect(!ComposeDismiss.outside(CGPoint(x: 140, y: 210), field: field, pet: pet))
+        #expect(!ComposeDismiss.outside(CGPoint(x: 200, y: 150), field: field, pet: pet))
+        let m = BuddyModel()
+        m.openCompose()
+        m.draft = "hola"
+        m.clickOutsideCompose()
+        #expect(!m.composeOpen)
+        #expect(m.draft.isEmpty)
+    }
+
+    @Test func anEmptyTrayClosesWhenFocusLeaves() {
+        let m = BuddyModel()
+        m.openCompose()
+        m.draft = "  \n"
+        m.composeFocusLeft()
+        #expect(!m.composeOpen)
+        m.openCompose()
+        m.draft = "hola"
+        m.composeFocusLeft()
+        #expect(m.composeOpen)
+        #expect(m.draft == "hola")
+    }
+
+    @Test func aSecondClickOnThePetClosesTheTray() {
+        let m = BuddyModel()
+        m.clickMascot()
+        #expect(m.composeOpen)
+        m.draft = "hola"
+        m.clickMascot()
+        #expect(!m.composeOpen)
+        #expect(m.draft.isEmpty)
+    }
+
+    @Test func hidingStaysPutUntilItIsShownAgain() {
+        let m = BuddyModel()
+        m.hidesWhenIdle = true
+        m.togglePin()
+        m.openCompose()
+        m.draft = "hola"
+        m.conceal()
+        #expect(m.concealed)
+        #expect(!m.visible)
+        #expect(!m.composeOpen)
+        #expect(m.draft.isEmpty)
+        m.advance(pointer: CGPoint(x: 500, y: 200), now: 40)
+        #expect(!m.visible)
+        #expect(m.pinned)
+        m.reveal()
+        #expect(m.visible)
+        #expect(!m.concealed)
+        #expect(m.pinned)
+    }
+
+    @MainActor @Test func theMenuFollowsWhetherItIsPinnedOrHidden() {
+        func titles(_ rows: [MascotMenu.Row]) -> [String] {
+            rows.compactMap { if case .action(_, let title, _) = $0 { return title } else { return nil } }
+        }
+        func shortcut(_ id: String, _ rows: [MascotMenu.Row]) -> Shortcut? {
+            for case .action(let rowID, _, let chosen) in rows where rowID == id { return chosen }
+            return nil
+        }
+        let loose = MascotMenu.rows(pinned: false, hidden: false)
+        let pinned = MascotMenu.rows(pinned: true, hidden: false)
+        let hidden = MascotMenu.rows(pinned: false, hidden: true)
+        let both = MascotMenu.rows(pinned: true, hidden: true)
+        #expect(titles(loose) == ["Escribirle", "Fijar aquí", "Ocultar", "Atajos…", "Ajustes de Ghost…", "Apagar Ghost"])
+        #expect(titles(pinned).contains("Soltar"))
+        #expect(!titles(pinned).contains("Fijar aquí"))
+        #expect(titles(hidden).contains("Mostrar"))
+        #expect(!titles(hidden).contains("Ocultar"))
+        #expect(titles(both).contains("Soltar"))
+        #expect(titles(both).contains("Mostrar"))
+        #expect(loose.filter { if case .separator = $0 { return true } else { return false } }.count == 2)
+
+        let chosen = Shortcut(keyCode: 40, modifiers: [.option, .cmd])
+        let withKey = MascotMenu.rows(pinned: true, hidden: false, keys: .init(pin: chosen))
+        #expect(shortcut("pin", withKey) == chosen)
+        #expect(shortcut("quit", withKey) == nil)
+        #expect(shortcut("write", withKey) == nil)
+        #expect(shortcut("hide", withKey) == nil)
+        #expect(shortcut("settings", withKey) == nil)
+        #expect(shortcut("shortcuts", withKey) == nil)
+
+        let probe = MenuProbe()
+        let menu = MascotMenu.menu(pinned: true, hidden: false, keys: .init(pin: chosen),
+                                   target: probe, action: #selector(MenuProbe.go(_:)))
+        let pinItem = menu.items.first { $0.title == "Soltar" }
+        let quitItem = menu.items.first { $0.title == "Apagar Ghost" }
+        #expect(pinItem?.keyEquivalent == "k")
+        #expect(pinItem?.keyEquivalentModifierMask.contains(.option) == true)
+        #expect(pinItem?.keyEquivalentModifierMask.contains(.command) == true)
+        #expect(quitItem?.keyEquivalent == "")
+        let plain = MascotMenu.menu(pinned: false, hidden: true, keys: .init(),
+                                    target: probe, action: #selector(MenuProbe.go(_:)))
+        #expect(plain.items.allSatisfy { $0.keyEquivalent.isEmpty })
+        #expect(plain.items.contains { $0.title == "Mostrar" })
+        #expect(plain.items.contains { $0.title == "Fijar aquí" })
     }
 
     @Test func misheardOpensTheField() {
@@ -273,9 +394,11 @@ import FreefallCore
             .appendingPathComponent("Sources/FreefallClient/UI/HostedMascot.swift")
         let source = try String(contentsOf: file, encoding: .utf8)
         #expect(source.contains("reduce: Theme.Motion.reduce"))
+        #expect(source.contains(".help(\"Cerrar\")"))
         #expect(!source.contains(".shadow"))
         #expect(!source.contains("blur"))
         #expect(!source.contains("Material"))
+        #expect(!source.contains("NSVisualEffectView"))
         let icons = file.deletingLastPathComponent().appendingPathComponent("ActivityIcons.swift")
         let iconSource = try String(contentsOf: icons, encoding: .utf8)
         #expect(iconSource.contains("reduce: Theme.Motion.reduce"))

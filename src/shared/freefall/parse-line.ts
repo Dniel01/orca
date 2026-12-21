@@ -100,6 +100,21 @@ export function parseFreefallOpenSettings(line: string): FreefallSettingsOpen | 
   return null
 }
 
+/** The pet asked Corner to turn Ghost off. Anything else is ignored. */
+export function parseFreefallTurnOff(line: string): boolean {
+  const trimmed = line.trim()
+  if (!trimmed) {
+    return false
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(trimmed)
+  } catch {
+    return false
+  }
+  return isRecord(parsed) && parsed.type === 'turnOff'
+}
+
 /** One stdout line. Malformed lines are dropped; the helper's reply text never leaves this parser. */
 export function parseFreefallLine(line: string): FreefallStatus | null {
   const trimmed = line.trim()

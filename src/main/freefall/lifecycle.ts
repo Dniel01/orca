@@ -1,7 +1,11 @@
 import { StringDecoder } from 'node:string_decoder'
 import { freefallChildEnv } from './child-env'
 import { freefallSettingsPayload, resolveFreefallPreferences } from '../../shared/freefall/defaults'
-import { parseFreefallLine, parseFreefallOpenSettings } from '../../shared/freefall/parse-line'
+import {
+  parseFreefallLine,
+  parseFreefallOpenSettings,
+  parseFreefallTurnOff
+} from '../../shared/freefall/parse-line'
 import type {
   FreefallPermissionId,
   FreefallPreferences,
@@ -208,6 +212,10 @@ function attach(
       }
       if (open === 'ghost') {
         deps.onOpenGhost?.()
+        return
+      }
+      if (parseFreefallTurnOff(line)) {
+        deps.onTurnOff?.()
         return
       }
       const status = parseFreefallLine(line)

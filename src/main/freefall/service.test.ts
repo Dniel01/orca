@@ -224,6 +224,18 @@ describe('freefall service', () => {
     expect(children).toHaveLength(6)
   })
 
+  it('turns Ghost off when the pet asks and does not start it again', async () => {
+    const { service, children } = harness()
+    await service.setEnabled(true)
+    children[0]?.emitStdout('{"type":"turnOff"}\n')
+    await settle()
+    expect(service.snapshot().preferences.enabled).toBe(false)
+    expect(children[0]?.stdinWrites.at(-1)).toBe('{"type":"quit"}\n')
+    children[0]?.crash()
+    await settle()
+    expect(children).toHaveLength(1)
+  })
+
   it('starts a new child when turned back on before the old one exits', async () => {
     const { service, children } = harness()
     await service.setEnabled(true)

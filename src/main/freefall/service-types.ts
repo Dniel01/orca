@@ -42,6 +42,8 @@ export type FreefallServiceDeps = {
   onOpenShortcuts?: () => void
   /** The mascot asked to open Ajustes › Ghost, on the accept notice. */
   onOpenGhost?: () => void
+  /** The pet asked to turn Ghost off. */
+  onTurnOff?: () => void
   /** Ghost's data folder. Remote orders are appended here, never what was on screen. */
   dataDir?: string
   /** Loads the sealed key into memory. The value never crosses this boundary. */

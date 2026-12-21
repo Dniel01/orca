@@ -66,6 +66,115 @@ public enum TypedOrder {
     }
 }
 
+/// Where a click lands while the type-in tray is open.
+public enum ComposeDismiss {
+    /// Outside the tray closes it. A click on the pet is the second click, handled on its own.
+    public static func outside(_ point: CGPoint, field: CGRect, pet: CGRect) -> Bool {
+        let slop: CGFloat = 3
+        return !field.insetBy(dx: -slop, dy: -slop).contains(point)
+            && !pet.insetBy(dx: -slop, dy: -slop).contains(point)
+    }
+}
+
+/// Right-click on the pet. Titles follow pin and hide. A shortcut is shown only when one was chosen.
+public enum MascotMenu {
+    public struct Keys: Equatable {
+        public var write: Shortcut?
+        public var pin: Shortcut?
+        public var hide: Shortcut?
+        public var shortcuts: Shortcut?
+        public var settings: Shortcut?
+        public var quit: Shortcut?
+
+        public init(write: Shortcut? = nil, pin: Shortcut? = nil, hide: Shortcut? = nil,
+                    shortcuts: Shortcut? = nil, settings: Shortcut? = nil, quit: Shortcut? = nil) {
+            self.write = write
+            self.pin = pin
+            self.hide = hide
+            self.shortcuts = shortcuts
+            self.settings = settings
+            self.quit = quit
+        }
+    }
+
+    public enum Row: Equatable {
+        case action(id: String, title: String, shortcut: Shortcut?)
+        case separator
+    }
+
+    public static func rows(pinned: Bool, hidden: Bool, keys: Keys = Keys()) -> [Row] {
+        [
+            .action(id: "write", title: "Escribirle", shortcut: keys.write),
+            .action(id: "pin", title: pinned ? "Soltar" : "Fijar aquí", shortcut: keys.pin),
+            .action(id: "hide", title: hidden ? "Mostrar" : "Ocultar", shortcut: keys.hide),
+            .separator,
+            .action(id: "shortcuts", title: "Atajos…", shortcut: keys.shortcuts),
+            .action(id: "settings", title: "Ajustes de Ghost…", shortcut: keys.settings),
+            .separator,
+            .action(id: "quit", title: "Apagar Ghost", shortcut: keys.quit),
+        ]
+    }
+
+    public static func menu(pinned: Bool, hidden: Bool, keys: Keys, target: AnyObject, action: Selector) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        for row in rows(pinned: pinned, hidden: hidden, keys: keys) {
+            switch row {
+            case .separator:
+                menu.addItem(.separator())
+            case .action(let id, let title, let shortcut):
+                let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+                item.target = target
+                item.representedObject = id
+                item.isEnabled = true
+                MenuShortcut.apply(shortcut, to: item)
+                menu.addItem(item)
+            }
+        }
+        return menu
+    }
+}
+
+/// The chosen shortcut beside a menu row. Nothing is filled in when there is no choice.
+enum MenuShortcut {
+    static func apply(_ shortcut: Shortcut?, to item: NSMenuItem) {
+        item.keyEquivalent = ""
+        item.keyEquivalentModifierMask = []
+        guard let shortcut, let key = character(for: shortcut.keyCode) else { return }
+        item.keyEquivalent = key
+        item.keyEquivalentModifierMask = flags(shortcut)
+    }
+
+    static func character(for code: UInt16) -> String? {
+        switch code {
+        case 36: return "\r"
+        case 48: return "\t"
+        case 49: return " "
+        case 51: return String(UnicodeScalar(NSBackspaceCharacter)!)
+        case 53: return String(UnicodeScalar(27))
+        case 123: return String(UnicodeScalar(NSLeftArrowFunctionKey)!)
+        case 124: return String(UnicodeScalar(NSRightArrowFunctionKey)!)
+        case 125: return String(UnicodeScalar(NSDownArrowFunctionKey)!)
+        case 126: return String(UnicodeScalar(NSUpArrowFunctionKey)!)
+        default: break
+        }
+        let matches = Keys.codes.filter { $0.key.count == 1 && $0.value == code }
+        if let letter = matches.first(where: { $0.key.rangeOfCharacter(from: .letters) != nil }) {
+            return letter.key.lowercased()
+        }
+        return matches.first?.key
+    }
+
+    static func flags(_ shortcut: Shortcut) -> NSEvent.ModifierFlags {
+        var mask: NSEvent.ModifierFlags = []
+        if shortcut.modifiers.contains(.control) { mask.insert(.control) }
+        if shortcut.modifiers.contains(.option) { mask.insert(.option) }
+        if shortcut.modifiers.contains(.shift) { mask.insert(.shift) }
+        if shortcut.modifiers.contains(.cmd) { mask.insert(.command) }
+        return mask
+    }
+}
+
 /// The element under the pointer, in the same line the brain already reads
 /// (`button "Search" @734,144`), plus the words the bubble shows.
 public struct PointedElement: Equatable, Sendable {
@@ -372,9 +481,19 @@ enum CornerMascot {
         CGPoint(x: c.x + side / 2 + 4, y: c.y - side / 2 + 8)
     }
 
+    static func bodyRect(around c: CGPoint) -> CGRect {
+        CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side)
+    }
+
     static func fieldCenter(from c: CGPoint, confirm: Bool) -> CGPoint {
         let extra: CGFloat = confirm ? 48 : 0
         return CGPoint(x: c.x, y: c.y + side / 2 + 8 + fieldSize.height / 2 + extra)
+    }
+
+    static func fieldRect(around c: CGPoint, confirm: Bool) -> CGRect {
+        let f = fieldCenter(from: c, confirm: confirm)
+        return CGRect(x: f.x - fieldSize.width / 2, y: f.y - fieldSize.height / 2,
+                      width: fieldSize.width, height: fieldSize.height)
     }
 
     /// Opposite the speech bubble, so «Traer» is not sitting on «Hecho».
@@ -410,13 +529,11 @@ enum CornerMascot {
     static func hotRects(around c: CGPoint, typing: Bool, confirm: Bool, bring: Bool = false, bringOnRight: Bool = true, remote: Bool = false, note: Bool = false) -> [CGRect] {
         let pin = pinCenter(from: c)
         var rects = [
-            CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side).insetBy(dx: -3, dy: -3),
+            bodyRect(around: c).insetBy(dx: -3, dy: -3),
             CGRect(x: pin.x - pinSide / 2, y: pin.y - pinSide / 2, width: pinSide, height: pinSide).insetBy(dx: -3, dy: -3),
         ]
         if typing {
-            let f = fieldCenter(from: c, confirm: confirm)
-            rects.append(CGRect(x: f.x - fieldSize.width / 2, y: f.y - fieldSize.height / 2,
-                                width: fieldSize.width, height: fieldSize.height).insetBy(dx: -3, dy: -3))
+            rects.append(fieldRect(around: c, confirm: confirm).insetBy(dx: -3, dy: -3))
         }
         if bring {
             let b = bringCenter(from: c, onRight: bringOnRight)
@@ -598,7 +715,7 @@ struct CornerMascotButton: View {
     var sinceError: Double?
 
     var body: some View {
-        Button(action: { model.openCompose() }) {
+        Button(action: { model.clickMascot() }) {
             CornerMascotGlyph(state: model.state, kind: model.activityKind, micLevel: model.micLevel, time: time,
                               since: time - model.lastStateChange, burst: burst, sinceError: sinceError,
                               look: model.pose.look, looking: model.pointed != nil,
@@ -755,6 +872,16 @@ struct CornerComposeField: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Enviar")
+            Button(action: { model.closeCompose() }) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 16, height: 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Cerrar")
+            .accessibilityLabel("Cerrar")
         }
         .padding(.horizontal, 10)
         .frame(width: CornerMascot.fieldSize.width, height: CornerMascot.fieldSize.height)
@@ -762,7 +889,10 @@ struct CornerComposeField: View {
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous).stroke(Color.white, lineWidth: 1))
         .focusEffectDisabled()
         .onAppear { DispatchQueue.main.async { typing = true } }
-        .onExitCommand { model.closeCompose() }
+        .onExitCommand { model.escapeCompose() }
+        .onChange(of: typing) { _, focused in
+            if !focused { model.composeFocusLeft() }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Escríbelo tú")
     }
