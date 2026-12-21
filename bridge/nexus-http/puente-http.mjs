@@ -98,16 +98,13 @@ function newSession(client) {
   const id = randomUUID()
   const child = spawn(LAUNCHER, [], {
     cwd: homedir(),
-    // Claude's door runs the connector from the branch that has Ghost's tools.
-    // Grok's door keeps the usual copy, so nothing changes for Grok.
-    env:
-      client === 'claude'
-        ? {
-            ...process.env,
-            NEXUS_MCP_CLIENT: client,
-            NEXUS_ORCA_REPO: CLAUDE_REPO
-          }
-        : { ...process.env, NEXUS_MCP_CLIENT: client },
+    // Both doors run the connector from the branch that has Ghost's tools,
+    // the one the installed Corner was built from.
+    env: {
+      ...process.env,
+      NEXUS_MCP_CLIENT: client,
+      NEXUS_ORCA_REPO: CLAUDE_REPO
+    },
     stdio: ['pipe', 'pipe', 'pipe']
   })
   const s = {

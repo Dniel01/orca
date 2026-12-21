@@ -70,6 +70,7 @@ class FakeChild implements FreefallChild {
 function manualClock(): {
   schedule(ms: number, fn: () => void): () => void
   advance(ms: number): void
+  now(): number
 } {
   let now = 0
   const timers: { at: number; fn: () => void; cancelled: boolean }[] = []
@@ -95,7 +96,8 @@ function manualClock(): {
         next.fn()
       }
       now = target
-    }
+    },
+    now: () => now
   }
 }
 
@@ -363,7 +365,8 @@ describe('freefall service', () => {
       uiLanguage: () => 'es',
       logStderr: () => {},
       onSnapshot: () => {},
-      dataDir: dir
+      dataDir: dir,
+      now: () => clock.now()
     })
 
     await service.setEnabled(true)
@@ -430,12 +433,14 @@ describe('freefall service', () => {
       ['at', 'caller', 'elapsedMs', 'result', 'text']
     ])
     expect(rows.map((row) => row.result)).toEqual(['no acepta', 'terminó', 'esperando a Dani'])
+    expect(service.ghostComoVa().estado).toBe('esperando a Dani')
 
+    expect(service.ghostParar().estado).toBe('parado')
     const slow = service.ghostAsk('mira la hora', 'claude')
     clock.advance(120_000)
     await expect(slow).resolves.toMatchObject({
       estado: 'falló',
-      quePaso: 'Tardó demasiado.',
+      quePaso: 'Ghost se quedó parado sin avanzar.',
       tardoMs: 120_000
     })
     await rm(dir, { recursive: true, force: true })
@@ -502,7 +507,7 @@ describe('freefall service', () => {
     const ask = harness.children[0]?.stdinWrites.find((line) => line.includes('"type":"ask"'))
     expect(ask).toContain('"hold":true')
     const second = harness.service.ghostEncargar('abre Notas', 'claude')
-    expect(second.quePaso).toBe('Ghost ya está en una orden')
+    expect(second.quePaso).toBe('Ghost ya está en una orden: trabajando en: «borra el archivo».')
     expect(second.id).toBe(first.id)
     expect(second.avance).toBe(10)
 
@@ -519,7 +524,7 @@ describe('freefall service', () => {
     expect(dani).toHaveLength(1)
     expect(mail.some((line) => line.includes('espera a Dani'))).toBe(true)
     expect(harness.service.ghostEncargar('abre Notas', 'grok').quePaso).toBe(
-      'Ghost ya está en una orden'
+      'Ghost ya está en una orden: esperando que Dani diga sí a: «borra el archivo».'
     )
     await rm(dir, { recursive: true, force: true })
   })
@@ -565,6 +570,129 @@ describe('freefall service', () => {
     expect(mail.some((line) => line.includes('Se cortó al reiniciar.'))).toBe(true)
     await rm(dir, { recursive: true, force: true })
   })
+
+  it('names an empty failure instead of a bare no', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-empty-'))
+    const harness = remoteHarness(dir)
+    await harness.service.setEnabled(true)
+    harness.children[0]?.emitStdout(statusLine(['Anthropic']))
+
+    const failed = harness.service.ghostEncargar('abre Notas', 'claude')
+    await settle()
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'failed',
+        corrected: 'abre Notas',
+        summary: '',
+        elapsedMs: 12
+      })}\n`
+    )
+    expect(harness.service.ghostComoVa(failed.id)).toMatchObject({
+      estado: 'falló',
+      resumen: 'Ghost no dijo por qué.'
+    })
+
+    const done = harness.service.ghostEncargar('mira la hora', 'claude')
+    await settle()
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'done',
+        corrected: 'mira la hora',
+        summary: '',
+        elapsedMs: 8
+      })}\n`
+    )
+    expect(harness.service.ghostComoVa(done.id)).toMatchObject({
+      estado: 'terminó',
+      resumen: 'Hecho.'
+    })
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('shows a waited order in the list, and stop still reaches Ghost when the list is empty', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-ask-list-'))
+    const harness = remoteHarness(dir)
+    await harness.service.setEnabled(true)
+    harness.children[0]?.emitStdout(statusLine(['Anthropic']))
+
+    const free = harness.service.ghostParar()
+    expect(free.quePaso).toBe('Ghost estaba libre.')
+    expect(harness.children[0]?.stdinWrites.some((line) => line.includes('"type":"stop"'))).toBe(
+      true
+    )
+
+    const pending = harness.service.ghostAsk(
+      'En la nota "Compras" escribe una lista de la compra',
+      'claude'
+    )
+    await settle()
+    expect(harness.service.ghostComoVa()).toMatchObject({
+      estado: 'trabajando',
+      quePaso: 'Trabajando.'
+    })
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'waiting',
+        corrected: 'En la nota "Compras" escribe una lista de la compra',
+        summary: 'esperando a Dani',
+        elapsedMs: 2
+      })}\n`
+    )
+    await expect(pending).resolves.toMatchObject({ estado: 'esperando a Dani' })
+    expect(harness.service.ghostComoVa().estado).toBe('esperando a Dani')
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('drops a wait after five minutes and a silent order after two, then takes another', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-stall-'))
+    const harness = remoteHarness(dir)
+    await harness.service.setEnabled(true)
+    harness.children[0]?.emitStdout(statusLine(['Anthropic']))
+
+    const waiting = harness.service.ghostEncargar('borra el archivo', 'grok')
+    await settle()
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'waiting',
+        corrected: 'borra el archivo',
+        summary: 'esperando a Dani',
+        elapsedMs: 1
+      })}\n`
+    )
+    harness.clock.advance(299_000)
+    expect(harness.service.ghostComoVa(waiting.id).estado).toBe('esperando a Dani')
+    harness.clock.advance(1_000)
+    expect(harness.service.ghostComoVa(waiting.id)).toMatchObject({
+      estado: 'falló',
+      resumen: 'Dani no contestó a tiempo.'
+    })
+    expect(harness.children[0]?.stdinWrites.some((line) => line.includes('"type":"stop"'))).toBe(
+      true
+    )
+
+    const quiet = harness.service.ghostEncargar('mira la hora', 'claude')
+    expect(quiet.estado).toBe('recibido')
+    await settle()
+    harness.clock.advance(60_000)
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({ type: 'remoteStep', text: 'Mira', index: 1 })}\n`
+    )
+    harness.clock.advance(119_000)
+    expect(harness.service.ghostComoVa(quiet.id).estado).toBe('trabajando')
+    harness.clock.advance(1_000)
+    expect(harness.service.ghostComoVa(quiet.id)).toMatchObject({
+      estado: 'falló',
+      resumen: 'Ghost se quedó parado sin avanzar.'
+    })
+    const again = harness.service.ghostEncargar('abre Notas', 'claude')
+    expect(again.estado).toBe('recibido')
+    expect(again.quePaso).not.toContain('ya está')
+    await rm(dir, { recursive: true, force: true })
+  })
 })
 
 function remoteHarness(
@@ -574,16 +702,18 @@ function remoteHarness(
 ): {
   service: ReturnType<typeof createFreefallService>
   children: FakeChild[]
+  clock: ReturnType<typeof manualClock>
 } {
   let stored: unknown = { acceptedRecipients: ['Anthropic'], acceptRemoteOrders: true }
   const children: FakeChild[] = []
+  const clock = manualClock()
   const service = createFreefallService({
     spawn: () => {
       const child = new FakeChild()
       children.push(child)
       return child
     },
-    clock: manualClock(),
+    clock,
     readPreferences: () => stored,
     writePreferences: (next: FreefallPreferences) => {
       stored = next
@@ -595,10 +725,11 @@ function remoteHarness(
     logStderr: () => {},
     onSnapshot: () => {},
     dataDir: dir,
+    now: () => clock.now(),
     tellCaller: tell ? (_caller, text) => tell(text) : undefined,
     notifyDani: notify
   })
-  return { service, children }
+  return { service, children, clock }
 }
 
 function harness(): {

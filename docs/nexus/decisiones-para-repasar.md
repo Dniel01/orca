@@ -347,3 +347,25 @@ Claude (la app, el escritorio, el móvil y la voz) necesita su propia puerta por
 - **El porcentaje es honesto.** Empieza bajo y sube por pasos. 100 % solo cuando de verdad terminó. Si Corner se reinicia a medias, la orden queda fallida: «Se cortó al reiniciar.»
 - **Si se para una orden que todavía no empezó**, no se toca lo que Dani esté haciendo en el Mac.
 - **El permiso de Claude dura una hora y se renueva solo durante 30 días.** Cada renovación invalida la anterior. Se corta con `orca ghost claude-revoke` (o borrando ese archivo) y la próxima vez vuelve a pedir el código.
+
+## Ghost marcaba como fallida una orden que sí hizo (21 dic 2026)
+
+Claude lo vio: «abre Notas» salía fallida en menos de un segundo, y «crea una nota Compras» salía fallida a los doce segundos aunque la nota sí se creó. El resumen era solo «No pude.»
+
+- **Causa, confirmada en el código.** Al empezar la orden, Ghost se quedaba con el primer aviso de tarea que llegara, fuera el que fuera. El cerebro suele avisar antes de que la tarea anterior se paró, o avisa de una tarea que añadió el modelo. Ghost daba esa por suya, la cerraba como fallida y la de verdad seguía trabajando.
+- **Cómo se engancha ahora.** El cerebro no devuelve un número de la tarea que nace de la orden: le pone de título el texto de la orden. Ghost espera un aviso que empiece (no uno que ya venga terminado), que no sea del modelo, y cuyo título sea esa orden. Un aviso de otra tarea, aunque diga parada o fallida, no cierra nada.
+- **Si falla, dice por qué.** La última nota que escribió el cerebro, y si no hay, «Parada: …» o «Falló: …» con el título. Si termina bien y no hay nota, sigue diciendo «Hecho.»
+- **Si Ghost manda el resumen vacío,** Corner pone «Ghost no dijo por qué.» en vez de «No pude.»
+- **Una orden que no viene de Claude ni de Grok** también dice eso, en vez de «No pude.»
+- **Hace falta instalar Corner** para que se note: el cambio de enganche va dentro de Ghost, y la frase del resumen vacío va dentro de Corner. Esta copia no se instaló.
+
+## Ghost se quedaba ocupado y parar no lo veía (21 dic 2026)
+
+Claude lo vio por voz: «escribe la lista en la nota Compras» se quedó en «¿Lo hago?» y, desde entonces, toda orden nueva decía que Ghost estaba ocupado. Parar contestaba «No hay encargos.» porque esa orden no estaba en la lista.
+
+- **Toda orden de fuera entra en la misma lista**, la que se espera (`ghost_hacer`) y la que vuelve al momento (`ghost_encargar`). Así «cómo va» y «parar» la ven. Mientras espera el sí de Dani, sigue contando como abierta.
+- **Parar manda siempre la orden de parar a Ghost**, aunque la lista esté vacía. Ghost quita la pregunta de la pantalla y suelta la orden. Si no había nada, Corner dice «Ghost estaba libre.»
+- **Una orden que todavía dice «recibido» y no ha salido** no manda ese parar: es la decisión del 20 dic, para no cortar lo que Dani esté haciendo en el Mac.
+- **La espera del sí caduca a los 5 minutos** con «Dani no contestó a tiempo.» Una orden en marcha que no da ningún paso ni señal durante 2 minutos se suelta con «Ghost se quedó parado sin avanzar.» Corner repite el mismo plazo por si no oye a Ghost.
+- **Si Ghost dice que está ocupado, dice en cuál:** «esperando que Dani diga sí a: …» o «trabajando en: …».
+- **El enganche de la tarea compara el título sin mayúsculas, sin espacios, sin acentos y sin el punto del final.** Si en 3 segundos no llega un título que coincida, se queda con la primera tarea que haya empezado después de la orden (no una ya terminada ni una que haya añadido el modelo). Si esa tarea ya había acabado dentro de esos 3 segundos, se cierra con su resultado.

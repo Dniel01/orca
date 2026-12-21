@@ -18,8 +18,8 @@ import {
   spawnFreefall
 } from './lifecycle'
 import { askFreefallRemote } from './remote-order'
-import { ghostEstado, ghostHacer, type GhostCaller } from './ghost-bridge'
-import { attachGhostOrders, rememberRemoteOrder } from './ghost-order-run'
+import { ghostEstado, type GhostCaller } from './ghost-bridge'
+import { attachGhostOrders } from './ghost-order-run'
 import { applyFreefallSettingsPatch } from './settings-patch'
 import type { FreefallServiceDeps } from './service-types'
 
@@ -186,11 +186,7 @@ export function createFreefallService(deps: FreefallServiceDeps) {
       return ghostEstado(helper)
     },
     ghostAsk(text: string, caller: GhostCaller) {
-      return ghostHacer(helper, text, {
-        caller,
-        hasKey: true,
-        log: (entry) => rememberRemoteOrder(deps.dataDir, entry)
-      })
+      return orders.ghostAsk(text, caller)
     },
     ghostEncargar: orders.ghostEncargar,
     ghostComoVa: orders.ghostComoVa,
