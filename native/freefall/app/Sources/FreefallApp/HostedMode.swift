@@ -51,8 +51,8 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private var remoteOrder: HostedAsk?
     private var remoteText = ""
     private var remoteStarted: TimeInterval?
-    /// shortcut: the first task update after the order is that order, upgrade when the brain echoes an ask id
-    private var remoteTask: String?
+    /// The brain task this order latched onto. Empty until one starts for this ask.
+    private var remoteLatch = RemoteLatch()
     private var remoteReport = false
     /// How many actions this remote order has started. There is no total.
     private var remoteStep = 0
@@ -235,7 +235,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func handleRemote(_ ask: HostedAsk) {
         let text = ask.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let caller = ask.caller, caller == "claude" || caller == "grok" else {
-            emitRemote(outcome: "failed", corrected: text, summary: "No pude.", elapsedMs: 0)
+            emitRemote(outcome: "failed", corrected: text, summary: "Esa orden no viene de Claude ni de Grok.", elapsedMs: 0)
             return
         }
         guard !text.isEmpty else {
@@ -278,7 +278,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
     private func dropRemote() {
         remoteOrder = nil
         remoteStarted = nil
-        remoteTask = nil
+        remoteLatch = RemoteLatch()
         remoteReport = false
         remoteText = ""
         remoteStep = 0
@@ -307,7 +307,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
         remoteReport = report
         remoteStarted = ProcessInfo.processInfo.systemUptime
         remoteStep = 0
-        remoteTask = nil
+        remoteLatch = RemoteLatch()
         state.overlay.model.remoteAsk = nil
         state.overlay.model.remoteMark = caller == "grok" ? "de Grok" : "de Claude"
         state.ask(text)
@@ -316,21 +316,16 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
 
     private func noteRemote(_ update: TaskUpdated) {
         guard remoteStarted != nil else { return }
-        if remoteTask == nil { remoteTask = update.task_id }
-        guard update.task_id == remoteTask else { return }
-        if update.state == "done" {
-            finishRemote(ok: true)
-        } else if update.state == "stopped" || update.state == "failed" {
-            finishRemote(ok: false)
-        }
+        guard let end = remoteLatch.note(update, orderText: remoteText) else { return }
+        finishRemote(ok: end.ok, summary: end.summary)
     }
 
-    private func finishRemote(ok: Bool) {
+    private func finishRemote(ok: Bool, summary: String) {
         let text = remoteText
         let started = remoteStarted
         let report = remoteReport
         remoteStarted = nil
-        remoteTask = nil
+        remoteLatch = RemoteLatch()
         remoteReport = false
         remoteText = ""
         state.overlay.model.remoteMark = nil
@@ -339,7 +334,7 @@ final class HostedDelegate: NSObject, NSApplicationDelegate {
             emitRemote(
                 outcome: ok ? "done" : "failed",
                 corrected: text,
-                summary: ok ? "Hecho." : "No pude.",
+                summary: summary,
                 elapsedMs: elapsed)
         }
         publish()

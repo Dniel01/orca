@@ -117,7 +117,7 @@ export function attachGhostOrders(
       estado: done ? 'terminó' : 'falló',
       avance: done ? 100 : current.avance,
       paso: done ? 'Hecho.' : 'No se pudo.',
-      resumen: result.summary || (done ? 'Hecho.' : 'No pude.'),
+      resumen: result.summary || (done ? 'Hecho.' : 'Ghost no dijo por qué.'),
       fin
     })
     if (!next) {

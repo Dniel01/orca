@@ -565,6 +565,46 @@ describe('freefall service', () => {
     expect(mail.some((line) => line.includes('Se cortó al reiniciar.'))).toBe(true)
     await rm(dir, { recursive: true, force: true })
   })
+
+  it('names an empty failure instead of a bare no', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-empty-'))
+    const harness = remoteHarness(dir)
+    await harness.service.setEnabled(true)
+    harness.children[0]?.emitStdout(statusLine(['Anthropic']))
+
+    const failed = harness.service.ghostEncargar('abre Notas', 'claude')
+    await settle()
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'failed',
+        corrected: 'abre Notas',
+        summary: '',
+        elapsedMs: 12
+      })}\n`
+    )
+    expect(harness.service.ghostComoVa(failed.id)).toMatchObject({
+      estado: 'falló',
+      resumen: 'Ghost no dijo por qué.'
+    })
+
+    const done = harness.service.ghostEncargar('mira la hora', 'claude')
+    await settle()
+    harness.children[0]?.emitStdout(
+      `${JSON.stringify({
+        type: 'remoteResult',
+        outcome: 'done',
+        corrected: 'mira la hora',
+        summary: '',
+        elapsedMs: 8
+      })}\n`
+    )
+    expect(harness.service.ghostComoVa(done.id)).toMatchObject({
+      estado: 'terminó',
+      resumen: 'Hecho.'
+    })
+    await rm(dir, { recursive: true, force: true })
+  })
 })
 
 function remoteHarness(

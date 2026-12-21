@@ -347,3 +347,14 @@ Claude (la app, el escritorio, el móvil y la voz) necesita su propia puerta por
 - **El porcentaje es honesto.** Empieza bajo y sube por pasos. 100 % solo cuando de verdad terminó. Si Corner se reinicia a medias, la orden queda fallida: «Se cortó al reiniciar.»
 - **Si se para una orden que todavía no empezó**, no se toca lo que Dani esté haciendo en el Mac.
 - **El permiso de Claude dura una hora y se renueva solo durante 30 días.** Cada renovación invalida la anterior. Se corta con `orca ghost claude-revoke` (o borrando ese archivo) y la próxima vez vuelve a pedir el código.
+
+## Ghost marcaba como fallida una orden que sí hizo (21 dic 2026)
+
+Claude lo vio: «abre Notas» salía fallida en menos de un segundo, y «crea una nota Compras» salía fallida a los doce segundos aunque la nota sí se creó. El resumen era solo «No pude.»
+
+- **Causa, confirmada en el código.** Al empezar la orden, Ghost se quedaba con el primer aviso de tarea que llegara, fuera el que fuera. El cerebro suele avisar antes de que la tarea anterior se paró, o avisa de una tarea que añadió el modelo. Ghost daba esa por suya, la cerraba como fallida y la de verdad seguía trabajando.
+- **Cómo se engancha ahora.** El cerebro no devuelve un número de la tarea que nace de la orden: le pone de título el texto de la orden. Ghost espera un aviso que empiece (no uno que ya venga terminado), que no sea del modelo, y cuyo título sea esa orden. Un aviso de otra tarea, aunque diga parada o fallida, no cierra nada.
+- **Si falla, dice por qué.** La última nota que escribió el cerebro, y si no hay, «Parada: …» o «Falló: …» con el título. Si termina bien y no hay nota, sigue diciendo «Hecho.»
+- **Si Ghost manda el resumen vacío,** Corner pone «Ghost no dijo por qué.» en vez de «No pude.»
+- **Una orden que no viene de Claude ni de Grok** también dice eso, en vez de «No pude.»
+- **Hace falta instalar Corner** para que se note: el cambio de enganche va dentro de Ghost, y la frase del resumen vacío va dentro de Corner. Esta copia no se instaló.
